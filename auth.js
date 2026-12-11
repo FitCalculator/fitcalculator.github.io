@@ -202,7 +202,17 @@
     const uid = session.user.id, email = session.user.email || "";
     window.__fcUid = uid;
     const db = makeDb(uid);
-    window.claude = { use: async n => n === "db" ? db : n === "user" ? { id: async () => uid, email: async () => email } : null };
+    // IA : fonction serveur « ai » (Mistral) ; la clé reste côté Supabase, le jeton de session sert d'identification
+    const sample = { json: async (prompt) => {
+      const { data, error } = await sb.functions.invoke("ai", { body: { prompt: String(prompt) } });
+      if(error){
+        let code = "ai_error";
+        try{ const b = await error.context.json(); if(b && b.error) code = b.error; }catch(e){}
+        const err = new Error(code); err.code = code; throw err;
+      }
+      return data && data.data;
+    } };
+    window.claude = { use: async n => n === "db" ? db : n === "user" ? { id: async () => uid, email: async () => email } : n === "sample" ? sample : null };
     // base commune d'aliments (table foods) : lue par tous les comptes, enrichie par chacun
     window.fcShared = {
       list: async () => {
