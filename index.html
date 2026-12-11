@@ -2759,7 +2759,7 @@ async function coachAI(q, local){
     "Réponds avec ce JSON : {\"text\": réponse courte (80 mots max, chiffres arrondis), "+
     "\"meals\": [0 à 3 plats réels à proposer : {\"title\": nom du plat, \"meal\": \"breakfast\"|\"lunch\"|\"snack\"|\"dinner\", \"tip\": préparation en une phrase, "+
     "\"items\": [{\"name\": nom EXACT copié de la base, \"grams\": poids en grammes}]}], "+
-    "\"foods\": [aliments ou plats cités dans la question qui ne sont PAS dans la base, avec ton estimation : {\"name\", \"grams\": portion mangée, \"kcal100\", \"p100\", \"c100\", \"f100\"}]}.\n"+
+    "\"foods\": [TOUS les aliments ou plats cités dans la question qui ne sont PAS dans la base (même formulés autrement), avec ton estimation : {\"name\": nom propre, \"asked\": les mots exacts de l'utilisateur, \"grams\": portion mangée, \"kcal100\", \"p100\", \"c100\", \"f100\"}]}.\n"+
     "Les plats proposés doivent coller au « reste » du prochain repas (ou de la journée si on te demande un plan) et privilégier les protéines. "+
     "Si la question porte sur les calories d'un plat, donne le total chiffré dans text (kcal et macros de la portion).";
   const data = await sampleFn.json(prompt, { modelTier:"quick", cache:false });
@@ -2779,7 +2779,7 @@ async function coachAI(q, local){
     const name = String(x.name||"").slice(0,80); if(!name) return;
     const known = findFood(name) || bestFoodMatch(name);
     const m = known ? {k:known.k,p:known.p,c:known.c,f:known.f} : fixMacros(v[0],v[1],v[2],v[3]);
-    if(!known){ try{ saveCustomFood({ name, k:m.k, p:m.p, c:m.c, f:m.f, state:"cuit" }); }catch(e){} }
+    if(!known){ try{ saveCustomFood({ name, k:m.k, p:m.p, c:m.c, f:m.f, state:"cuit", aliases:[String(x.asked||"")] }); }catch(e){} }
     const it = itemOf({name: known?known.name:name, k:m.k, p:m.p, c:m.c, f:m.f}, g);
     options.push({ title:(known?"":"≈ ")+(known?known.name:name), tip: known ? "" : "Estimation IA, ajoutée à ta base", items:[it], total:totalOf([it]), meal:ctx.nextMeal, food:true });
   });
@@ -3630,7 +3630,7 @@ function bestFoodMatch(text){
   allFoods().forEach(f=>{
     let sc = matchScore(q, f.name);
     if(LANG==="en") sc = Math.max(sc, matchScore(q, tr(f.name)));
-    (FOOD_ALIASES[f.name]||[]).forEach(a=>{ sc = Math.max(sc, matchScore(q, a) - 0.02); });
+    (FOOD_ALIASES[f.name]||[]).concat(f.aliases||[]).forEach(a=>{ sc = Math.max(sc, matchScore(q, a) - 0.02); });
     if(!sc) return;
     const fn = normTxt(f.name), qn = q.join(" ");
     if(/\b(crue?s?|vegetal|poudre|seche?s?)\b/.test(fn) && !/\b(crue?s?|vegetal|poudre|seche?s?)\b/.test(qn)) sc -= 0.04;
@@ -3921,11 +3921,13 @@ async function analyzeMealText(){
       const a = arr[i]; if(!a) return;
       const k = Number(a.kcal), p = Number(a.protein), c = Number(a.carbs), f = Number(a.fat), g = Number(a.grams);
       if(![k,p,c,f].every(Number.isFinite) || k<0 || k>900) return;
+      const asked = u.name;
       u.name = String(a.name||u.name).slice(0,80);
       Object.assign(u, fixMacros(k,p,c,f));
+      u.asked = asked;
       if(u.est && Number.isFinite(g) && g>0) u.grams = Math.round(g);
       u.src = "ia";
-      try{ saveCustomFood({ name:u.name, k:u.k, p:u.p, c:u.c, f:u.f, state: a.state==="cru"?"cru":"cuit" }); }catch(e){}
+      try{ saveCustomFood({ name:u.name, k:u.k, p:u.p, c:u.c, f:u.f, state: a.state==="cru"?"cru":"cuit", aliases:[u.asked] }); }catch(e){}
     });
     const left = unknown.filter(u=>u.k==null).length;
     status.textContent = left ? left+" aliment(s) non reconnu(s) : retire-les ou utilise la saisie détaillée." : "✓ Calculé. Les estimations IA sont enregistrées dans ta base pour la prochaine fois.";
@@ -4042,6 +4044,12 @@ function onFoodNameInput(){
   if(showAi) setStateToggle(guessState(name));
 }
 document.getElementById("fName").addEventListener("input", onFoodNameInput);
+document.getElementById("fName").addEventListener("change", ()=>{
+  const name = document.getElementById("fName").value.trim();
+  if(name.length<3 || !sampleFn || findFood(name) || bestFoodMatch(name)) return;
+  if(document.getElementById("fKcal100").value) return; // valeurs déjà saisies : on n'écrase pas
+  const b = document.getElementById("btnAiEstimate"); if(!b.disabled) b.click();
+});
 document.getElementById("fName").addEventListener("focus", onFoodNameInput);
 document.addEventListener("click", e=>{
   if(!e.target.closest("#fSuggest") && e.target.id!=="fName"){
@@ -4096,7 +4104,10 @@ document.getElementById("btnAiEstimate").addEventListener("click", async ()=>{
 });
 function saveCustomFood(f){
   const id = slugify(f.name);
+  const prev = customFoods.find(x=>x.id===id);
+  const aliases = [...new Set([].concat(prev && prev.aliases || [], f.aliases || []).map(a=>normTxt(String(a)).slice(0,80)).filter(a=>a && a!==normTxt(f.name)))].slice(0,20);
   const entry = { id, name:f.name, k:f.k, p:f.p, c:f.c, f:f.f, state:f.state, source:f.source||"ia", custom:true, savedAt: new Date().toISOString() };
+  if(aliases.length) entry.aliases = aliases;
   if(f.barcode){ entry.barcode = f.barcode; if(f.serving) entry.serving = f.serving; }
   customFoods = customFoods.filter(x=>x.id!==id);
   customFoods.unshift(entry);
