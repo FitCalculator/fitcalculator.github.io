@@ -213,19 +213,22 @@
       return data && data.data;
     } };
     window.claude = { use: async n => n === "db" ? db : n === "user" ? { id: async () => uid, email: async () => email } : n === "sample" ? sample : null };
-    // base commune d'aliments (table foods) : lue par tous les comptes, enrichie par chacun
+    // base commune d'aliments (table foods) : lue par tous les comptes, enrichie par les produits scannés
     window.fcShared = {
       list: async () => {
-        const r = await sb.from("foods").select("name,kcal,protein,carbs,fat,state,source").order("name").limit(10000);
+        const r = await sb.from("foods").select("name,kcal,protein,carbs,fat,state,source,barcode").order("name").limit(10000);
         if(r.error) throw r.error; return r.data || [];
       },
+      // seuls les produits scannés (code-barres) rejoignent la base commune ; les saisies manuelles restent dans le compte
       add: async f => {
+        const code = String(f.barcode || "").replace(/\D/g, "");
+        if(code.length < 8 || code.length > 14) return;
         const r = await sb.from("foods").upsert({
-          name: String(f.name).slice(0, 80), name_key: String(f.key).slice(0, 80),
+          name: String(f.name).slice(0, 80), name_key: (String(f.key).slice(0, 64) + " #" + code).slice(0, 80),
           kcal: f.k, protein: f.p || 0, carbs: f.c || 0, fat: f.f || 0,
           state: f.state === "cru" || f.state === "cuit" ? f.state : null,
-          source: f.source === "ia" ? "ia" : "user", created_by: uid
-        }, { onConflict: "name_key", ignoreDuplicates: true });
+          source: "scan", barcode: code, created_by: uid
+        }, { onConflict: "barcode", ignoreDuplicates: true });
         if(r.error) throw r.error;
       }
     };
