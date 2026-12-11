@@ -3877,7 +3877,7 @@ function nearestFallback(list){
 }
 function aiErrMsg(e){
   const c = e && (e.code || e.message);
-  if(c==="not_configured") return "Le coach IA n'est pas encore activé sur ce site.";
+  if(c==="not_configured" || c==="provider_setup") return "Le coach IA n'est pas encore activé sur ce site.";
   if(c==="quota") return "Limite du jour atteinte pour l'IA, réessaie demain.";
   if(c==="upstream_rate" || c==="rate_limited") return "Trop de demandes pour le moment, réessaie dans un instant.";
   return "L'IA n'a pas répondu : réessaie dans un instant.";
@@ -4157,7 +4157,7 @@ document.getElementById("btnAiEstimate").addEventListener("click", async ()=>{
     let msg = "L'estimation IA n'a pas abouti, entre les valeurs manuellement.";
     if(code==="not_granted") msg = "Active l'accès à l'IA (demandé une seule fois) pour estimer automatiquement.";
     if(code==="rate_limited") msg = "Trop de demandes pour le moment, réessaie dans un instant.";
-    if(code==="not_configured" || code==="quota" || code==="upstream_rate") msg = aiErrMsg(e);
+    if(code==="not_configured" || code==="provider_setup" || code==="quota" || code==="upstream_rate") msg = aiErrMsg(e);
     document.getElementById("fMatchHint").style.display = "";
     document.getElementById("fMatchHint").textContent = msg;
   }finally{
