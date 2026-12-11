@@ -680,6 +680,11 @@ nav.tabbar button.active{transform:scale(1.04)}
 .mg-star:active svg{transform:scale(.85)}
 .mg-star.on{color:#ffc53d}.mg-star.on svg{fill:currentColor}
 .mg-star + .mg-add{margin-left:0}
+/* v49 : iPhone — barre d'onglets toujours accessible, fenêtres qui ne passent pas sous l'encoche */
+nav.tabbar{z-index:25}
+.sheet{max-height:88vh;max-height:min(88dvh,calc(100dvh - env(safe-area-inset-top) - 12px));padding-bottom:calc(98px + env(safe-area-inset-bottom));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sheet::before{z-index:4}
+.sheet-head{position:sticky;top:-26px;z-index:3;background:inherit;margin:-26px -18px 12px;padding:26px 18px 10px}
 
 /* ===== Écran de connexion (version autonome) ===== */
 body.fc-locked > :not(#authScreen):not(script){display:none!important}
@@ -1816,6 +1821,7 @@ function showView(name){
 }
 document.querySelectorAll(".tab-btn").forEach(b=>{
   b.addEventListener("click", ()=>{
+    document.querySelectorAll(".sheet-overlay.open").forEach(o=>closeSheet(o.id));
     showView(b.dataset.view);
     if(b.dataset.view==="agenda") loadAgenda();
   });
