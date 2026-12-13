@@ -722,6 +722,8 @@ nav.tabbar button.active{transform:scale(1.04)}
 .mg-star + .mg-add{margin-left:0}
 /* v49 : iPhone — barre d'onglets toujours accessible, fenêtres qui ne passent pas sous l'encoche */
 nav.tabbar{z-index:25}
+.sport-tip{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:var(--bg3);border:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--sub)}
+.sport-tip b{color:var(--ink)}
 .estim-note{margin:18px 0 6px;text-align:center;font-size:11px;line-height:1.4;color:var(--sub);opacity:.75}
 body.pill-on .estim-note{margin-bottom:62px}
 #sheetScan{z-index:40}
@@ -936,12 +938,14 @@ body.fc-ready #authScreen{opacity:1}
     </div>
     <div class="card" id="sportCard" style="margin-top:14px">
       <h3>Sport libre · séance annexe</h3>
-      <p class="hint" style="margin:-4px 0 10px">Natation, JJB, MMA, boxe, foot… Les calories sont calculées avec les valeurs du Compendium des activités physiques (2024) (non rajoutées à tes repas : elles creusent ton déficit).</p>
+      <p class="hint" style="margin:-4px 0 10px">Compte comme une séance entière. Natation, JJB, MMA, boxe, foot, course… Les calories sont calculées avec les valeurs du Compendium des activités physiques (2024) (non rajoutées à tes repas : elles creusent ton déficit).</p>
       <label>Sport</label>
       <select id="spSport"></select>
       <label style="margin-top:10px;display:block">Intensité</label>
       <div class="chip-row" id="spLevels"></div>
+      <div class="hint" id="spLvDesc"></div>
       <label style="margin-top:10px;display:block">Durée (min)</label>
+      <div class="hint" id="spDurHint" style="margin:-2px 0 6px"></div>
       <div class="sp-dur"><input type="number" id="spMin" inputmode="numeric" placeholder="60"><div class="chip-row" id="spQuick"></div></div>
       <div class="sp-est" id="spEst"></div>
       <label style="margin-top:12px;display:block">Ton ressenti</label>
@@ -1423,6 +1427,7 @@ Object.assign(I18N_EN, {" ciblés": " targeted", " en soutien": " assisting", "T
 Object.assign(I18N_EN, {"Ce sont des estimations, pas des valeurs exactes.":"These are estimates, not exact values."});
 Object.assign(I18N_EN, {"Tapis de course (vitesse + inclinaison)": "Treadmill (speed + incline)", "Course / marche dehors (vitesse)": "Outdoor run / walk (speed)", "Vélo d'appart (watts)": "Exercise bike (watts)", "Rameur (watts ou temps /500 m)": "Rower (watts or /500 m split)", "Escalier / StairMaster (marches/min)": "Stair climber (steps/min)", "Vitesse moyenne (km/h)": "Average speed (km/h)", "Inclinaison (%)": "Incline (%)", "Puissance moyenne (watts)": "Average power (watts)", "Watts ou temps /500 m": "Watts or /500 m split", "Marches / min": "Steps / min", "Sur machine (plus précis)": "On a machine (more precise)", "Estimation rapide": "Quick estimate", "Rentre les valeurs affichées par la machine (moyenne de ta séance).": "Enter the values shown by the machine (your session average).", "kcal par heure à ce rythme : ajoute la durée.": "kcal per hour at this pace: add the duration."});
 Object.assign(I18N_EN, {"Le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit.": "Cardio and sport are not added back to your meals: they deepen your deficit.", "Le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit. Seuls les pas au-delà de ~": "Cardio and sport are not added back to your meals: they deepen your deficit. Only steps beyond ~", "kcal brûlées": "kcal burned"});
+Object.assign(I18N_EN, {"Compte comme une séance entière. Natation, JJB, MMA, boxe, foot, course… Les calories sont calculées avec les valeurs du Compendium des activités physiques (2024) (non rajoutées à tes repas : elles creusent ton déficit).": "Counts as a full session. Swimming, BJJ, MMA, boxing, football, running… Calories are calculated with the Compendium of Physical Activities (2024) values (not added back to your meals: they deepen your deficit).", "Compte le temps réellement joué, sans les longues pauses ni l'échauffement.": "Count the time actually played, without long breaks or the warm-up.", "Aujourd'hui": "Today", "Hier": "Yesterday", "Course à pied": "Running", "Marche": "Walking", "Vélo route / VTT": "Road bike / MTB", "Spinning / RPM": "Spinning / RPM", "Endurance": "Endurance", "CrossFit / HIIT / circuit": "CrossFit / HIIT / circuit"});
 Object.assign(I18N_EN, {"Total du plan :": "Plan total:", "Collation à côté": "Side snack", "à côté pour finir ta journée (repas complet de 800 kcal maximum)": "on the side to finish your day (full meal of 800 kcal max)", " pour finir ta journée (repas complet de 800 kcal maximum)": " to finish your day (full meal of 800 kcal max)", "Le repas est plafonné à 800 kcal :": "The meal is capped at 800 kcal:", "ajoute la collation proposée": "add the suggested snack", "ajoute les collations proposées": "add the suggested snacks", "à côté pour atteindre ton objectif.": "on the side to reach your goal."});
 Object.assign(I18N_EN, {"Ajuste la quantité si besoin.": "Adjust the amount if needed.", "Le nom est modifiable : il sera retenu pour ce code-barres.": "You can edit the name: it will be kept for this barcode."});
 Object.assign(I18N_EN, {"Recherche de l'étiquette ": "Looking up the label ", "étiquette(s) de marque trouvée(s) (Open Food Facts)": "brand label(s) found (Open Food Facts)", "marque sans étiquette fiable : estimation IA, vérifie sur le paquet": "brand without a reliable label: AI estimate, check the pack", "Enregistré dans ta base pour la prochaine fois.": "Saved to your foods for next time.", "✓ Calculé": "✓ Calculated"});
@@ -2217,7 +2222,7 @@ function trainDays(){ return Array.isArray(profile.trainDays) && profile.trainDa
 function weekdayOf(dk){ return ((new Date(dk+"T12:00:00").getDay()+6)%7)+1; } // 1 = lundi … 7 = dimanche
 function isTrainDay(dk){
   if(trainDays().includes(weekdayOf(dk))) return true;
-  return seanceHistory.some(x=>x && x.type!=="sport" && String(x.startedAt||"").slice(0,10)===dk) || (dk===DKEY && !!activeSeance);
+  return seanceHistory.some(x=>x && dayKeyOf(x.startedAt||x.date)===dk) || (dk===DKEY && !!activeSeance);
 }
 function cycleShift(){
   const n = trainDays().length, m = 7-n;
@@ -2780,7 +2785,7 @@ function coachContext(){
   const left = {kcal:goal.kcal-eaten.kcal, protein:goal.protein-eaten.protein, carbs:goal.carbs-eaten.carbs, fat:goal.fat-eaten.fat};
   const mealsDone = MEALS.filter(m=>todayLog.entries.some(e=>(e.meal||guessMeal(e.time))===m.id)).map(m=>m.id);
   let trained = LOGKEY===DKEY && !!activeSeance;
-  try{ trained = trained || seanceHistory.some(x=>x.type!=="sport" && dayKeyOf(x.startedAt||x.date)===LOGKEY); }catch(e){}
+  try{ trained = trained || seanceHistory.some(x=>dayKeyOf(x.startedAt||x.date)===LOGKEY); }catch(e){}
   return { time: nowTime(), nextMeal: guessMeal(), goal, eaten, left, mealsDone, trainedToday: trained,
     phase: profile.phase||"cut", firstName: profile.firstName||"",
     eatenToday: todayLog.entries.map(e=>({name:e.name, grams:Math.round(e.grams||0), kcal:Math.round(e.kcal||0), meal:e.meal||guessMeal(e.time)})) };
@@ -3927,7 +3932,7 @@ async function renderWeek(){
   const hit = kcals.filter(k=>k<=goal*1.08 && k>=goal*0.80).length;
   const avgK = kcals.length ? kcals.reduce((a,b)=>a+b,0)/kcals.length : null;
   const avgP = prots.length ? prots.reduce((a,b)=>a+b,0)/prots.length : null;
-  const seances = seanceHistory.filter(x=>{ const d=(x.startedAt||"").slice(0,10); return x.type!=="sport" && d>=mon && d<=sun; });
+  const seances = seanceHistory.filter(x=>{ const d=(x.startedAt||"").slice(0,10); return d>=mon && d<=sun; });
   const w = avgWeight(mon, sun), wp = avgWeight(addDays(mon,-7), addDays(mon,-1));
   const stepDays = Object.keys(logs).filter(k=>(logs[k].steps||0)>0);
   const avgSteps = stepDays.length ? stepDays.reduce((s,k)=>s+logs[k].steps,0)/stepDays.length : null;
@@ -5290,6 +5295,7 @@ function renderProgramGrid(){
   const tpls = getTemplates();
   document.getElementById("progHead").innerHTML = '<span>Programme '+profileFreq()+(profileFreq()>=5?'+':'')+' séances/sem · '+(profile.gender==="femme"?"femme":"homme")+' · '+GOALS[trainingGoal()].label+'</span><span>modifiable dans Profil</span>';
   const nextId = nextTemplateId(tpls), doneWk = doneThisWeek();
+  renderSportTip();
   if(pgIndex === null || pgIndex >= tpls.length){ const ni = tpls.findIndex(t=>t.id===nextId); pgIndex = ni >= 0 ? ni : 0; }
   const slides = tpls.map(t=>{
     const open = expandedPrograms.has(t.id);
@@ -5372,33 +5378,44 @@ function renderProgramGrid(){
 
 /* ===== Sports libres : MET du Compendium des activités physiques 2024 (pacompendium.com) =====
    kcal = MET × poids (kg) × durée (h). "est." = pas de ligne dédiée, valeur la plus proche. */
+const SPORT_TIPS = {
+  grip: "Ta prise de main et ton dos ont beaucoup travaillé : évite le dos lourd (tractions, rowings, soulevé de terre) aujourd'hui ou demain, privilégie jambes ou pecs.",
+  legs: "Tes jambes ont beaucoup travaillé : évite les jambes lourdes (squat, presse, fentes) aujourd'hui ou demain, privilégie le haut du corps.",
+  upper: "Épaules et bras ont beaucoup travaillé : allège le développé épaules et les bras aujourd'hui ou demain, privilégie les jambes.",
+  full: "Grosse séance globale : récupère, ou fais une séance de muscu plus légère (moins de séries) aujourd'hui ou demain."
+};
+const PLAYED = "Compte le temps réellement joué, sans les longues pauses ni l'échauffement.";
 const SPORTS = [
-  {id:"swim", g:"Sports d'eau", label:"Natation", lv:[["Brasse tranquille",5.3],["Crawl lent",5.8],["Crawl rythmé",8.0],["Crawl rapide / entraînement",9.8]]},
-  {id:"aquagym", g:"Sports d'eau", label:"Aquagym", lv:[["Cours",5.5]]},
-  {id:"surf", g:"Sports d'eau", label:"Surf / bodyboard", lv:[["Loisir",3.0],["Compétition",5.0]]},
-  {id:"jjb", g:"Sports de combat", label:"JJB / grappling", lv:[["Technique / drills",5.3],["Rolls (randori)",10.3],["Rolls très intenses / compète",11.3]]},
-  {id:"mma", g:"Sports de combat", label:"MMA", lv:[["Technique",5.3],["Entraînement",10.3],["Sparring complet",12.3]]},
-  {id:"boxe", g:"Sports de combat", label:"Boxe anglaise", lv:[["Sac de frappe",5.8],["Sparring",7.8],["Combat / rounds intenses",12.3]]},
-  {id:"kick", g:"Sports de combat", label:"Kickboxing / Muay thaï", lv:[["Technique",5.3],["Cours",7.3],["Entraînement intense",10.3]]},
-  {id:"judo", g:"Sports de combat", label:"Judo / lutte", lv:[["Technique",5.3],["Randori",11.3]]},
-  {id:"karate", g:"Sports de combat", label:"Karaté / taekwondo", lv:[["Technique",5.3],["Entraînement",10.3]]},
-  {id:"foot", g:"Sports collectifs", label:"Football / futsal", lv:[["Loisir",7.0],["Match",9.5]]},
-  {id:"basket", g:"Sports collectifs", label:"Basket", lv:[["Shoot / loisir",7.5],["Match",8.0]]},
-  {id:"hand", g:"Sports collectifs", label:"Handball", lv:[["Match",12.0]]},
-  {id:"rugby", g:"Sports collectifs", label:"Rugby", lv:[["Match / entraînement",8.3]]},
-  {id:"volley", g:"Sports collectifs", label:"Volley", lv:[["Loisir",4.0],["Compétition",6.0],["Beach-volley",8.0]]},
-  {id:"tennis", g:"Raquettes", label:"Tennis", lv:[["Double",6.0],["Simple",8.0]]},
-  {id:"padel", g:"Raquettes", label:"Padel (est.)", lv:[["Loisir",6.0],["Compétition",8.0]]},
-  {id:"squash", g:"Raquettes", label:"Squash", lv:[["Match",12.0]]},
-  {id:"badminton", g:"Raquettes", label:"Badminton", lv:[["Loisir",5.5],["Compétition",7.0]]},
-  {id:"climb", g:"Autres", label:"Escalade", lv:[["Voie",8.0],["Bloc",8.8]]},
-  {id:"circuit", g:"Autres", label:"CrossFit / circuit training", lv:[["Modéré",5.0],["Intense",7.5]]},
-  {id:"dance", g:"Autres", label:"Danse / zumba", lv:[["Modéré",4.8],["Intense",8.0]]},
-  {id:"yoga", g:"Autres", label:"Yoga", lv:[["Hatha",2.3],["Power yoga",4.0]]},
-  {id:"pilates", g:"Autres", label:"Pilates", lv:[["Tapis",1.8],["Général",2.8]]},
-  {id:"rope", g:"Autres", label:"Corde à sauter", lv:[["Modéré",11.0],["Soutenu",11.8]]},
-  {id:"hike", g:"Autres", label:"Randonnée", lv:[["Randonnée",6.0]]},
-  {id:"ski", g:"Autres", label:"Ski alpin", lv:[["Modéré",5.3],["Soutenu",8.0]]}
+  {id:"run", g:"Endurance", label:"Course à pied", tip:"legs", lv:[["Footing lent (~8 km/h)",8.3,"Tu peux parler en phrases complètes."],["Footing (~10 km/h)",9.8,"Tu peux parler, mais par phrases courtes."],["Soutenu (~12 km/h)",11.8,"Difficile de parler, respiration forte."],["Rapide / fractionné (~14 km/h)",12.3,"Impossible de parler, fractionné ou allure course."]], dur:"Pour une saisie au km/h près, utilise le cardio « Course / marche dehors » dans Aujourd'hui."},
+  {id:"walk", g:"Endurance", label:"Marche", lv:[["Normale (~5 km/h)",3.5,"Allure de promenade."],["Rapide (~6 km/h)",4.3,"Tu marches vite, légèrement essoufflé."],["Marche nordique (est.)",5.0,"Avec bâtons, allure soutenue. Pas de valeur officielle : estimation."]]},
+  {id:"velo", g:"Endurance", label:"Vélo route / VTT", tip:"legs", lv:[["Balade (< 16 km/h)",4.0,"Tranquille, sur le plat."],["Modéré (19–22 km/h)",8.0,"Effort régulier, tu peux encore parler."],["Soutenu (22–25 km/h)",10.0,"Effort fort, respiration marquée."],["VTT",8.5,"Terrain, montées, relances."]]},
+  {id:"spin", g:"Endurance", label:"Spinning / RPM", tip:"legs", lv:[["HIIT sur vélo",8.8,"Sprints courts et récupérations."],["Cours complet",9.0,"Cours de 45–60 min en salle, rythme musical."]]},
+  {id:"swim", g:"Sports d'eau", label:"Natation", tip:"upper", lv:[["Brasse tranquille",5.3,"Rythme loisir, pauses au bord."],["Crawl lent",5.8,"Plus de 2 min 30 aux 100 m."],["Crawl rythmé",8.0,"Environ 2 min aux 100 m."],["Crawl rapide / entraînement",9.8,"Moins de 1 min 45 aux 100 m, séries avec peu de repos."]]},
+  {id:"aquagym", g:"Sports d'eau", label:"Aquagym", lv:[["Cours",5.5,"Cours collectif dans l'eau."]]},
+  {id:"surf", g:"Sports d'eau", label:"Surf / bodyboard", tip:"upper", lv:[["Loisir",3.0,"Beaucoup d'attente au line-up."],["Compétition",5.0,"Rame quasi continue, nombreuses vagues."]]},
+  {id:"jjb", g:"Sports de combat", label:"JJB / grappling", tip:"grip", lv:[["Technique / drills",5.3,"Répétitions à deux, sans opposition."],["Rolls (randori)",10.3,"Combats libres d'entraînement, quelques pauses."],["Rolls très intenses / compète",11.3,"Combats enchaînés à fond, presque sans pause."]]},
+  {id:"mma", g:"Sports de combat", label:"MMA", tip:"full", lv:[["Technique",5.3,"Drills, pao, sans opposition."],["Entraînement",10.3,"Circuits, sac, lutte, sparring léger."],["Sparring complet",12.3,"Rounds de combat à fond."]]},
+  {id:"boxe", g:"Sports de combat", label:"Boxe anglaise", tip:"upper", lv:[["Sac de frappe",5.8,"Travail au sac ou aux pattes d'ours, rythme modéré."],["Sparring",7.8,"Opposition contrôlée."],["Combat / rounds intenses",12.3,"Rounds à fond, peu de récupération."]]},
+  {id:"kick", g:"Sports de combat", label:"Kickboxing / Muay thaï", tip:"full", lv:[["Technique",5.3,"Drills, enchaînements lents."],["Cours",7.3,"Cours complet : pao, sac, conditionnement."],["Entraînement intense",10.3,"Rounds à fond, sparring."]]},
+  {id:"judo", g:"Sports de combat", label:"Judo / lutte", tip:"grip", lv:[["Technique",5.3,"Uchi-komi, chutes, répétitions."],["Randori",11.3,"Combats libres."]]},
+  {id:"karate", g:"Sports de combat", label:"Karaté / taekwondo", tip:"legs", lv:[["Technique",5.3,"Katas, techniques de base."],["Entraînement",10.3,"Combat, enchaînements rapides."]]},
+  {id:"foot", g:"Sports collectifs", label:"Football / futsal", tip:"legs", dur:PLAYED, lv:[["Loisir",7.0,"Five ou match entre amis, rythme variable."],["Match",9.5,"Match officiel ou très engagé."]]},
+  {id:"basket", g:"Sports collectifs", label:"Basket", tip:"legs", dur:PLAYED, lv:[["Shoot / loisir",7.5,"Tirs, petits jeux."],["Match",8.0,"Match complet."]]},
+  {id:"hand", g:"Sports collectifs", label:"Handball", tip:"legs", dur:PLAYED, lv:[["Match",12.0,"Match complet."]]},
+  {id:"rugby", g:"Sports collectifs", label:"Rugby", tip:"full", dur:PLAYED, lv:[["Match / entraînement",8.3,"Contacts, courses, mêlées."]]},
+  {id:"volley", g:"Sports collectifs", label:"Volley", tip:"legs", dur:PLAYED, lv:[["Loisir",4.0,"Échanges tranquilles."],["Compétition",6.0,"Match engagé, beaucoup de sauts."],["Beach-volley",8.0,"Dans le sable, plus exigeant."]]},
+  {id:"tennis", g:"Raquettes", label:"Tennis", tip:"legs", dur:PLAYED, lv:[["Double",6.0,"Moins de déplacements."],["Simple",8.0,"Tu couvres tout le terrain."]]},
+  {id:"padel", g:"Raquettes", label:"Padel (est.)", tip:"legs", dur:PLAYED, lv:[["Loisir",6.0,"Échanges tranquilles."],["Compétition",8.0,"Match engagé."]]},
+  {id:"squash", g:"Raquettes", label:"Squash", tip:"legs", dur:PLAYED, lv:[["Match",12.0,"Match complet."]]},
+  {id:"badminton", g:"Raquettes", label:"Badminton", tip:"legs", dur:PLAYED, lv:[["Loisir",5.5,"Échanges tranquilles."],["Compétition",7.0,"Match engagé."]]},
+  {id:"climb", g:"Autres", label:"Escalade", tip:"grip", lv:[["Voie",8.0,"Voies en moulinette ou en tête."],["Bloc",8.8,"Blocs courts et intenses."]]},
+  {id:"circuit", g:"Autres", label:"CrossFit / HIIT / circuit", tip:"full", lv:[["Modéré",5.0,"Tu enchaînes, mais avec des pauses régulières."],["Intense",7.5,"WOD ou HIIT à fond, très essoufflé."]]},
+  {id:"dance", g:"Autres", label:"Danse / zumba", tip:"legs", lv:[["Modéré",4.8,"Cours tranquille, chorégraphies."],["Intense",8.0,"Zumba ou cours cardio à fond."]]},
+  {id:"yoga", g:"Autres", label:"Yoga", lv:[["Hatha",2.3,"Postures tenues, respiration, calme."],["Power yoga",4.0,"Enchaînements dynamiques (vinyasa), tu transpires."]]},
+  {id:"pilates", g:"Autres", label:"Pilates", lv:[["Tapis doux",1.8,"Mouvements lents, beaucoup de pauses."],["Cours classique",2.8,"Enchaînements continus, gainage qui brûle."],["Dynamique / reformer intense (est.)",3.8,"Rythme soutenu, tu transpires bien. Pas de valeur officielle : estimation."]]},
+  {id:"rope", g:"Autres", label:"Corde à sauter", tip:"legs", lv:[["Modéré",11.0,"Rythme régulier avec pauses."],["Soutenu",11.8,"Rythme rapide, sans pause."]]},
+  {id:"hike", g:"Autres", label:"Randonnée", tip:"legs", lv:[["Randonnée",6.0,"Avec dénivelé, sac léger."]]},
+  {id:"ski", g:"Autres", label:"Ski alpin", tip:"legs", lv:[["Modéré",5.3,"Pistes tranquilles."],["Soutenu",8.0,"Pistes difficiles, enchaînements."]]}
 ];
 const FEELS = [[1,"😫","Dur"],[2,"😕","Bof"],[3,"😐","Correct"],[4,"🙂","Bien"],[5,"🔥","Top"]];
 function feelEmoji(v){ const f = FEELS.find(x=>x[0]===v); return f ? f[1] : ""; }
@@ -5425,6 +5442,8 @@ function renderSportForm(){
   const lvBox = document.getElementById("spLevels");
   lvBox.innerHTML = sp.lv.map((l,i)=>'<button type="button" class="chip'+(i===spState.lv?' active':'')+'" data-splv="'+i+'">'+escapeHtml(l[0])+'</button>').join("");
   lvBox.querySelectorAll("[data-splv]").forEach(b=>b.addEventListener("click", ()=>{ spState.lv = +b.dataset.splv; renderSportForm(); }));
+  document.getElementById("spLvDesc").textContent = sp.lv[spState.lv][2] || "";
+  const dh = document.getElementById("spDurHint"); dh.textContent = sp.dur || ""; dh.style.display = sp.dur ? "" : "none";
   renderFeelRow(document.getElementById("spFeel"), spState.feel, v=>{ spState.feel = v; renderSportForm(); });
   updateSportEst();
 }
@@ -5435,6 +5454,23 @@ function updateSportEst(){
   document.getElementById("spEst").innerHTML = min>0
     ? '≈ <b>'+fmt(sportKcal(met,min))+' kcal</b> · MET '+String(met).replace(".", LANG==="en"?".":",")+' × '+fmtW(bodyWeight())+' kg × '+fmt(min)+' min'
     : 'Indique la durée pour voir les calories dépensées.';
+}
+function recentSportTip(){
+  const today = DKEY, yest = addDays(DKEY, -1);
+  const s = seanceHistory.filter(x=>x && x.type==="sport").sort((a,b)=>String(b.startedAt||"").localeCompare(String(a.startedAt||"")))
+    .find(x=>{ const d = dayKeyOf(x.startedAt); return d===today || d===yest; });
+  if(!s) return null;
+  const sp = SPORTS.find(x=>x.id===s.sport);
+  if(!sp || !sp.tip || (s.met||0) < 6 || (s.min||0) < 30) return null;
+  return { when: dayKeyOf(s.startedAt)===today ? "Aujourd'hui" : "Hier", title: s.title, text: SPORT_TIPS[sp.tip] };
+}
+function renderSportTip(){
+  const head = document.getElementById("progHead"); if(!head) return;
+  let el = document.getElementById("sportTip");
+  if(!el){ el = document.createElement("div"); el.id = "sportTip"; el.className = "sport-tip"; head.insertAdjacentElement("afterend", el); }
+  const t = recentSportTip();
+  el.style.display = t ? "" : "none";
+  if(t) el.innerHTML = '<b>'+escapeHtml(t.when)+' : '+escapeHtml(t.title)+'</b><br>'+escapeHtml(t.text);
 }
 function saveSportSession(){
   const sp = SPORTS.find(x=>x.id===spState.sport) || SPORTS[0];
@@ -5455,6 +5491,7 @@ function saveSportSession(){
   renderSportForm();
   try{ renderToday(); }catch(e){}
   renderSeanceHistory();
+  try{ renderProgramGrid(); }catch(e){}
   showUndoToast(ses.title+" · "+fmt(kcal)+" kcal brûlées", ()=>deleteSeance(id, true));
 }
 /* dernière fois où cet exo a été fait : en priorité dans le même type de séance, sinon n'importe laquelle */
