@@ -76,6 +76,7 @@ h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0;letter-spacing:-.
 .bar-fill{height:100%;border-radius:5px;transition:width .3s ease}
 .macro-row .val{text-align:right;color:var(--sub);font-size:12px}
 .p-fill{background:var(--blue)}.c-fill{background:var(--amber)}.f-fill{background:#d98cff}.fb-fill{background:#4cc38a}
+.diet-hint{font-size:12px;color:var(--sub);margin:6px 0 4px;line-height:1.4}
 .fib-na{font-size:11px;color:var(--sub);margin-top:4px;text-align:right}
 
 .meal-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
@@ -1021,6 +1022,13 @@ body.fc-ready #authScreen{opacity:1}
         <button type="button" class="chip" id="pPhase_maintien">Maintien</button>
         <button type="button" class="chip" id="pPhase_bulk">Prise de masse</button>
       </div>
+      <label>Régime alimentaire</label>
+      <div class="chip-row" style="overflow:visible">
+        <button type="button" class="chip" id="pDiet_omni">Omnivore</button>
+        <button type="button" class="chip" id="pDiet_vegetarien">Végétarien</button>
+        <button type="button" class="chip" id="pDiet_vegan">Vegan</button>
+      </div>
+      <div class="diet-hint" id="dietHint"></div>
       <label>Calories (kcal)</label><input type="number" id="pKcal">
       <div class="row3">
         <div><label>Protéines (g)</label><input type="number" id="pProt"></div>
@@ -1446,6 +1454,7 @@ Object.assign(I18N_EN, {"Curl biceps barre EZ": "EZ-bar biceps curl", "Curl bice
 Object.assign(I18N_EN, {"Aliments génériques : Anses, table Ciqual 2025": "Generic foods: Anses, Ciqual 2025 table"});
 Object.assign(I18N_EN, {"Fibres":"Fiber"," · Fibres ":" · Fiber "});
 Object.assign(I18N_EN, {"Tofu soyeux": "Silken tofu", "Tofu fumé": "Smoked tofu", "Tofu mariné / aux herbes": "Marinated / herb tofu", "Tempeh": "Tempeh", "Seitan": "Seitan", "Protéines de soja texturées (sèches)": "Textured soy protein (dry)", "Protéines de soja texturées (réhydratées)": "Textured soy protein (rehydrated)", "Protéines de pois texturées (sèches)": "Textured pea protein (dry)", "Steak végétal au soja": "Soy veggie steak", "Haché végétal (type Beyond / Like Meat)": "Plant-based mince (Beyond / Like Meat type)", "Burger végétal (type Beyond Burger)": "Plant-based burger patty (Beyond Burger type)", "Émincés végétaux façon poulet": "Plant-based chicken-style pieces", "Nuggets végétaux": "Plant-based nuggets", "Saucisse végétale": "Plant-based sausage", "Lardons végétaux": "Plant-based bacon bits", "Jambon végétal (tranches)": "Plant-based ham (slices)", "Boulettes végétales": "Plant-based meatballs", "Cordon bleu végétal": "Plant-based cordon bleu", "Poisson pané végétal": "Plant-based breaded fish", "Mycoprotéine hachée (type Quorn)": "Mycoprotein mince (Quorn type)", "Jacquier jeune (conserve, égoutté)": "Young jackfruit (canned, drained)", "Lupin (graines, cuites)": "Lupin beans (cooked)", "Pois cassés (cuits)": "Split peas (cooked)", "Haricots noirs (cuits)": "Black beans (cooked)", "Graines de soja (cuites)": "Soybeans (cooked)", "Yaourt au soja nature": "Plain soy yogurt", "✓ Ciqual": "✓ Ciqual"});
+Object.assign(I18N_EN, {"Régime alimentaire": "Diet", "Végétarien": "Vegetarian", "Une recette avec du tofu et du riz": "A recipe with tofu and rice", "Le coach ne propose plus ni viande ni poisson. Pense au fer : lentilles, pois chiches, tofu, avec un fruit riche en vitamine C pour mieux l'absorber.": "The coach no longer suggests meat or fish. Watch your iron: lentils, chickpeas, tofu, with a vitamin C-rich fruit to absorb it better.", "Le coach ne propose que des aliments végétaux. Protéines +10 % (les protéines végétales sont un peu moins bien assimilées). Complément de vitamine B12 indispensable, aucune source végétale n'en apporte assez. Surveille aussi le fer, les oméga-3 (graines de lin, chia, noix) et la vitamine D.": "The coach only suggests plant foods. Protein +10% (plant protein is slightly less well absorbed). A vitamin B12 supplement is essential: no plant source provides enough. Also watch iron, omega-3 (flaxseed, chia, walnuts) and vitamin D.", "Porridge vegan protéiné": "Vegan protein porridge", "Cuire les flocons 3 min dans la boisson soja, ajouter la protéine végétale hors du feu, puis la banane.": "Cook the oats 3 min in soy milk, stir in the plant protein off the heat, then the banana.", "Tofu brouillé, pain complet et épinards": "Tofu scramble, wholemeal bread and spinach", "Émietter le tofu à la poêle avec une pincée de curcuma, ajouter les épinards, pain grillé à côté.": "Crumble the tofu in a pan with a pinch of turmeric, add the spinach, toast on the side.", "Bol yaourt soja, granola et myrtilles": "Soy yogurt bowl, granola and blueberries", "Mélanger la protéine végétale au yaourt, granola et myrtilles par-dessus.": "Stir the plant protein into the yogurt, granola and blueberries on top.", "Tempeh, quinoa et légumes poêlés": "Tempeh, quinoa and sautéed vegetables", "Tempeh en tranches doré à la poêle, quinoa, légumes poêlés.": "Sliced tempeh browned in a pan, quinoa, sautéed vegetables.", "Seitan, patate douce et haricots verts": "Seitan, sweet potato and green beans", "Seitan poêlé, patate douce rôtie au four, haricots verts vapeur.": "Pan-fried seitan, oven-roasted sweet potato, steamed green beans.", "Bolognaise de protéines de soja, pâtes complètes": "Soy protein bolognese, wholemeal pasta", "Réhydrater les protéines de soja 10 min dans un bouillon chaud, les faire revenir avec la sauce tomate.": "Soak the soy protein 10 min in hot stock, then cook it with the tomato sauce.", "Curry de lentilles et pois chiches": "Lentil and chickpea curry", "Lentilles et pois chiches mijotés avec épinards et épices curry, riz à côté.": "Lentils and chickpeas simmered with spinach and curry spices, rice on the side.", "Émincés végétaux, riz et légumes": "Plant-based strips, rice and vegetables", "Émincés dorés à la poêle, riz, légumes poêlés, un trait de sauce soja.": "Strips browned in a pan, rice, sautéed vegetables, a dash of soy sauce.", "Wrap au haché végétal": "Plant-based mince wrap", "Haché végétal poêlé avec des épices, dans la tortilla avec salade et tomate.": "Plant-based mince cooked with spices, in the tortilla with lettuce and tomato.", "Bowl edamame, quinoa et avocat": "Edamame, quinoa and avocado bowl", "Quinoa, edamame, tomates cerises et avocat en tranches, un filet de sauce soja.": "Quinoa, edamame, cherry tomatoes and sliced avocado, a dash of soy sauce.", "Tofu fumé, pâtes et brocoli": "Smoked tofu, pasta and broccoli", "Tofu fumé en dés poêlé, pâtes, brocoli vapeur.": "Diced smoked tofu pan-fried, pasta, steamed broccoli.", "Houmous, galettes de riz et carottes": "Hummus, rice cakes and carrots", "Carottes en bâtonnets à tremper dans le houmous.": "Carrot sticks to dip in the hummus.", "Shake protéine végétale et banane": "Plant protein and banana shake", "Mixer la protéine végétale avec la boisson soja et la banane.": "Blend the plant protein with soy milk and the banana.", "Edamame et une pomme": "Edamame and an apple", "Edamame tièdes avec une pincée de sel, une pomme à côté.": "Warm edamame with a pinch of salt, an apple on the side.", "Shake de protéine végétale": "Plant protein shake", "Protéine végétale mixée dans de l'eau bien froide.": "Plant protein blended in very cold water.", "Tofu fumé en cubes": "Smoked tofu cubes", "À grignoter froid ou poêlé 2 min.": "Eat cold or pan-fried for 2 min.", "Riz, tofu et banane après la séance": "Rice, tofu and banana after training", "Riz, tofu poêlé à la sauce soja, une banane.": "Rice, pan-fried tofu with soy sauce, a banana.", "Shake végétal de récupération": "Plant-based recovery shake", "Mixer protéine végétale, boisson soja, banane et flocons.": "Blend plant protein, soy milk, banana and oats.", "Galettes de riz, beurre de cacahuète et banane": "Rice cakes, peanut butter and banana", "Yaourt soja, compote et chocolat noir": "Soy yogurt, applesauce and dark chocolate", "Yaourt soja, compote par-dessus et carrés de chocolat noir.": "Soy yogurt, applesauce on top and squares of dark chocolate.", "Substituts végétaux": "Plant-based alternatives", "Protéines texturées": "Textured protein", "Protéine végétale": "Plant protein", "Yaourt soja": "Soy yogurt"});
 Object.assign(I18N_EN, {"Total du plan :": "Plan total:", "Collation à côté": "Side snack", "à côté pour finir ta journée (repas complet de 800 kcal maximum)": "on the side to finish your day (full meal of 800 kcal max)", " pour finir ta journée (repas complet de 800 kcal maximum)": " to finish your day (full meal of 800 kcal max)", "Le repas est plafonné à 800 kcal :": "The meal is capped at 800 kcal:", "ajoute la collation proposée": "add the suggested snack", "ajoute les collations proposées": "add the suggested snacks", "à côté pour atteindre ton objectif.": "on the side to reach your goal."});
 Object.assign(I18N_EN, {"Ajuste la quantité si besoin.": "Adjust the amount if needed.", "Le nom est modifiable : il sera retenu pour ce code-barres.": "You can edit the name: it will be kept for this barcode."});
 Object.assign(I18N_EN, {"Recherche de l'étiquette ": "Looking up the label ", "étiquette(s) de marque trouvée(s) (Open Food Facts)": "brand label(s) found (Open Food Facts)", "marque sans étiquette fiable : estimation IA, vérifie sur le paquet": "brand without a reliable label: AI estimate, check the pack", "Enregistré dans ta base pour la prochaine fois.": "Saved to your foods for next time.", "✓ Calculé": "✓ Calculated"});
@@ -2833,6 +2842,9 @@ MEAL_TEMPLATES.snack = [
 
 /* ===== Mon frigo : familles d'aliments (cru ou cuit, marque, variante → même famille) ===== */
 const FOOD_FAMILIES = [
+  [/eminces vegetaux|hache vegetal|burger vegetal|steak vegetal|steak hache vegetal|nuggets vegetaux|saucisse vegetale|lardons vegetaux|jambon vegetal|boulettes vegetales|cordon bleu vegetal|poisson pane vegetal|mycoproteine/, "Substituts végétaux"],
+  [/tempeh/, "Tempeh"], [/seitan/, "Seitan"], [/proteines de (soja|pois) texturees/, "Protéines texturées"], [/proteine vegetale/, "Protéine végétale"],
+  [/yaourt au soja/, "Yaourt soja"], [/edamame/, "Edamame"], [/houmous/, "Houmous"],
   [/crepe|galette de sarrasin/, "Crêpes"], [/gaufre|flan patissier|tarte aux pommes|mousse au chocolat/, "Pâtisseries"],
   [/big mac|cheeseburger|o tacos/, "Fast-food"], [/eclair|madeleine|chausson|croissant aux amandes|pain aux raisins|tiramisu/, "Pâtisseries"],
   [/couscous/, "Couscous"], [/tajine/, "Tajine"], [/plantain|alloco/, "Banane plantain"], [/attieke|garba/, "Attiéké"],
@@ -2926,7 +2938,7 @@ function fitTemplate(tpl, T){
   const fr = coachFridge && coachFridge.fams.size ? coachFridge.fams : null;
   const missing = [];
   const slots = tpl.slots.map(s=>{
-    const alts = s.key.split("|").filter(k=>coachFood(k));
+    const alts = s.key.split("|").filter(k=>{ const f = coachFood(k); return f && dietOK(f); });
     if(!alts.length) return Object.assign({}, s, { f:null });
     let key = alts[0]; s = Object.assign({}, s, { first: alts[0] });
     if(fr){
@@ -2990,7 +3002,36 @@ function starchOf(items){
   return "";
 }
 const coachShown = new Map(); // plats déjà proposés pendant cette session
+
+/* ===== Régime alimentaire (Profil) : "omni" (tout), "vegetarien", "vegan".
+   Chaque aliment est classé d'après son nom : viande/poisson -> omni ; lait, œufs, miel -> végétarien ; sinon vegan. ===== */
+const DIET_MEAT = /\b(poulet|dinde|volaille|boeuf|veau|porc|agneau|mouton|canard|lapin|jambon|bacon|lardons?|saucisses?|saucisson|merguez|chorizo|rillettes|steak|bavette|rumsteck|entrecote|roti|escalope|cordon bleu|nuggets|kebab|hot dog|burger|big mac|cheeseburger|tacos|thon|saumon|cabillaud|colin|lieu|merlu|sole|truite|dorade|sardines?|maquereau|crevettes?|moules?|calamars?|surimi|poissons?|anchois|hareng|morue|crabe|gelatine|bolognaise|carbonara|lasagnes|chili con carne|paella|cassoulet|choucroute|pot au feu|blanquette|bourguignon|hachis|tartiflette|moussaka|croque|sushi|poke|mafe|yassa|kedjenou|thieboudienne|thiebou|garba|ndole|accras|nems|pastilla|harira|chorba|kefta|couscous (royal|poulet|agneau)|riz cantonais|pad thai|bo bun|curry de poulet|wrap poulet|jambon beurre|salade cesar|jollof|sauce graine|sauce gombo|brochettes?|cuisses?|pilons?|ailes?|magret|aiguillettes|quiche|pizza 4|pizza margherita)\b/;
+const DIET_ANIMAL = /\b(lait|yaourt|skyr|fromage|emmental|mozzarella|feta|parmesan|comte|camembert|chevre|ricotta|cottage|petit suisse|creme fraiche|beurre|whey|caseine|oeufs?|omelette|miel|brioche|croissant|pain au chocolat|pain aux raisins|madeleine|crepe|gaufre|pancakes?|flan|tiramisu|eclair|glace|chocolat au lait|mousse au chocolat|babybel|vache qui rit|kiri|st moret|philadelphia|boursin|leerdammer|caprice|roquefort|raclette|chavroux|hipro|yopro|fage|jockey|veloute|bechamel|tzatziki|mayonnaise|samourai|algerienne|sauce burger|sauce blanche|pesto|cookie|biscuits?|pate a tartiner|gratin|puree|sauce au poivre|sauce aux champignons|naan|pain de mie|tarte|chausson|pizza|flocons d avoine cuits au lait)\b/;
+const DIET_PLANT = /\b(vegetale?s?|vegetaux|vegan|vegans|vegane|veganes|vegetarienn?e?s?|tofu|seitan|tempeh|quorn|mycoproteine|soja|plant based|alpro|plantx)\b/;
+const dietCache = new Map();
+/* cas que les mots ne suffisent pas à trancher */
+const DIET_FIX = {"Riz à sushi vinaigré (cuit)":"vegan","Pizza (margherita)":"vegetarien","Sauce burger":"vegetarien","Sauce blanche (kebab)":"vegetarien",
+  "Barre protéinée":"vegetarien","Chakchouka":"vegetarien","Msemen":"vegetarien","Pain d'épices":"vegetarien","Couscous (plat)":"omni","Nouilles chinoises (cuites)":"vegetarien"};
+function dietOf(f){
+  const name = typeof f==="string" ? f : (f && f.name) || "";
+  if(DIET_FIX[name]) return DIET_FIX[name];
+  if(dietCache.has(name)) return dietCache.get(name);
+  let n = " "+normTxt(name)+" ";
+  n = n.replace(/ (lait|beurre|creme|yaourt|boisson|dessert|fromage|specialite|skyr)( vegetale?)?( d | de | au | a la | aux )?(amandes?|cacahuete|coco|soja|avoine|riz|noisettes?|cajou|vegetale?s?)\b/g, " plantx ");
+  const plant = DIET_PLANT.test(n);
+  const d = (!plant && DIET_MEAT.test(n)) ? "omni" : DIET_ANIMAL.test(n) ? "vegetarien" : "vegan";
+  dietCache.set(name, d); return d;
+}
+function userDiet(){ return profile.diet==="vegan" || profile.diet==="vegetarien" ? profile.diet : "omni"; }
+function dietOK(f){ const u = userDiet(); if(u==="omni") return true; const d = dietOf(f); return u==="vegan" ? d==="vegan" : d!=="omni"; }
+/* une recette type reste proposée si chaque ingrédient a une variante compatible avec le régime */
+function tplDietOK(t){
+  if(t.vegOnly && userDiet()==="omni") return false;
+  if(userDiet()==="omni") return true;
+  return t.slots.every(sl=>sl.key.split("|").some(k=>{ const f = coachFood(k); return f && dietOK(f); }));
+}
 function bestTemplates(list, T, avoid, n){
+  list = list.filter(tplDietOK);
   const eatenKeys = new Set(todayLog.entries.map(e=>normTxt(e.name)));
   const rec = coachRecentSet();
   let res = list.map(t=>fitTemplate(t, T)).filter(Boolean).map(o=>{
@@ -3011,6 +3052,50 @@ function bestTemplates(list, T, avoid, n){
   if(out.length < (n||3)) for(const o of res){ if(out.includes(o) || used.has(o.key)) continue; used.add(o.key); out.push(o); if(out.length===(n||3)) break; }
   return out;
 }
+
+/* ===== Recettes végétales (proposées en mode végétarien ou vegan) ===== */
+[
+  ["breakfast", TPL("Porridge vegan protéiné", "Cuire les flocons 3 min dans la boisson soja, ajouter la protéine végétale hors du feu, puis la banane.",
+    [SL("flocons d avoine","C",50,[30,100,5]), SL("boisson soja","V",250), SL("proteine vegetale poudre","P",25,[15,40,5]), SL("banane","V",120)])],
+  ["breakfast", TPL("Tofu brouillé, pain complet et épinards", "Émietter le tofu à la poêle avec une pincée de curcuma, ajouter les épinards, pain grillé à côté.",
+    [SL("tofu nature","P",150,[100,250,25]), SL("pain complet","C",60,[35,120,5]), SL("epinards cuits","V",80), SL("huile d olive","F",5,[0,10,5])])],
+  ["breakfast", TPL("Bol yaourt soja, granola et myrtilles", "Mélanger la protéine végétale au yaourt, granola et myrtilles par-dessus.",
+    [SL("yaourt au soja nature","V",200), SL("proteine vegetale poudre","P",20,[10,35,5]), SL("granola","C",40,[20,80,5]), SL("myrtilles","V",100)])],
+  ["main", TPL("Tempeh, quinoa et légumes poêlés", "Tempeh en tranches doré à la poêle, quinoa, légumes poêlés.",
+    [SL("tempeh","P",150,[100,250,25]), SL("quinoa cuit","C",150,[80,300,10]), SL("legumes poeles melange","V",200), SL("huile d olive","F",5,[0,10,5])])],
+  ["main", TPL("Seitan, patate douce et haricots verts", "Seitan poêlé, patate douce rôtie au four, haricots verts vapeur.",
+    [SL("seitan","P",150,[100,250,25]), SL("patate douce cuite","C",200,[100,350,10]), SL("haricots verts cuits","V",150), SL("huile d olive","F",5,[0,10,5])])],
+  ["main", TPL("Bolognaise de protéines de soja, pâtes complètes", "Réhydrater les protéines de soja 10 min dans un bouillon chaud, les faire revenir avec la sauce tomate.",
+    [SL("proteines de soja texturees rehydratees","P",150,[100,250,25]), SL("pates completes cuites","C",180,[80,320,10]), SL("sauce tomate","V",120), SL("huile d olive","F",5,[0,10,5])])],
+  ["main", TPL("Curry de lentilles et pois chiches", "Lentilles et pois chiches mijotés avec épinards et épices curry, riz à côté.",
+    [SL("lentilles cuites","P",200,[100,350,25]), SL("pois chiches cuits","C",100,[50,200,10]), SL("riz basmati cuit","C",100,[0,250,10]), SL("epinards cuits","V",100), SL("huile d olive","F",5,[0,10,5])])],
+  ["main", TPL("Émincés végétaux, riz et légumes", "Émincés dorés à la poêle, riz, légumes poêlés, un trait de sauce soja.",
+    [SL("eminces vegetaux facon poulet","P",150,[100,250,25]), SL("riz basmati cuit","C",150,[80,300,10]), SL("legumes poeles melange","V",200), SL("huile d olive","F",5,[0,10,5])])],
+  ["main", TPL("Wrap au haché végétal", "Haché végétal poêlé avec des épices, dans la tortilla avec salade et tomate.",
+    [SL("hache vegetal type beyond like meat","P",120,[80,200,20]), SL("tortilla de ble","C",60,[60,120,60]), SL("salade verte","V",50), SL("tomate","V",80)])],
+  ["main", TPL("Bowl edamame, quinoa et avocat", "Quinoa, edamame, tomates cerises et avocat en tranches, un filet de sauce soja.",
+    [SL("edamame cuits","P",150,[100,250,25]), SL("quinoa cuit","C",150,[80,300,10]), SL("tomates cerises","V",100), SL("avocat","F",50,[0,100,25])])],
+  ["main", TPL("Tofu fumé, pâtes et brocoli", "Tofu fumé en dés poêlé, pâtes, brocoli vapeur.",
+    [SL("tofu fume","P",150,[100,250,25]), SL("pates cuites","C",180,[80,320,10]), SL("brocoli cuit","V",150), SL("huile d olive","F",5,[0,10,5])])],
+  ["snack", TPL("Houmous, galettes de riz et carottes", "Carottes en bâtonnets à tremper dans le houmous.",
+    [SL("houmous","P",80,[50,150,10]), SL("galettes de riz","C",30,[20,60,10]), SL("carotte crue","V",100)])],
+  ["snack", TPL("Shake protéine végétale et banane", "Mixer la protéine végétale avec la boisson soja et la banane.",
+    [SL("proteine vegetale poudre","P",30,[20,45,5]), SL("boisson soja","V",250), SL("banane","C",120,[0,150,30])])],
+  ["snack", TPL("Edamame et une pomme", "Edamame tièdes avec une pincée de sel, une pomme à côté.",
+    [SL("edamame cuits","P",150,[100,250,25]), SL("pomme","V",150)])],
+  ["protein", TPL("Shake de protéine végétale", "Protéine végétale mixée dans de l'eau bien froide.",
+    [SL("proteine vegetale poudre","P",30,[20,50,5])])],
+  ["protein", TPL("Tofu fumé en cubes", "À grignoter froid ou poêlé 2 min.",
+    [SL("tofu fume","P",150,[100,250,25])])],
+  ["post", TPL("Riz, tofu et banane après la séance", "Riz, tofu poêlé à la sauce soja, une banane.",
+    [SL("tofu nature","P",150,[100,250,25]), SL("riz basmati cuit","C",150,[80,300,10]), SL("banane","V",120)])],
+  ["post", TPL("Shake végétal de récupération", "Mixer protéine végétale, boisson soja, banane et flocons.",
+    [SL("proteine vegetale poudre","P",30,[20,45,5]), SL("boisson soja","V",300), SL("banane","C",120,[0,150,30]), SL("flocons d avoine","C",30,[0,60,10])])],
+  ["pre", TPL("Galettes de riz, beurre de cacahuète et banane", "1 h avant : facile à digérer.",
+    [SL("galettes de riz","C",30,[20,60,10]), SL("beurre de cacahuete","F",15,[0,25,5]), SL("banane","C",120,[60,150,30]), SL("yaourt au soja nature","P",125,[0,250,25])])],
+  ["sweet", TPL("Yaourt soja, compote et chocolat noir", "Yaourt soja, compote par-dessus et carrés de chocolat noir.",
+    [SL("yaourt au soja nature","P",200,[125,300,25]), SL("compote sans sucre","V",100), SL("chocolat noir 70%","F",15,[0,25,5])])]
+].forEach(([list, t])=>{ t.vegOnly = true; if(list==="main" && !t.extra) t.extra = "sel, poivre, herbes ou épices au choix"; MEAL_TEMPLATES[list].push(t); });
 function listFor(meal, mode, ctx){
   if(mode==="sweet") return MEAL_TEMPLATES.sweet;
   if(mode==="protein") return MEAL_TEMPLATES.protein;
@@ -3200,8 +3285,11 @@ const MEAL_CAP = {breakfast:"Petit-déjeuner", lunch:"Déjeuner", snack:"Collati
 
 /* ---------- interface ---------- */
 let chatLog = [];  // {from:"me"|"coach", text, options, meal}
-const QUICK = ["Plan pour finir ma journée","Une recette avec du poulet et du riz","Qu'est-ce que je mange maintenant ?","Il me manque des protéines","Une idée sucrée","Que manger ce soir ?","Où j'en suis ?","Repas autour de ma séance"];
+const QUICK_BASE = ["Plan pour finir ma journée","Une recette avec du poulet et du riz","Qu'est-ce que je mange maintenant ?","Il me manque des protéines","Une idée sucrée","Que manger ce soir ?","Où j'en suis ?","Repas autour de ma séance"];
+let QUICK = QUICK_BASE;
+function quickList(){ return userDiet()==="omni" ? QUICK_BASE : QUICK_BASE.map(q=>q==="Une recette avec du poulet et du riz" ? "Une recette avec du tofu et du riz" : q); }
 function renderCoachCard(){
+  QUICK = quickList();
   const L = coachContext().left;
   const pill = (v,u,l)=>'<span class="cc-pill'+(v<0?' over':'')+'"><b>'+(v<0?"+"+fmt(-v):fmt(v))+'</b> '+u+' '+l+'</span>';
   const html = pill(L.kcal,"kcal","")+pill(L.protein,"g","prot.")+pill(L.carbs,"g","gluc.")+pill(L.fat,"g","lip.");
@@ -3273,7 +3361,7 @@ function renderChat(){
 
 function coachFoodList(){
   const seen = new Set(), out = [];
-  allFoods().forEach(f=>{ if(seen.has(f.name) || out.length>=650) return; seen.add(f.name); out.push(f.name+"|"+Math.round(f.k)+"|"+f.p+"|"+f.c+"|"+f.f); });
+  allFoods().forEach(f=>{ if(seen.has(f.name) || out.length>=650 || !dietOK(f)) return; seen.add(f.name); out.push(f.name+"|"+Math.round(f.k)+"|"+f.p+"|"+f.c+"|"+f.f); });
   return out.join("\n");
 }
 async function coachAI(q, local){
@@ -3283,6 +3371,8 @@ async function coachAI(q, local){
   const prompt =
     "Tu es le coach repas de l'utilisateur. Réponds en "+(LANG==="en"?"anglais":"français, en tutoyant")+", de façon concrète et motivante.\n"+
     "PROFIL ET JOURNÉE (calculés par l'app, fiables) : phase "+ctx.phase+", heure "+ctx.time+", prochain repas "+ctx.nextMeal+(ctx.trainedToday?", entraîné aujourd'hui":"")+".\n"+
+    (userDiet()==="vegan" ? "Régime : VEGAN. Ne propose jamais de viande, poisson, œufs, produits laitiers, miel ni whey (protéines : tofu, tempeh, seitan, légumineuses, protéine végétale).\n" :
+     userDiet()==="vegetarien" ? "Régime : VÉGÉTARIEN. Ne propose jamais de viande ni de poisson (œufs et laitiers autorisés).\n" : "")+
     "Objectif du jour : "+r0(ctx.goal.kcal)+" kcal, P "+r0(ctx.goal.protein)+" g, G "+r0(ctx.goal.carbs)+" g, L "+r0(ctx.goal.fat)+" g.\n"+
     "Déjà mangé : "+r0(ctx.eaten.kcal)+" kcal, P "+r0(ctx.eaten.protein)+", G "+r0(ctx.eaten.carbs)+", L "+r0(ctx.eaten.fat)+", fibres "+r0(dayFiber(todayLog.entries).sum)+" g sur "+FIBER_GOAL+" g conseillés"+(ctx.eatenToday.length?" ("+ctx.eatenToday.map(e=>e.name+" "+e.grams+" g").join(", ").slice(0,600)+")":"")+".\n"+
     "Reste : "+r0(ctx.left.kcal)+" kcal, P "+r0(ctx.left.protein)+", G "+r0(ctx.left.carbs)+", L "+r0(ctx.left.fat)+".\n"+
@@ -6357,11 +6447,12 @@ function toggleSuppTaken(id){
 /* Les objectifs se recalculent en direct (Mifflin-St Jeor) tant que l'utilisateur ne les a pas édités à la main. */
 const PHASE_FACTOR = { cut:0.82, maintien:1.0, bulk:1.10 };
 const ACTIVITY_BY_FREQ = {2:1.375, 3:1.465, 4:1.55, 5:1.64};
-function computeGoals(w,h,a,gender,phase,freq){
+function computeGoals(w,h,a,gender,phase,freq,diet){
+  diet = diet || profile.diet;
   const bmr = 10*w + 6.25*h - 5*a + (gender==="femme" ? -161 : 5);
   const tdee = bmr * (ACTIVITY_BY_FREQ[Math.min(5,Math.max(2,parseInt(freq)||4))]);
   const kcal = Math.round((tdee*(PHASE_FACTOR[phase]||0.82))/10)*10;
-  const prot = Math.round(w*(phase==="bulk"?1.8:2.1));
+  const prot = Math.round(w*(phase==="bulk"?1.8:2.1)*(diet==="vegan"?1.1:1)); // protéines végétales un peu moins bien assimilées
   const fat = Math.round(w*0.9);
   const carb = Math.max(0, Math.round((kcal - prot*4 - fat*9)/4));
   return { kcal, prot, fat, carb };
@@ -6399,18 +6490,41 @@ function setAutoTag(auto){
   tag.textContent = auto ? "auto" : "manuel";
   tag.className = "badge " + (auto ? "ok" : "");
 }
+const DIET_HINT = {
+  omni: "",
+  vegetarien: "Le coach ne propose plus ni viande ni poisson. Pense au fer : lentilles, pois chiches, tofu, avec un fruit riche en vitamine C pour mieux l'absorber.",
+  vegan: "Le coach ne propose que des aliments végétaux. Protéines +10 % (les protéines végétales sont un peu moins bien assimilées). Complément de vitamine B12 indispensable, aucune source végétale n'en apporte assez. Surveille aussi le fer, les oméga-3 (graines de lin, chia, noix) et la vitamine D."
+};
+function setDietToggle(d){
+  d = d==="vegan" || d==="vegetarien" ? d : "omni";
+  ["omni","vegetarien","vegan"].forEach(k=>document.getElementById("pDiet_"+k).classList.toggle("active", k===d));
+  const h = document.getElementById("dietHint"); h.textContent = DIET_HINT[d]; h.style.display = DIET_HINT[d] ? "" : "none";
+}
+function chooseDiet(d){
+  profile.diet = d;
+  setDietToggle(d);
+  if(profile.goalsAuto !== false){
+    refreshAutoGoals();
+    profile.protGoal = parseInt(document.getElementById("pProt").value)||profile.protGoal;
+    profile.carbGoal = parseInt(document.getElementById("pCarb").value)||profile.carbGoal;
+  }
+  saveProfile();
+  try{ renderToday(); }catch(e){}
+}
+["omni","vegetarien","vegan"].forEach(k=>document.getElementById("pDiet_"+k).addEventListener("click", ()=>chooseDiet(k)));
 function refreshAutoGoals(){
   if(!profile.goalsAuto) return;
   const w = parseFloat(document.getElementById("pWeight").value)||profile.weight;
   const h = parseFloat(document.getElementById("pHeight").value)||profile.height;
   const a = parseFloat(document.getElementById("pAge").value)||profile.age;
-  const g = computeGoals(w, h, a, getGenderToggle(), getPhaseToggle(), getFreqToggle());
+  const g = computeGoals(w, h, a, getGenderToggle(), getPhaseToggle(), getFreqToggle(), profile.diet);
   document.getElementById("pKcal").value = g.kcal;
   document.getElementById("pProt").value = g.prot;
   document.getElementById("pCarb").value = g.carb;
   document.getElementById("pFat").value = g.fat;
 }
 function fillProfileForm(){
+  setDietToggle(profile.diet);
   setGenderToggle(profile.gender);
   setPhaseToggle(profile.phase);
   setFreqToggle(profile.freq);
