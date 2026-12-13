@@ -2044,7 +2044,6 @@ function loadSharedFoods(){
     refreshFoodDatalist();
   }).catch(()=>{});
 }
-function foodLabel(f){ return LANG==="en" ? tr(f.name) : f.name; }
 function findFood(name){
   const n = name.trim().toLowerCase();
   if(!n) return null;
@@ -2166,8 +2165,9 @@ function showUndoToast(message, onUndo){
 }
 
 /* nom d'aliment affiché : traduction complète, sinon on ne mélange pas les langues */
-function foodLabel(name){
-  const n = cleanName(name);
+function foodLabel(x){
+  if(x && typeof x==="object"){ if(LANG==="en" && x.en) return x.en; x = x.name; }
+  const n = cleanName(x);
   if(LANG!=="en") return n;
   if(I18N_EN[n]) return I18N_EN[n];
   const m = n.match(/^(.*?)\s*\(≈ ([^)]*)\)$/);
