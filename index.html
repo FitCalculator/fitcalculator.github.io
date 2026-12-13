@@ -1445,6 +1445,7 @@ Object.assign(I18N_EN, {"Allure de promenade.": "Strolling pace.", "Avec bâtons
 Object.assign(I18N_EN, {"Curl biceps barre EZ": "EZ-bar biceps curl", "Curl biceps barre droite": "Straight-bar biceps curl", "Curl biceps haltères": "Dumbbell biceps curl"});
 Object.assign(I18N_EN, {"Aliments génériques : Anses, table Ciqual 2025": "Generic foods: Anses, Ciqual 2025 table"});
 Object.assign(I18N_EN, {"Fibres":"Fiber"," · Fibres ":" · Fiber "});
+Object.assign(I18N_EN, {"Tofu soyeux": "Silken tofu", "Tofu fumé": "Smoked tofu", "Tofu mariné / aux herbes": "Marinated / herb tofu", "Tempeh": "Tempeh", "Seitan": "Seitan", "Protéines de soja texturées (sèches)": "Textured soy protein (dry)", "Protéines de soja texturées (réhydratées)": "Textured soy protein (rehydrated)", "Protéines de pois texturées (sèches)": "Textured pea protein (dry)", "Steak végétal au soja": "Soy veggie steak", "Haché végétal (type Beyond / Like Meat)": "Plant-based mince (Beyond / Like Meat type)", "Burger végétal (type Beyond Burger)": "Plant-based burger patty (Beyond Burger type)", "Émincés végétaux façon poulet": "Plant-based chicken-style pieces", "Nuggets végétaux": "Plant-based nuggets", "Saucisse végétale": "Plant-based sausage", "Lardons végétaux": "Plant-based bacon bits", "Jambon végétal (tranches)": "Plant-based ham (slices)", "Boulettes végétales": "Plant-based meatballs", "Cordon bleu végétal": "Plant-based cordon bleu", "Poisson pané végétal": "Plant-based breaded fish", "Mycoprotéine hachée (type Quorn)": "Mycoprotein mince (Quorn type)", "Jacquier jeune (conserve, égoutté)": "Young jackfruit (canned, drained)", "Lupin (graines, cuites)": "Lupin beans (cooked)", "Pois cassés (cuits)": "Split peas (cooked)", "Haricots noirs (cuits)": "Black beans (cooked)", "Graines de soja (cuites)": "Soybeans (cooked)", "Yaourt au soja nature": "Plain soy yogurt", "✓ Ciqual": "✓ Ciqual"});
 Object.assign(I18N_EN, {"Total du plan :": "Plan total:", "Collation à côté": "Side snack", "à côté pour finir ta journée (repas complet de 800 kcal maximum)": "on the side to finish your day (full meal of 800 kcal max)", " pour finir ta journée (repas complet de 800 kcal maximum)": " to finish your day (full meal of 800 kcal max)", "Le repas est plafonné à 800 kcal :": "The meal is capped at 800 kcal:", "ajoute la collation proposée": "add the suggested snack", "ajoute les collations proposées": "add the suggested snacks", "à côté pour atteindre ton objectif.": "on the side to reach your goal."});
 Object.assign(I18N_EN, {"Ajuste la quantité si besoin.": "Adjust the amount if needed.", "Le nom est modifiable : il sera retenu pour ce code-barres.": "You can edit the name: it will be kept for this barcode."});
 Object.assign(I18N_EN, {"Recherche de l'étiquette ": "Looking up the label ", "étiquette(s) de marque trouvée(s) (Open Food Facts)": "brand label(s) found (Open Food Facts)", "marque sans étiquette fiable : estimation IA, vérifie sur le paquet": "brand without a reliable label: AI estimate, check the pack", "Enregistré dans ta base pour la prochaine fois.": "Saved to your foods for next time.", "✓ Calculé": "✓ Calculated"});
@@ -1586,7 +1587,7 @@ const FOOD_DB = [
   {name:"Lentilles (cuites)", k:116, p:9, c:20, f:0.4, fb:7.9},
   {name:"Pois chiches (cuits)", k:164, p:8.9, c:27, f:2.6, fb:7.6},
   {name:"Haricots rouges (cuits)", k:127, p:8.7, c:23, f:0.5, fb:11.6},
-  {name:"Tofu nature", k:76, p:8, c:1.9, f:4.8, fb:1},
+  {name:"Tofu nature", k:147, p:13.4, c:2.9, f:8.5, fb:0.5}, {name:"Tofu soyeux", k:54, p:4.6, c:1.5, f:2.9, fb:0.6}, {name:"Tofu fumé", k:164, p:14.9, c:2.9, f:9.5, fb:0.2}, {name:"Tofu mariné / aux herbes", k:175, p:15, c:4, f:10.5, fb:1}, {name:"Tempeh", k:157, p:16.1, c:7.9, f:4.7, fb:6.2}, {name:"Seitan", k:125, p:24, c:4, f:1.5, fb:0.6}, {name:"Protéines de soja texturées (sèches)", k:335, p:50, c:19, f:1.5, fb:16}, {name:"Protéines de soja texturées (réhydratées)", k:150, p:18.6, c:7, f:2.9, fb:5.6}, {name:"Protéines de pois texturées (sèches)", k:350, p:70, c:6, f:3.5, fb:7}, {name:"Steak végétal au soja", k:252, p:15.5, c:8.5, f:14.7, fb:8.8}, {name:"Haché végétal (type Beyond / Like Meat)", k:230, p:18, c:4, f:15, fb:3}, {name:"Burger végétal (type Beyond Burger)", k:255, p:20, c:5, f:17, fb:2.5}, {name:"Émincés végétaux façon poulet", k:157, p:19.5, c:6.8, f:3.7, fb:4.9}, {name:"Nuggets végétaux", k:225, p:14, c:18, f:10, fb:4}, {name:"Saucisse végétale", k:228, p:13.4, c:5.7, f:16.3, fb:1.5}, {name:"Lardons végétaux", k:210, p:18, c:4, f:13, fb:3}, {name:"Jambon végétal (tranches)", k:242, p:29.7, c:4.1, f:11.1, fb:3.2}, {name:"Boulettes végétales", k:200, p:15, c:9, f:11, fb:4}, {name:"Cordon bleu végétal", k:225, p:12, c:18, f:11, fb:3.5}, {name:"Poisson pané végétal", k:222, p:10, c:20, f:11, fb:3}, {name:"Mycoprotéine hachée (type Quorn)", k:105, p:14.5, c:4.5, f:2, fb:6}, {name:"Jacquier jeune (conserve, égoutté)", k:40, p:1.2, c:6.5, f:0.3, fb:3.5}, {name:"Lupin (graines, cuites)", k:132, p:15, c:8, f:3.5, fb:6}, {name:"Pois cassés (cuits)", k:129, p:8.6, c:16.3, f:1.5, fb:8}, {name:"Haricots noirs (cuits)", k:125, p:8.9, c:16, f:0.5, fb:8.7}, {name:"Graines de soja (cuites)", k:173, p:16.6, c:3.9, f:9, fb:6}, {name:"Yaourt au soja nature", k:45, p:3.8, c:2, f:1.9, fb:0.8},
   {name:"Lait demi-écrémé", k:46, p:3.3, c:4.8, f:1.6, fb:0},
   {name:"Lait entier", k:61, p:3.2, c:4.8, f:3.3, fb:0},
   {name:"Yaourt nature", k:61, p:3.5, c:4.7, f:3, fb:0},
@@ -2120,7 +2121,7 @@ function listHits(list, q, limit, labOf){
   if(!toks.length || !list.length) return [];
   const out = [];
   for(const f of list){ if(toks.every(t=>f.hay.includes(" "+t))){ out.push(f); if(out.length > 400) break; } }
-  return out.map((f,i)=>{ const lab = normTxt(labOf(f)); return { f, sc:(lab.startsWith(qn)?3:0) + (lab.startsWith(toks[0])?1:0) + (f.brand && toks.some(t=>f.brand.startsWith(t))?2:0) - lab.length/120 - i/2000 }; })
+  return out.map((f,i)=>{ const lab = normTxt(labOf(f)); return { f, sc:(lab.startsWith(qn)?3:0) + (lab.startsWith(toks[0])?1:0) + (f.brand && toks.some(t=>f.brand.startsWith(t))?2:0) + (/\b(nature|plain)\b/.test(lab) && !/\b(nature|plain)\b/.test(qn) ? 0.5 : 0) - lab.length/120 - i/2000 }; })
     .sort((a,b)=>b.sc-a.sc).slice(0, limit).map(x=>x.f);
 }
 function foodSrcNote(list){
@@ -4424,7 +4425,7 @@ function itemFromFood(f, parsed){
     else grams = DEFAULT_PORTION[f.name] || FOOD_UNITS[f.name] || unit || 100;
     est = parsed.count==null || !unit;
   }
-  return { name: f.name, grams: Math.max(1, Math.round(grams)), k:f.k, p:f.p, c:f.c, f:f.f, src: f.custom ? "perso" : "base", est, note };
+  return { name: f.name, grams: Math.max(1, Math.round(grams)), k:f.k, p:f.p, c:f.c, f:f.f, src: f.custom ? "perso" : f.ciq ? "ciqual" : f.off ? "off" : "base", est, note };
 }
 function mItemKcal(it){ return it.k!=null ? it.k*it.grams/100 : 0; }
 function renderMealTypeRow(){
@@ -4436,7 +4437,7 @@ function renderMealItems(){
   box.innerHTML = mItems.map((it,i)=>{
     const unknown = it.k==null;
     const src = unknown ? '<span class="mi-src warn">valeurs inconnues</span>'
-      : '<span class="mi-src'+(it.est?' warn':'')+'">'+(it.src==="ia"?"estimé IA":it.src==="perso"?"✓ ta base":"✓ base")+(it.est?" · quantité estimée":"")+(it.note?" · "+escapeHtml(it.note):"")+'</span>';
+      : '<span class="mi-src'+(it.est?' warn':'')+'">'+(it.src==="ia"?"estimé IA":it.src==="perso"?"✓ ta base":it.src==="ciqual"?"✓ Ciqual":it.src==="off"?"✓ Open Food Facts":"✓ base")+(it.est?" · quantité estimée":"")+(it.note?" · "+escapeHtml(it.note):"")+'</span>';
     return '<div class="mi-row'+(unknown?' unknown':'')+'"><div class="mi-n">'+escapeHtml(it.name)+src+'</div>'+
       '<input type="number" inputmode="decimal" value="'+it.grams+'" data-mig="'+i+'" aria-label="grammes">'+
       '<div class="mi-kc" id="mik'+i+'">'+(unknown?"?":fmt(mItemKcal(it)))+'</div>'+
@@ -4559,6 +4560,17 @@ async function offBrandLookup(brand, generics, raw, est){
   }).filter(Boolean).sort((a,b)=>a.dev-b.dev);
   return ok[0] || null;
 }
+/* formulations des substituts végétaux (ajoutées aux alias existants) */
+Object.entries({"Tofu nature": ["tofu ferme", "firm tofu", "tofu bio"], "Tofu soyeux": ["silken tofu", "tofu silken"], "Tofu fumé": ["smoked tofu"], "Seitan": ["gluten de ble"], "Protéines de soja texturées (sèches)": ["pst", "pst seche", "proteines de soja", "soja texture", "textured soy protein", "tvp"], "Protéines de soja texturées (réhydratées)": ["pst rehydratee", "pst cuite", "soja texture rehydrate"], "Protéines de pois texturées (sèches)": ["proteines de pois", "pois texture"], "Haché végétal (type Beyond / Like Meat)": ["hache vegetal", "hache vegan", "viande hachee vegetale", "like meat", "beyond meat"], "Burger végétal (type Beyond Burger)": ["beyond burger", "burger vegan", "steak vegan", "burger vegetal"], "Steak végétal au soja": ["steak de soja", "galette de soja", "pave de soja", "steak soja"], "Émincés végétaux façon poulet": ["emince vegetal", "emince vegan", "poulet vegan", "poulet vegetal", "aiguillettes vegetales"], "Nuggets végétaux": ["nuggets vegan", "nuggets vegetal"], "Saucisse végétale": ["saucisse vegan", "saucisse vegetarienne"], "Lardons végétaux": ["lardons vegan", "bacon vegan"], "Jambon végétal (tranches)": ["jambon vegan", "jambon vegetal"], "Boulettes végétales": ["boulettes vegan", "falafels"], "Cordon bleu végétal": ["cordon bleu vegan"], "Poisson pané végétal": ["poisson pane vegan", "fish vegan"], "Mycoprotéine hachée (type Quorn)": ["quorn", "mycoproteine"], "Jacquier jeune (conserve, égoutté)": ["jackfruit", "jacquier", "fruit du jacquier"], "Graines de soja (cuites)": ["soja en grains", "feves de soja"], "Yaourt au soja nature": ["yaourt soja", "yaourt vegan", "soy yogurt", "skyr vegan"]}).forEach(([k,a])=>{ FOOD_ALIASES[k] = (FOOD_ALIASES[k]||[]).concat(a); });
+/* aliment introuvable dans la base de l'appli : on cherche dans Ciqual puis Open Food Facts (tous les mots doivent y être) */
+const QTY_WORDS = /^(portion|part|tranche|morceau|piece|bol|verre|assiette|paquet|barquette|boite|pot|sachet|env|environ|gros|grosse|petit|petite)$/;
+function dbFoodMatch(text){
+  const toks = foodQueryToks(text).filter(t=>!/^\d/.test(t) && !QTY_WORDS.test(t));
+  if(!toks.length) return null;
+  const q = toks.join(" "), off = offHits(q, 3), ciq = ciqualHits(q, 3);
+  const brandAsked = off.some(f=>f.brand && toks.some(t=>f.brand.startsWith(t)));
+  return (brandAsked ? off[0] : (ciq[0] || off[0])) || null;
+}
 /* mots de la saisie absents de l'aliment trouvé (hors simples précisions) : souvent une marque ou une variante */
 const MATCH_IGNORE = new Set("cuit cuite cuits cuites cru crue crus crues nature maison grille grillee frais fraiche bio light leger legere entier entiere demi petit petite gros grosse grand grande moyen moyenne portion part tranche morceau piece bol verre assiette tasse cuillere cas cac sachet pot boite barquette normal classique simple".split(" "));
 function extraWords(text, f){
@@ -4575,7 +4587,9 @@ async function analyzeMealText(){
   parts.forEach(part=>{
     const pr = parsePart(part);
     let f = bestFoodMatch(pr.name);
-    if(f && sampleFn && extraWords(pr.name, f).length) f = null; // ex. une marque : « beurre de cacahuète Bulk » ≠ beurre de cacahuète générique
+    if(f && extraWords(pr.name, f).length) f = null; // ex. une marque : « beurre de cacahuète Bulk » ≠ beurre de cacahuète générique
+    if(!f || (f.custom && f.source==="ia")){ const d = dbFoodMatch(pr.name); if(d) f = d; } // Ciqual / Open Food Facts avant l'IA
+    if(!f && !sampleFn) f = bestFoodMatch(pr.name); // sans IA : l'aliment le plus proche reste mieux que rien
     if(f) mItems.push(itemFromFood(f, pr));
     else { const it = { name: pr.name || part, grams: Math.round(pr.grams || (pr.unit ? (UNIT_GENERIC[pr.unit]||100)*pr.n : 100)), k:null, p:0, c:0, f:0, src:"?", est: pr.grams==null, raw: part, count: pr.count }; mItems.push(it); unknown.push(it); }
   });
