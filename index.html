@@ -244,6 +244,10 @@ body.in-seance #sportCard, body.in-seance #sesHistCard, body.in-seance #sesProgC
 .section-title{font-size:21px;margin:4px 0 12px}
 .subtle-link{color:var(--sub);font-size:12px;text-decoration:underline;background:none;border:none;cursor:pointer;font-family:inherit;padding:0}
 .hint{font-size:12px;color:var(--sub);margin-top:6px}
+.cardio-params{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cardio-params:empty{display:none}
+.cardio-params label{font-size:12px;margin:0 0 3px}
+#aEst:empty{display:none}
 .suggest-list{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--bg2);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:6;max-height:220px;overflow-y:auto;display:none}
 .suggest-list.open{display:block}
 .suggest-list button{display:block;width:100%;text-align:left;background:none;border:none;border-top:1px solid var(--line);padding:11px 14px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
@@ -868,6 +872,8 @@ body.fc-ready #authScreen{opacity:1}
         <input type="number" id="aMin" inputmode="numeric" placeholder="min">
         <button class="btn btn-primary btn-sm" id="aAdd">+</button>
       </div>
+      <div class="cardio-params" id="aParams"></div>
+      <div class="hint" id="aEst"></div>
       <div id="cardioList"></div>
       <div class="hint" id="aHint"></div>
     </div>
@@ -930,7 +936,7 @@ body.fc-ready #authScreen{opacity:1}
     </div>
     <div class="card" id="sportCard" style="margin-top:14px">
       <h3>Sport libre · séance annexe</h3>
-      <p class="hint" style="margin:-4px 0 10px">Natation, JJB, MMA, boxe, foot… Les calories sont calculées avec les valeurs du Compendium des activités physiques (2024) et ajoutées à ton budget du jour.</p>
+      <p class="hint" style="margin:-4px 0 10px">Natation, JJB, MMA, boxe, foot… Les calories sont calculées avec les valeurs du Compendium des activités physiques (2024) (non rajoutées à tes repas : elles creusent ton déficit).</p>
       <label>Sport</label>
       <select id="spSport"></select>
       <label style="margin-top:10px;display:block">Intensité</label>
@@ -1415,11 +1421,13 @@ Object.assign(I18N_EN, {"Tes exos": "Your exercises", "Pecs": "Chest", "Dos": "B
 Object.assign(I18N_EN, {"Pectoraux": "Chest", "Haut des pectoraux": "Upper chest", "Trapèzes": "Traps", "Lombaires": "Lower back", "Arrière d'épaule": "Rear delts", "Bras": "Arms", "Quadriceps": "Quads", "Ischios": "Hamstrings", "Fessiers": "Glutes", "Adducteurs": "Adductors", "Obliques": "Obliques", "Corps entier": "Full body", " exercices": " exercises", "Polyarticulaire": "Compound", "Gainage / abdos": "Core", "Isolation": "Isolation"});
 Object.assign(I18N_EN, {" ciblés": " targeted", " en soutien": " assisting", "Travaillent aussi ce muscle": "Also work this muscle"});
 Object.assign(I18N_EN, {"Ce sont des estimations, pas des valeurs exactes.":"These are estimates, not exact values."});
+Object.assign(I18N_EN, {"Tapis de course (vitesse + inclinaison)": "Treadmill (speed + incline)", "Course / marche dehors (vitesse)": "Outdoor run / walk (speed)", "Vélo d'appart (watts)": "Exercise bike (watts)", "Rameur (watts ou temps /500 m)": "Rower (watts or /500 m split)", "Escalier / StairMaster (marches/min)": "Stair climber (steps/min)", "Vitesse moyenne (km/h)": "Average speed (km/h)", "Inclinaison (%)": "Incline (%)", "Puissance moyenne (watts)": "Average power (watts)", "Watts ou temps /500 m": "Watts or /500 m split", "Marches / min": "Steps / min", "Sur machine (plus précis)": "On a machine (more precise)", "Estimation rapide": "Quick estimate", "Rentre les valeurs affichées par la machine (moyenne de ta séance).": "Enter the values shown by the machine (your session average).", "kcal par heure à ce rythme : ajoute la durée.": "kcal per hour at this pace: add the duration."});
+Object.assign(I18N_EN, {"Le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit.": "Cardio and sport are not added back to your meals: they deepen your deficit.", "Le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit. Seuls les pas au-delà de ~": "Cardio and sport are not added back to your meals: they deepen your deficit. Only steps beyond ~", "kcal brûlées": "kcal burned"});
 Object.assign(I18N_EN, {"Total du plan :": "Plan total:", "Collation à côté": "Side snack", "à côté pour finir ta journée (repas complet de 800 kcal maximum)": "on the side to finish your day (full meal of 800 kcal max)", " pour finir ta journée (repas complet de 800 kcal maximum)": " to finish your day (full meal of 800 kcal max)", "Le repas est plafonné à 800 kcal :": "The meal is capped at 800 kcal:", "ajoute la collation proposée": "add the suggested snack", "ajoute les collations proposées": "add the suggested snacks", "à côté pour atteindre ton objectif.": "on the side to reach your goal."});
 Object.assign(I18N_EN, {"Ajuste la quantité si besoin.": "Adjust the amount if needed.", "Le nom est modifiable : il sera retenu pour ce code-barres.": "You can edit the name: it will be kept for this barcode."});
 Object.assign(I18N_EN, {"Recherche de l'étiquette ": "Looking up the label ", "étiquette(s) de marque trouvée(s) (Open Food Facts)": "brand label(s) found (Open Food Facts)", "marque sans étiquette fiable : estimation IA, vérifie sur le paquet": "brand without a reliable label: AI estimate, check the pack", "Enregistré dans ta base pour la prochaine fois.": "Saved to your foods for next time.", "✓ Calculé": "✓ Calculated"});
 Object.assign(I18N_EN, {"Burger poulet frit / pané (type fast-food)": "Fried / breaded chicken burger (fast food)", "Le coach IA n'est pas encore activé sur ce site.": "The AI coach isn't enabled on this site yet.", "Limite du jour atteinte pour l'IA, réessaie demain.": "Daily AI limit reached, try again tomorrow.", "L'IA n'a pas répondu : réessaie dans un instant.": "The AI didn't answer: try again in a moment.", "Ou retire les aliments inconnus.": "Or remove the unknown foods.", "≈ Aliment le plus proche de la base utilisé : vérifie et ajuste si besoin.": "≈ Closest food in the database used: check and adjust if needed.", "Estimation IA, ajoutée à ta base": "AI estimate, added to your database", "Coach IA : quand tu poses une question au coach ou que l'app estime un plat inconnu, ta question, tes objectifs et ce que tu as mangé aujourd'hui sont envoyés à Mistral AI (IA française, serveurs en Europe), sans ton e-mail ni ton nom.": "AI coach: when you ask the coach a question or the app estimates an unknown dish, your question, your targets and what you ate today are sent to Mistral AI (French AI, servers in Europe), without your email or name."});
-Object.assign(I18N_EN, {"Sport libre · séance annexe": "Other sport · extra session", "Natation, JJB, MMA, boxe, foot… Les calories sont calculées avec les valeurs du Compendium des activités physiques (2024) et ajoutées à ton budget du jour.": "Swimming, BJJ, MMA, boxing, football… Calories are calculated with the Compendium of Physical Activities (2024) values and added to today's budget.", "Intensité": "Intensity", "Durée (min)": "Duration (min)", "Ton ressenti": "How you felt", "Comment s'est passée ta séance ? Ce que tu as ressenti, ce qui a marché ou pas…": "How did your session go? How you felt, what worked or didn't…", "Enregistrer la séance": "Save session", "Indique la durée pour voir les calories dépensées.": "Enter the duration to see calories burned.", "Indique une durée entre 1 et 600 minutes.": "Enter a duration between 1 and 600 minutes.", "kcal ajoutées": "kcal added", "Comment tu te sens ? Énergie, sensations, ce que tu as pensé de ta séance…": "How do you feel? Energy, sensations, what you thought of your session…", "Ton ressenti, ce que tu as pensé de ta séance…": "How you felt, what you thought of your session…", "Modifier mon ressenti": "Edit my feedback", "+ Ajouter un commentaire": "+ Add a comment", "Recommandé pour ton profil :": "Recommended for your profile:", "séance par semaine": "workout per week", "séances par semaine": "workouts per week", "ton programme en compte": "your program has", "+ Créer une séance dans mon programme": "+ Create a workout in my program", "Séances recommandées masquées :": "Hidden recommended workouts:", "Séance masquée": "Workout hidden", "Masquer": "Hide", "Masquer cette séance": "Hide this workout", "Supprimer cette séance": "Delete this workout", "Séance perso": "Custom workout", "Nom de la séance": "Workout name", "Monter": "Move up", "Ton historique est conservé.": "Your history is kept.", "Dur": "Hard", "Bof": "Meh", "Correct": "OK", "Bien": "Good", "Top": "Great", "Sports d'eau": "Water sports", "Sports de combat": "Combat sports", "Sports collectifs": "Team sports", "Raquettes": "Racket sports", "Autres": "Other", "Natation": "Swimming", "Aquagym": "Water aerobics", "JJB / grappling": "BJJ / grappling", "Boxe anglaise": "Boxing", "Kickboxing / Muay thaï": "Kickboxing / Muay Thai", "Judo / lutte": "Judo / wrestling", "Karaté / taekwondo": "Karate / taekwondo", "Volley": "Volleyball", "Escalade": "Climbing", "Danse / zumba": "Dance / zumba", "Corde à sauter": "Jump rope", "Randonnée": "Hiking", "Ski alpin": "Downhill skiing", "Brasse tranquille": "Easy breaststroke", "Crawl lent": "Slow front crawl", "Crawl rythmé": "Steady front crawl", "Crawl rapide / entraînement": "Fast crawl / training", "Cours": "Class", "Loisir": "Casual", "Compétition": "Competition", "Rolls (randori)": "Rolls (sparring)", "Rolls très intenses / compète": "Very hard rolls / competition", "Technique": "Technique", "Entraînement": "Training", "Sparring complet": "Full sparring", "Sac de frappe": "Heavy bag", "Combat / rounds intenses": "Fight / hard rounds", "Entraînement intense": "Hard training", "Match": "Game", "Shoot / loisir": "Shooting / casual", "Match / entraînement": "Game / training", "Beach-volley": "Beach volleyball", "Double": "Doubles", "Simple": "Singles", "Voie": "Routes", "Bloc": "Bouldering", "Modéré": "Moderate", "Tapis": "Mat", "Général": "General", "Soutenu": "Hard"});
+Object.assign(I18N_EN, {"Sport libre · séance annexe": "Other sport · extra session", "Natation, JJB, MMA, boxe, foot… Les calories sont calculées avec les valeurs du Compendium des activités physiques (2024) (non rajoutées à tes repas : elles creusent ton déficit).": "Swimming, BJJ, MMA, boxing, football… Calories are calculated with the Compendium of Physical Activities (2024) values (not added back to your meals: they deepen your deficit).", "Intensité": "Intensity", "Durée (min)": "Duration (min)", "Ton ressenti": "How you felt", "Comment s'est passée ta séance ? Ce que tu as ressenti, ce qui a marché ou pas…": "How did your session go? How you felt, what worked or didn't…", "Enregistrer la séance": "Save session", "Indique la durée pour voir les calories dépensées.": "Enter the duration to see calories burned.", "Indique une durée entre 1 et 600 minutes.": "Enter a duration between 1 and 600 minutes.", "kcal ajoutées": "kcal added", "Comment tu te sens ? Énergie, sensations, ce que tu as pensé de ta séance…": "How do you feel? Energy, sensations, what you thought of your session…", "Ton ressenti, ce que tu as pensé de ta séance…": "How you felt, what you thought of your session…", "Modifier mon ressenti": "Edit my feedback", "+ Ajouter un commentaire": "+ Add a comment", "Recommandé pour ton profil :": "Recommended for your profile:", "séance par semaine": "workout per week", "séances par semaine": "workouts per week", "ton programme en compte": "your program has", "+ Créer une séance dans mon programme": "+ Create a workout in my program", "Séances recommandées masquées :": "Hidden recommended workouts:", "Séance masquée": "Workout hidden", "Masquer": "Hide", "Masquer cette séance": "Hide this workout", "Supprimer cette séance": "Delete this workout", "Séance perso": "Custom workout", "Nom de la séance": "Workout name", "Monter": "Move up", "Ton historique est conservé.": "Your history is kept.", "Dur": "Hard", "Bof": "Meh", "Correct": "OK", "Bien": "Good", "Top": "Great", "Sports d'eau": "Water sports", "Sports de combat": "Combat sports", "Sports collectifs": "Team sports", "Raquettes": "Racket sports", "Autres": "Other", "Natation": "Swimming", "Aquagym": "Water aerobics", "JJB / grappling": "BJJ / grappling", "Boxe anglaise": "Boxing", "Kickboxing / Muay thaï": "Kickboxing / Muay Thai", "Judo / lutte": "Judo / wrestling", "Karaté / taekwondo": "Karate / taekwondo", "Volley": "Volleyball", "Escalade": "Climbing", "Danse / zumba": "Dance / zumba", "Corde à sauter": "Jump rope", "Randonnée": "Hiking", "Ski alpin": "Downhill skiing", "Brasse tranquille": "Easy breaststroke", "Crawl lent": "Slow front crawl", "Crawl rythmé": "Steady front crawl", "Crawl rapide / entraînement": "Fast crawl / training", "Cours": "Class", "Loisir": "Casual", "Compétition": "Competition", "Rolls (randori)": "Rolls (sparring)", "Rolls très intenses / compète": "Very hard rolls / competition", "Technique": "Technique", "Entraînement": "Training", "Sparring complet": "Full sparring", "Sac de frappe": "Heavy bag", "Combat / rounds intenses": "Fight / hard rounds", "Entraînement intense": "Hard training", "Match": "Game", "Shoot / loisir": "Shooting / casual", "Match / entraînement": "Game / training", "Beach-volley": "Beach volleyball", "Double": "Doubles", "Simple": "Singles", "Voie": "Routes", "Bloc": "Bouldering", "Modéré": "Moderate", "Tapis": "Mat", "Général": "General", "Soutenu": "Hard"});
 Object.assign(I18N_EN, {"Crêpe nature (maison)": "Plain crêpe (homemade)", "Crêpe nature (du commerce)": "Plain crêpe (shop-bought)", "Crêpe au sucre (du commerce)": "Sugar crêpe (shop-bought)", "Galette de sarrasin (nature)": "Buckwheat galette (plain)", "Gaufre (liégeoise ou bruxelloise)": "Waffle (Liège or Brussels style)", "Flan pâtissier": "Custard tart (flan pâtissier)", "Tarte aux pommes": "Apple tart", "Mousse au chocolat (pot du commerce)": "Chocolate mousse (shop pot)", "Pain naan": "Naan bread", "Samoussa (légumes)": "Vegetable samosa", "Falafel": "Falafel", "Pad thaï": "Pad thai", "Bo bun": "Bo bun (Vietnamese noodle salad)", "Assiette kebab (viande, frites, salade, sauce)": "Kebab plate (meat, fries, salad, sauce)", "Sauce blanche (kebab)": "White sauce (kebab)", "Crêpes": "Crêpes"});
 Object.assign(I18N_EN, {"Attiéké sec (industriel, à réhydrater)": "Attieke, dry (to rehydrate)", "Blanquette de veau": "Blanquette de veau (veal stew)", "Bœuf bourguignon": "Beef bourguignon", "Hachis parmentier": "Hachis parmentier (shepherd's pie)", "Tartiflette": "Tartiflette", "Gratin dauphinois": "Gratin dauphinois (potato gratin)", "Pot-au-feu": "Pot-au-feu (beef and vegetable stew)", "Paella": "Paella", "Moussaka": "Moussaka", "Choucroute garnie": "Choucroute garnie (sauerkraut with meats)", "Cassoulet": "Cassoulet", "Croque-madame": "Croque-madame", "Tiramisu": "Tiramisu", "Accras de morue": "Salt cod fritters (accras)", "Hot-dog": "Hot dog", "Chausson aux pommes": "Apple turnover", "Croissant aux amandes": "Almond croissant", "Madeleine": "Madeleine", "Éclair (chocolat ou café)": "Eclair (chocolate or coffee)", "Pain aux raisins": "Pain aux raisins (raisin swirl)", "Pizza 4 fromages": "Four-cheese pizza", "Nems au porc": "Pork spring rolls (nems)", "Big Mac (McDonald's)": "Big Mac (McDonald's)", "Cheeseburger (McDonald's)": "Cheeseburger (McDonald's)", "Tacos M (O'Tacos)": "O'Tacos taco size M", "Fast-food": "Fast food", "Pâtisseries": "Pastries"});
 Object.assign(I18N_EN, {"petit-déj":"breakfast","Poulet rôti entier (avec peau, partie mangeable)": "Whole roast chicken (with skin, edible part)", "Demi-poulet rôti (avec peau, partie mangeable)": "Half roast chicken (with skin, edible part)", "Quart de poulet rôti (cuisse avec peau)": "Roast chicken quarter (leg with skin)", "Poulet rôti sans la peau": "Roast chicken without skin", "Poulet braisé entier (avec peau, partie mangeable)": "Whole braised/grilled chicken (with skin, edible part)", "Demi-poulet braisé (avec peau, partie mangeable)": "Half braised/grilled chicken (with skin, edible part)", "Cuisse de poulet braisée (avec peau)": "Braised chicken leg (with skin)", "Ailes de poulet (cuites, partie mangeable)": "Chicken wings (cooked, edible part)", "Poulet tandoori": "Tandoori chicken", "Banane plantain frite (alloco)": "Fried plantain (alloco)", "Banane plantain (cuite à l'eau)": "Plantain (boiled)", "Banane plantain (crue)": "Plantain (raw)", "Attiéké (nature)": "Attieke (cassava couscous)", "Garba (attiéké au thon frit)": "Garba (attieke with fried tuna)", "Thiéboudienne (tieb, riz au poisson)": "Thieboudienne (Senegalese fish and rice)", "Thiébou yapp (riz à la viande)": "Thiebou yapp (rice with meat)", "Riz jollof": "Jollof rice", "Mafé (bœuf, sauce arachide)": "Mafe (beef in peanut sauce)", "Mafé de poulet": "Chicken mafe", "Poulet yassa": "Chicken yassa", "Poulet DG": "Poulet DG (chicken with plantain)", "Kedjenou de poulet": "Chicken kedjenou", "Poisson braisé (partie mangeable)": "Braised/grilled fish (edible part)", "Brochettes de bœuf (suya / dibi)": "Beef skewers (suya / dibi)", "Sauce graine": "Palm nut sauce (sauce graine)", "Sauce gombo": "Okra sauce", "Ndolé": "Ndole", "Saka-saka (pondu)": "Saka-saka (cassava leaves)", "Foutou banane": "Foutou (plantain)", "Fufu de manioc": "Cassava fufu", "Manioc (cuit)": "Cassava (cooked)", "Igname (cuite)": "Yam (cooked)", "Gari (sec)": "Gari (dry)", "Niébé (cuit)": "Black-eyed peas (cooked)", "Beignets africains (puff-puff)": "African doughnuts (puff-puff)", "Bissap (jus sucré)": "Bissap (sweetened hibiscus juice)", "Jus de gingembre (sucré)": "Ginger juice (sweetened)", "Injera": "Injera", "Couscous royal": "Couscous royal (lamb, chicken, merguez)", "Couscous poulet": "Chicken couscous", "Couscous agneau": "Lamb couscous", "Couscous légumes": "Vegetable couscous", "Tajine de poulet (olives et citron)": "Chicken tagine (olives and lemon)", "Tajine d'agneau aux pruneaux": "Lamb tagine with prunes", "Tajine kefta aux œufs": "Kefta tagine with eggs", "Tajine de légumes": "Vegetable tagine", "Harira": "Harira (soup)", "Chorba": "Chorba (soup)", "Pastilla au poulet": "Chicken pastilla", "Msemen": "Msemen (flatbread)", "Pain marocain (khobz)": "Moroccan bread (khobz)", "Brick au thon": "Tuna brik", "Chakchouka": "Shakshuka", "Loubia (haricots blancs en sauce)": "Loubia (white bean stew)", "Foul (fèves en sauce)": "Ful medames", "Couscous": "Couscous", "Tajine": "Tagine", "Banane plantain": "Plantain", "Attiéké": "Attieke", "Plats africains": "African dishes", "Plats du Maghreb": "North African dishes"});
@@ -3527,11 +3535,18 @@ function bodyWeight(){ const ks = Object.keys(weights).sort(); return ks.length 
 /* ========== ACTIVITÉ : pas + cardio ========== */
 /* kcal nettes = (MET − 1) × poids × durée(h). Pas ≈ 0,0005 kcal × kg par pas.
    Ton objectif kcal inclut déjà une activité normale (~7 000 pas + muscu) : on ne te rend que ce qui dépasse. */
+/* Machines : formules métaboliques de l'ACSM (marche / course sur tapis, vélo, stepper) et de Concept2 (rameur).
+   On garde la dépense nette (au-dessus du repos), comme pour le reste du cardio. */
 const CARDIO_TYPES = [
+  {id:"tread", label:"Tapis de course (vitesse + inclinaison)", p:["speed","grade"]},
+  {id:"outrun", label:"Course / marche dehors (vitesse)", p:["speed"]},
+  {id:"bikew", label:"Vélo d'appart (watts)", p:["watts"]},
+  {id:"roww", label:"Rameur (watts ou temps /500 m)", p:["row"]},
+  {id:"stairw", label:"Escalier / StairMaster (marches/min)", p:["spm"]},
   {id:"walk", label:"Marche rapide", met:4.3},
-  {id:"incline", label:"Tapis incliné", met:6},
-  {id:"run8", label:"Course ~8 km/h", met:8.3},
-  {id:"run10", label:"Course ~10 km/h", met:9.8},
+  {id:"incline", label:"Tapis incliné", met:6, old:true},
+  {id:"run8", label:"Course ~8 km/h", met:8.3, old:true},
+  {id:"run10", label:"Course ~10 km/h", met:9.8, old:true},
   {id:"bike", label:"Vélo / vélo d'appart", met:7},
   {id:"ellip", label:"Elliptique", met:5},
   {id:"row", label:"Rameur", met:7},
@@ -3541,6 +3556,74 @@ const CARDIO_TYPES = [
   {id:"rope", label:"Corde à sauter", met:11},
   {id:"sport", label:"Sport collectif / foot", met:7}
 ];
+const CARDIO_PARAMS = {
+  speed: { label:"Vitesse moyenne (km/h)", ph:"ex : 10", mode:"decimal" },
+  grade: { label:"Inclinaison (%)", ph:"ex : 5", mode:"decimal" },
+  watts: { label:"Puissance moyenne (watts)", ph:"ex : 150", mode:"numeric" },
+  row:   { label:"Watts ou temps /500 m", ph:"ex : 150 ou 2:05", mode:"text" },
+  spm:   { label:"Marches / min", ph:"ex : 60 (1 étage ≈ 16)", mode:"numeric" }
+};
+const cardioParamVals = {};
+function numIn(v){ const x = parseFloat(String(v||"").replace(",", ".")); return isFinite(x) ? x : null; }
+function rowWatts(v){
+  const t = String(v||"").trim();
+  const m = t.match(/^(\d{1,2})[:'.,](\d{1,2}(?:[.,]\d)?)$/);
+  if(m){ const sec = Number(m[1])*60 + Number(m[2].replace(",", ".")); return sec>=60 && sec<=300 ? 2.8 / Math.pow(sec/500, 3) : null; }
+  const w = numIn(t); return w!=null && w>=20 && w<=800 ? w : null;
+}
+/* renvoie { met, desc } ou null si les valeurs manquent / sont hors limites */
+function cardioMachineMet(t, v){
+  const w = bodyWeight();
+  if(t.id==="tread" || t.id==="outrun"){
+    const kmh = numIn(v.speed); if(kmh==null || kmh<2 || kmh>25) return null;
+    const g = t.id==="tread" ? Math.min(25, Math.max(0, numIn(v.grade)||0)) : 0;
+    const S = kmh*1000/60, G = g/100, run = kmh >= 6.5;
+    const vo2 = run ? 0.2*S + 0.9*S*G + 3.5 : 0.1*S + 1.8*S*G + 3.5;
+    const num = x=>String(Math.round(x*10)/10).replace(".", ",");
+    return { met: vo2/3.5, desc: num(kmh)+" km/h"+(t.id==="tread" ? " · "+num(g)+" %" : "") };
+  }
+  if(t.id==="bikew"){
+    const W = numIn(v.watts); if(W==null || W<20 || W>600) return null;
+    return { met: (10.8*W/w + 7)/3.5, desc: Math.round(W)+" W" };
+  }
+  if(t.id==="roww"){
+    const W = rowWatts(v.row); if(W==null) return null;
+    const netPerH = 4*W; // Concept2 : kcal/h ≈ 4 × watts (+ métabolisme de repos, retiré ici)
+    return { met: netPerH/w + 1, desc: Math.round(W)+" W" };
+  }
+  if(t.id==="stairw"){
+    const f = numIn(v.spm); if(f==null || f<10 || f>160) return null;
+    return { met: (0.2*f + 1.8*0.2*f + 3.5)/3.5, desc: Math.round(f)+" marches/min" };
+  }
+  return null;
+}
+function cardioCalc(t, min){
+  if(t.p){ const r = cardioMachineMet(t, cardioParamVals[t.id]||{}); if(!r) return null;
+    return { kcal: Math.round((r.met-1) * bodyWeight() * min/60), label: t.label.replace(/ \(.*\)$/, "")+" · "+r.desc, met: r.met }; }
+  return { kcal: Math.round((t.met-1) * bodyWeight() * min/60), label: null, met: t.met };
+}
+function renderCardioParams(){
+  const t = CARDIO_TYPES.find(x=>x.id===document.getElementById("aType").value) || CARDIO_TYPES[0];
+  const box = document.getElementById("aParams");
+  if(box.dataset.for !== t.id){
+    box.dataset.for = t.id;
+    const vals = cardioParamVals[t.id] || (cardioParamVals[t.id] = {});
+    box.innerHTML = (t.p||[]).map(k=>{ const c = CARDIO_PARAMS[k];
+      return '<div><label>'+escapeHtml(c.label)+'</label><input type="text" inputmode="'+c.mode+'" data-cp="'+k+'" placeholder="'+escapeHtml(c.ph)+'" value="'+escapeHtml(vals[k]||"")+'"></div>'; }).join("");
+    box.querySelectorAll("[data-cp]").forEach(i=>i.addEventListener("input", ()=>{ vals[i.dataset.cp] = i.value; updateCardioEst(); }));
+  }
+  updateCardioEst();
+}
+function updateCardioEst(){
+  const t = CARDIO_TYPES.find(x=>x.id===document.getElementById("aType").value) || CARDIO_TYPES[0];
+  const min = parseInt(document.getElementById("aMin").value)||0;
+  const el = document.getElementById("aEst");
+  if(!t.p){ el.textContent = ""; return; }
+  const r = cardioMachineMet(t, cardioParamVals[t.id]||{});
+  if(!r){ el.textContent = "Rentre les valeurs affichées par la machine (moyenne de ta séance)."; return; }
+  const perH = Math.round((r.met-1)*bodyWeight());
+  el.textContent = min>0 ? "≈ "+fmt(Math.round(perH*min/60))+" kcal pour "+fmt(min)+" min ("+fmt(perH)+" kcal/h)" : "≈ "+fmt(perH)+" kcal par heure à ce rythme : ajoute la durée.";
+}
 const STEP_BASELINE = 7000;
 function stepsKcal(steps, w){ return Math.round((steps||0) * (w||bodyWeight()) * 0.0005); }
 function activityKcal(log){
@@ -3548,12 +3631,19 @@ function activityKcal(log){
   const st = (log && log.steps) || 0;
   const stepK = stepsKcal(st, w);
   const cardioK = ((log && log.cardio) || []).reduce((s,c)=>s+(c.kcal||0),0);
-  const bonus = Math.round(stepsKcal(Math.max(0, st-STEP_BASELINE), w) + cardioK);
+  // les kcal du cardio et du sport ne sont PAS rendues dans l'assiette : seul le surplus de pas l'est
+  const bonus = Math.round(stepsKcal(Math.max(0, st-STEP_BASELINE), w));
   return { steps: st, stepK, cardioK, total: stepK+cardioK, bonus };
 }
 function renderActivity(){
   const sel = document.getElementById("aType");
-  if(!sel.options.length) sel.innerHTML = CARDIO_TYPES.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.label)+'</option>').join("");
+  if(!sel.options.length){
+    sel.innerHTML = '<optgroup label="Sur machine (plus précis)">'+CARDIO_TYPES.filter(c=>c.p).map(c=>'<option value="'+c.id+'">'+escapeHtml(c.label)+'</option>').join("")+'</optgroup>'+
+      '<optgroup label="Estimation rapide">'+CARDIO_TYPES.filter(c=>!c.p && !c.old).map(c=>'<option value="'+c.id+'">'+escapeHtml(c.label)+'</option>').join("")+'</optgroup>';
+    sel.addEventListener("change", renderCardioParams);
+    document.getElementById("aMin").addEventListener("input", updateCardioEst);
+  }
+  renderCardioParams();
   const inp = document.getElementById("aSteps");
   if(document.activeElement!==inp) inp.value = todayLog.steps || "";
   const a = activityKcal(todayLog);
@@ -3568,8 +3658,8 @@ function renderActivity(){
     saveTodayLog(); renderToday();
   }));
   document.getElementById("aHint").textContent = a.total>0
-    ? "Total brûlé : "+fmt(a.total)+" kcal. Ajouté à ton budget du jour : +"+fmt(a.bonus)+" kcal (cardio + pas au-delà de "+fmt(STEP_BASELINE)+", déjà compris dans ton objectif)."
-    : "Ton objectif inclut déjà la muscu et ~"+fmt(STEP_BASELINE)+" pas/jour : seul le surplus est ajouté à ton budget.";
+    ? "Total brûlé : "+fmt(a.total)+" kcal. Le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit."+(a.bonus>0 ? " Pas au-delà de "+fmt(STEP_BASELINE)+" : +"+fmt(a.bonus)+" kcal à ton budget." : "")
+    : "Le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit. Seuls les pas au-delà de ~"+fmt(STEP_BASELINE)+"/jour sont ajoutés.";
 }
 document.getElementById("aSteps").addEventListener("change", e=>{
   todayLog.steps = Math.max(0, parseInt(e.target.value)||0);
@@ -3579,8 +3669,11 @@ document.getElementById("aAdd").addEventListener("click", ()=>{
   const min = parseInt(document.getElementById("aMin").value)||0;
   if(min<=0){ document.getElementById("aMin").focus(); return; }
   const t = CARDIO_TYPES.find(x=>x.id===document.getElementById("aType").value) || CARDIO_TYPES[0];
-  const kcal = Math.round((t.met-1) * bodyWeight() * min/60);
-  todayLog.cardio = (todayLog.cardio||[]).concat([{id:"c"+Date.now(), type:t.id, min, kcal}]);
+  const r = cardioCalc(t, min);
+  if(!r){ const i = document.querySelector("#aParams input"); if(i) i.focus(); updateCardioEst(); return; }
+  const item = {id:"c"+Date.now(), type:t.id, min, kcal:r.kcal};
+  if(r.label){ item.label = r.label; item.params = Object.assign({}, cardioParamVals[t.id]); }
+  todayLog.cardio = (todayLog.cardio||[]).concat([item]);
   document.getElementById("aMin").value = "";
   saveTodayLog(); renderToday();
 });
@@ -5362,7 +5455,7 @@ function saveSportSession(){
   renderSportForm();
   try{ renderToday(); }catch(e){}
   renderSeanceHistory();
-  showUndoToast(ses.title+" · "+fmt(kcal)+" kcal ajoutées", ()=>deleteSeance(id, true));
+  showUndoToast(ses.title+" · "+fmt(kcal)+" kcal brûlées", ()=>deleteSeance(id, true));
 }
 /* dernière fois où cet exo a été fait : en priorité dans le même type de séance, sinon n'importe laquelle */
 function prevPerformance(name, templateId){
