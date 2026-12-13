@@ -79,6 +79,10 @@ h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0;letter-spacing:-.
 
 .meal-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
 .meal-item:first-child{border-top:none}
+.meal-item > div:first-child{flex:1 1 auto;min-width:0;padding-right:10px}
+.meal-item .mi-name{overflow-wrap:anywhere}
+.mi-right{display:flex;align-items:center;gap:10px;flex:none}
+.mi-right .mi-kc{min-width:2.2em;text-align:right;position:relative;z-index:1}
 .meal-item .mi-name{font-weight:600;font-size:14px}
 .meal-item .mi-sub{font-size:12px;color:var(--sub)}
 .meal-item .mi-kc{font-size:14px;font-weight:700;white-space:nowrap}
@@ -3435,7 +3439,7 @@ function renderToday(){
       (m.id!=="supp"?'<button class="mg-add" data-addmeal="'+m.id+'">+ Ajouter</button>':'')+'</div>'+
       (items.length ? items.map(e=>
         '<div class="meal-item"'+(e.fromSupplement?'':' data-edit="'+e.id+'" title="Modifier"')+'><div><div class="mi-name">'+escapeHtml(cleanName(e.name))+(e.fromSupplement?'':'<svg class="mi-edit-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>')+'</div><div class="mi-sub">'+fmt(e.grams||0)+' g · P'+fmt(e.protein||0)+' G'+fmt(e.carbs||0)+' L'+fmt(e.fat||0)+'</div></div>'+
-        '<div style="display:flex;align-items:center;gap:4px"><span class="mi-kc">'+fmt(e.kcal||0)+'</span><button class="mi-del" data-del="'+e.id+'">✕</button></div></div>'
+        '<div class="mi-right"><span class="mi-kc">'+fmt(e.kcal||0)+'</span><button class="mi-del" data-del="'+e.id+'">✕</button></div></div>'
       ).join("") : favHtml || '<div class="mg-empty">Rien pour l\'instant</div>')+'</div>';
   }).join("");
   list.querySelectorAll("[data-del]").forEach(btn=>btn.addEventListener("click", ev=>{ ev.stopPropagation(); deleteEntry(btn.dataset.del); }));
