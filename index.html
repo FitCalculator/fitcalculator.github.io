@@ -133,6 +133,14 @@ nav.tabbar button.active{color:var(--ember)}
 .pg-dot{width:8px;height:8px;border-radius:50%;background:var(--line);border:none;padding:0;cursor:pointer}
 .pg-dot.on{background:var(--ember);width:20px;border-radius:4px}
 .pg-count{font-size:12px;color:var(--sub);min-width:38px;text-align:center}
+.day-edit-bar{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--ember) 14%,var(--bg2));border:1px solid var(--ember);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.35}
+.day-edit-bar b{white-space:nowrap}
+body.day-edit #coachChatCard, body.day-edit #weightCard, body.day-edit #coachCard{display:none!important}
+.day-edit-bar button{margin-left:auto;flex:0 0 auto}
+.day-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.day-actions .btn{flex:1 1 140px}
+.day-tpl-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.ses-past{font-size:12.5px;color:var(--ember);margin-top:4px}
 .pg-done-tag{display:inline-block;margin-left:6px;font-size:10px;background:var(--line);color:var(--sub);border-radius:6px;padding:1px 6px;vertical-align:1px;text-transform:none;letter-spacing:0}
 .pg-week-done{font-size:12.5px;color:var(--sub);text-align:center;margin:0 12px 10px}
 .pg-next-tag{display:inline-block;margin-left:6px;font-size:10px;background:var(--ember);color:#fff;border-radius:6px;padding:1px 6px;vertical-align:1px}
@@ -782,6 +790,7 @@ body.fc-ready #authScreen{opacity:1}
 
   <!-- ================= TODAY ================= -->
   <section class="view active" id="view-today">
+    <div class="day-edit-bar" id="dayEditBar" style="display:none"></div>
     <div class="hero">
       <div class="ring-wrap">
         <svg viewBox="0 0 120 120">
@@ -1389,6 +1398,9 @@ Object.assign(I18N_EN, {"Yakitori de poulet et riz": "Chicken yakitori with rice
 Object.assign(I18N_EN, {"Riz thaï / jasmin (cuit)": "Thai / jasmine rice (cooked)", "Riz brisé / cassé (cuit)": "Broken rice (cooked)", "Riz rond / arborio (cuit)": "Short-grain / arborio rice (cooked)", "Riz étuvé (cuit)": "Parboiled rice (cooked)", "Riz long grain (cuit)": "Long-grain rice (cooked)", "Riz sauvage (cuit)": "Wild rice (cooked)", "Riz rouge (cuit)": "Red rice (cooked)", "Riz noir (cuit)": "Black rice (cooked)", "Riz gluant (cuit)": "Glutinous / sticky rice (cooked)", "Riz à sushi vinaigré (cuit)": "Seasoned sushi rice (cooked)", "Riz thaï / jasmin (cru)": "Thai / jasmine rice (raw)", "Riz brisé / cassé (cru)": "Broken rice (raw)", "Riz rond / arborio (cru)": "Short-grain / arborio rice (raw)", "Riz étuvé (cru)": "Parboiled rice (raw)", "Riz sauvage (cru)": "Wild rice (raw)", "Riz rouge (cru)": "Red rice (raw)", "Riz noir (cru)": "Black rice (raw)", "Riz gluant (cru)": "Glutinous / sticky rice (raw)", "Une recette avec du poulet et du riz": "A recipe with chicken and rice", "Avec ce que tu as cité": "With what you mentioned", "Ton profil : prénom, sexe, âge, taille, poids, objectifs, réglages.": "Your profile: first name, sex, age, height, weight, goals, settings.", "Dis-moi ce que tu veux utiliser, par exemple « une recette avec du poulet et des courgettes » : je te propose une recette complète avec les kcal et les macros.": "Tell me what you want to use, for example \"a recipe with chicken and courgettes\": I'll suggest a full recipe with calories and macros.", " Je pars de ce que tu as cité (": " I'm starting from what you mentioned ("});
 Object.assign(I18N_EN, {"À faire": "Next up", "Changer de séance": "Change workout", "Masquer les séances": "Hide workouts", "Séance précédente": "Previous workout", "Séance suivante": "Next workout"});
 Object.assign(I18N_EN, {"✓ Faite cette semaine": "✓ Done this week", "Tout ton programme est fait cette semaine 💪 Repos, ou refais une séance si tu veux.": "Your whole program is done this week 💪 Rest, or redo a workout if you like."});
+Object.assign(I18N_EN, {"Terminé": "Done", "Modifier les repas de ce jour": "Edit this day's meals", "Ajouter des repas à ce jour": "Add meals to this day", "+ Ajouter une séance ce jour-là": "+ Add a workout on this day", "+ Ajouter une séance aujourd'hui": "+ Add a workout today", "Modification · ": "Editing · ", "Séance oubliée · ": "Forgotten workout · ", "Tu modifies le ": "You're editing ", " : ajoute, change ou supprime tes repas comme d'habitude.": ": add, change or delete your meals as usual.", "Abandonner et modifier": "Discard and edit", "Une séance est en cours. L'abandonner pour modifier celle-ci ?": "A workout is in progress. Discard it to edit this one?"});
+Object.assign(I18N_EN, {" kcal sous l'objectif ce jour-là": " kcal under target that day", " kcal ce jour-là": " kcal that day"});
+Object.assign(I18N_EN, {"Pesée de ce jour-là": "Weigh-in that day", "Pas de pesée ce jour-là": "No weigh-in that day"});
 Object.assign(I18N_EN, {"Total du plan :": "Plan total:", "Collation à côté": "Side snack", "à côté pour finir ta journée (repas complet de 800 kcal maximum)": "on the side to finish your day (full meal of 800 kcal max)", " pour finir ta journée (repas complet de 800 kcal maximum)": " to finish your day (full meal of 800 kcal max)", "Le repas est plafonné à 800 kcal :": "The meal is capped at 800 kcal:", "ajoute la collation proposée": "add the suggested snack", "ajoute les collations proposées": "add the suggested snacks", "à côté pour atteindre ton objectif.": "on the side to reach your goal."});
 Object.assign(I18N_EN, {"Ajuste la quantité si besoin.": "Adjust the amount if needed.", "Le nom est modifiable : il sera retenu pour ce code-barres.": "You can edit the name: it will be kept for this barcode."});
 Object.assign(I18N_EN, {"Recherche de l'étiquette ": "Looking up the label ", "étiquette(s) de marque trouvée(s) (Open Food Facts)": "brand label(s) found (Open Food Facts)", "marque sans étiquette fiable : estimation IA, vérifie sur le paquet": "brand without a reliable label: AI estimate, check the pack", "Enregistré dans ta base pour la prochaine fois.": "Saved to your foods for next time.", "✓ Calculé": "✓ Calculated"});
@@ -1457,6 +1469,7 @@ const todayKey = () => {
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 };
 const DKEY = todayKey();
+let LOGKEY = DKEY; // jour dont le journal est affiché et modifié (aujourd'hui, ou un jour passé ouvert depuis l'agenda)
 
 let profile = { kcalGoal:2200, protGoal:155, carbGoal:250, fatGoal:65, weight:72, height:182, age:23, gender:"homme", phase:"cut", goalsAuto:true, freq:4, programEdits:{}, exerciseRenames:{} };
 let todayLog = { entries: [], steps: 0, cardio: [] };
@@ -2203,13 +2216,13 @@ function goalsFor(dk){
 
 /* ========== ACCUEIL : en-tête, tags et tuiles ========== */
 function renderHero(eaten, act){
-  const TG = goalsFor(DKEY);
+  const TG = goalsFor(LOGKEY);
   const now = new Date();
-  document.getElementById("heroDay").textContent = "Aujourd'hui";
+  document.getElementById("heroDay").textContent = LOGKEY===DKEY ? "Aujourd'hui" : dayLabel(LOGKEY);
   const left = TG.kcal + act.bonus - eaten;
   const hi = profile.firstName ? "Salut "+profile.firstName+" · " : "";
   document.getElementById("heroSub").textContent = hi + (left >= 0 ? "encore "+fmt(left)+" kcal aujourd'hui" : "objectif dépassé de "+fmt(-left)+" kcal");
-  if(!hi) document.getElementById("heroSub").textContent = left >= 0 ? "Encore "+fmt(left)+" kcal à manger aujourd'hui" : "Objectif dépassé de "+fmt(-left)+" kcal";
+  if(!hi) document.getElementById("heroSub").textContent = LOGKEY!==DKEY ? (left >= 0 ? fmt(left)+" kcal sous l'objectif ce jour-là" : "Objectif dépassé de "+fmt(-left)+" kcal ce jour-là") : left >= 0 ? "Encore "+fmt(left)+" kcal à manger aujourd'hui" : "Objectif dépassé de "+fmt(-left)+" kcal";
   const phase = {cut:"Sèche", maintien:"Maintien", bulk:"Prise de masse"}[profile.phase||"cut"];
   const tags = [phase, TG.shift ? (TG.train ? "Jour d'entraînement · +" : "Jour de repos · −")+Math.abs(TG.shift)+" g gluc." : null, "Objectif "+fmt(TG.kcal)+" kcal", fmt(profile.protGoal)+" g de protéines", profileFreq()+(profileFreq()>=5?"+":"")+" séances/sem", GOALS[trainingGoal()].label];
   document.getElementById("heroTags").innerHTML = tags.filter(Boolean).map(t=>'<span class="tag">'+escapeHtml(t)+'</span>').join("");
@@ -2224,6 +2237,7 @@ function renderHero(eaten, act){
   const keys = Object.keys(weights).sort();
   const last = keys.length ? keys[keys.length-1] : null;
   const wv = document.getElementById("tWv"), ws = document.getElementById("tWs"), wc = null;
+  if(LOGKEY!==DKEY){ const w = weights[LOGKEY]; wv.innerHTML = (w ? escapeHtml(fmtW(w)) : '—')+' <small>kg</small>'; ws.textContent = w ? "Pesée de ce jour-là" : "Pas de pesée ce jour-là"; document.getElementById("tWmin").textContent = ""; document.getElementById("tWmax").textContent = ""; return; }
   if(!last){ wv.innerHTML = '— <small>kg</small>'; ws.textContent = "Pèse-toi ce matin"; document.getElementById("tWmin").textContent = ""; document.getElementById("tWmax").textContent = ""; return; }
   wv.innerHTML = escapeHtml(fmtW(weights[last]))+' <small>kg</small>';
   const cur = avgWeight(addDays(DKEY,-6), DKEY), prev = avgWeight(addDays(DKEY,-13), addDays(DKEY,-7));
@@ -2232,7 +2246,7 @@ function renderHero(eaten, act){
   document.getElementById("tWmin").textContent = "Moyenne 7 j";
   document.getElementById("tWmax").textContent = cur.n ? fmtW(cur.avg)+" kg" : "—";
 }
-document.getElementById("tileW").addEventListener("click", ()=>{ const i = document.getElementById("wInput"); i.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(()=>i.focus(), 300); });
+document.getElementById("tileW").addEventListener("click", ()=>{ if(LOGKEY!==DKEY) return; const i = document.getElementById("wInput"); i.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(()=>i.focus(), 300); });
 document.getElementById("tileK").addEventListener("click", ()=>openMealSheet());
 document.getElementById("btnAddMealTop").addEventListener("click", ()=>openMealSheet());
 
@@ -2739,12 +2753,12 @@ function coachContext(){
   const sum = k=>todayLog.entries.reduce((a,e)=>a+(e[k]||0),0);
   const act = activityKcal(todayLog);
   const eaten = {kcal:sum("kcal"), protein:sum("protein"), carbs:sum("carbs"), fat:sum("fat")};
-  const TG = goalsFor(DKEY);
+  const TG = goalsFor(LOGKEY);
   const goal = {kcal:TG.kcal+act.bonus, protein:profile.protGoal, carbs:TG.carb+Math.round(act.bonus/4), fat:profile.fatGoal};
   const left = {kcal:goal.kcal-eaten.kcal, protein:goal.protein-eaten.protein, carbs:goal.carbs-eaten.carbs, fat:goal.fat-eaten.fat};
   const mealsDone = MEALS.filter(m=>todayLog.entries.some(e=>(e.meal||guessMeal(e.time))===m.id)).map(m=>m.id);
-  let trained = !!activeSeance;
-  try{ trained = trained || seanceHistory.some(x=>x.type!=="sport" && dayKeyOf(x.startedAt||x.date)===DKEY); }catch(e){}
+  let trained = LOGKEY===DKEY && !!activeSeance;
+  try{ trained = trained || seanceHistory.some(x=>x.type!=="sport" && dayKeyOf(x.startedAt||x.date)===LOGKEY); }catch(e){}
   return { time: nowTime(), nextMeal: guessMeal(), goal, eaten, left, mealsDone, trainedToday: trained,
     phase: profile.phase||"cut", firstName: profile.firstName||"",
     eatenToday: todayLog.entries.map(e=>({name:e.name, grams:Math.round(e.grams||0), kcal:Math.round(e.kcal||0), meal:e.meal||guessMeal(e.time)})) };
@@ -3346,7 +3360,8 @@ document.getElementById("chatForm").addEventListener("submit", e=>{ e.preventDef
 
 /* ========== RENDER: TODAY ========== */
 function renderToday(){
-  const TG = goalsFor(DKEY);
+  try{ renderDayEditBar(); }catch(e){}
+  const TG = goalsFor(LOGKEY);
   const eaten = todayLog.entries.reduce((s,e)=>s+e.kcal,0);
   const act = activityKcal(todayLog);
   const left = Math.max(0, TG.kcal + act.bonus - eaten);
@@ -3674,11 +3689,11 @@ async function getLogsRange(from, to){
     const d = JSON.parse(localStorage.getItem(LS_KEY)||"{}");
     Object.keys(d.logs||{}).forEach(k=>{ if(k>=from && k<=to) out[k] = d.logs[k]; });
   }catch(e){}
-  if(DKEY>=from && DKEY<=to) out[DKEY] = todayLog;
+  if(LOGKEY>=from && LOGKEY<=to) out[LOGKEY] = todayLog;
   if(db && userId){
     try{
       const qs = await withTimeout(db.collection("data/users/"+userId+"/lists/food-log").where("date",">=",from).where("date","<=",to).get(), 6000);
-      if(qs) qs.docs.forEach(doc=>{ const x = JSON.parse(JSON.stringify(doc.data()||{})); if(x.date && x.date!==DKEY) out[x.date] = x; });
+      if(qs) qs.docs.forEach(doc=>{ const x = JSON.parse(JSON.stringify(doc.data()||{})); if(x.date && x.date!==LOGKEY) out[x.date] = x; });
     }catch(e){}
   }
   return out;
@@ -3748,7 +3763,7 @@ document.getElementById("pickOk").addEventListener("click", ()=>{
   }
 });
 async function copyYesterday(){
-  const y = addDays(DKEY,-1);
+  const y = addDays(LOGKEY,-1);
   const logs = await withTimeout(getLogsRange(y, y), 6000) || {};
   openPick("copy", ((logs[y]||{}).entries||[]).filter(e=>!e.fromSupplement));
 }
@@ -4235,7 +4250,7 @@ async function renderMealQuick(){
   }));
   box.querySelectorAll("[data-qrec]").forEach(b=>b.addEventListener("click", ()=>{ const e = recents[+b.dataset.qrec]; if(e) addItemsFromEntries([e]); }));
   document.getElementById("mCopyY").addEventListener("click", async ()=>{
-    const y = addDays(DKEY,-1);
+    const y = addDays(LOGKEY,-1);
     const logs = await withTimeout(getLogsRange(y,y), 6000) || {};
     const list = ((logs[y]||{}).entries||[]).filter(e=>!e.fromSupplement && mealOf(e)===currentMeal);
     if(!list.length){ document.getElementById("mStatus").textContent = "Rien d'enregistré pour ce repas hier."; return; }
@@ -5189,11 +5204,12 @@ function prevPerformance(name, templateId){
   return { date: hit.s.startedAt, title: hit.s.title, sameType: same, sets };
 }
 function fmtKg(n){ return String(Math.round(n*100)/100).replace(".",","); }
-function startTemplate(tplId){
+function startTemplate(tplId, pastDay){
   const doStart = ()=>{
     const tpl = getTemplates().find(t=>t.id===tplId);
+    try{ closeSheet("sheetDay"); }catch(e){}
     activeSeance = {
-      id:"s"+Date.now(), title:"Séance "+tpl.num+" — "+tpl.title, templateId: tpl.id, startedAt: new Date().toISOString(),
+      id:"s"+Date.now(), title:"Séance "+tpl.num+" — "+tpl.title, templateId: tpl.id, startedAt: pastDay && pastDay < DKEY ? new Date(pastDay+"T18:00:00").toISOString() : new Date().toISOString(), pastDay: pastDay && pastDay < DKEY ? pastDay : undefined,
       goal: trainingGoal(),
       exercises: tpl.exercises.map(te=>({
         name: te.name, orig: te.orig, target: te.sets+"×"+te.reps, reps: te.reps, rest: te.rest, next: te.next, done:false,
@@ -5224,6 +5240,7 @@ function renderSeance(){
       '<div class="ses-top"><input type="text" id="seanceTitle" value="'+escapeHtml(activeSeance.title)+'">'+
       '<button class="btn btn-primary btn-sm" id="btnEndSeance">Terminer</button></div>'+
       '<div class="ses-meta"><span id="sesCount"></span><span id="sesClock"></span></div>'+
+      (activeSeance.editOf || activeSeance.pastDay ? '<div class="ses-past">'+(activeSeance.editOf?'Modification · ':'Séance oubliée · ')+escapeHtml(dayLabel(dayKeyOf(activeSeance.startedAt)))+'</div>' : '')+
       '<div class="ses-prog"><i id="sesProg"></i></div>'+
     '</div>'+
     '<div id="exerciseList"></div>'+
@@ -5266,7 +5283,7 @@ function updateSessionProgress(){
   c.textContent = done+"/"+n+" exos faits"+(done===n && n>0 ? " · bravo, tu peux terminer" : "");
   document.getElementById("sesProg").style.width = (n ? done/n*100 : 0)+"%";
   const mins = Math.max(0, Math.floor((Date.now()-new Date(activeSeance.startedAt).getTime())/60000));
-  document.getElementById("sesClock").textContent = (mins>=60 ? Math.floor(mins/60)+" h "+String(mins%60).padStart(2,"0") : mins+" min");
+  document.getElementById("sesClock").textContent = (activeSeance.editOf || activeSeance.pastDay) ? "" : (mins>=60 ? Math.floor(mins/60)+" h "+String(mins%60).padStart(2,"0") : mins+" min");
   const cur = currentExIndex();
   document.querySelectorAll("#exerciseList .ex-card").forEach((el,i)=>el.classList.toggle("ex-current", i===cur));
   updateSessionPill();
@@ -5436,7 +5453,9 @@ function endSeance(){
     askConfirm("Aucun exercice coché ni série remplie. Abandonner cette séance ? (elle ne sera pas enregistrée)", closeActiveSeance, "Abandonner");
     return;
   }
-  seanceHistory.unshift(seance);
+  const editOf = seance.editOf; delete seance.editOf; delete seance.pastDay;
+  if(editOf){ const i = seanceHistory.findIndex(x=>x.id===editOf); if(i>=0) seanceHistory[i] = seance; else seanceHistory.unshift(seance); }
+  else seanceHistory.unshift(seance);
   try{ saveSeance(seance); }catch(e){}
   // les modifs faites pendant la séance (exo renommé, ajouté, retiré, nb de séries) sont gardées dans le programme
   try{
@@ -5452,6 +5471,8 @@ function endSeance(){
   closeActiveSeance();
   try{ renderSeanceHistory(); }catch(e){}
   try{ renderProgressList(); }catch(e){}
+  if(editOf || dayKeyOf(seance.startedAt)!==DKEY){ try{ const ds = dayKeyOf(seance.startedAt); showView("agenda"); const d = new Date(ds+"T12:00:00"); calYear = d.getFullYear(); calMonth = d.getMonth(); loadAgenda().then(()=>showDayDetail(ds)); }catch(e){} }
+  try{ renderToday(); }catch(e){}
 }
 function persistDeletedSeanceIds(){
   try{
@@ -6183,6 +6204,61 @@ function renderAgendaGrid(){
 }
 
 let openDay = null;
+function dayLabel(ds){ return new Date(ds+"T12:00:00").toLocaleDateString(LOCALE(),{weekday:"long",day:"numeric",month:"long"}); }
+function renderDayEditBar(){
+  const bar = document.getElementById("dayEditBar"); if(!bar) return;
+  document.body.classList.toggle("day-edit", LOGKEY!==DKEY);
+  if(LOGKEY===DKEY){ bar.style.display = "none"; bar.innerHTML = ""; return; }
+  bar.style.display = "";
+  bar.innerHTML = '<span>Tu modifies le <b>'+escapeHtml(dayLabel(LOGKEY))+'</b> : ajoute, change ou supprime tes repas comme d\'habitude.</span><button type="button" class="btn btn-primary btn-sm" id="dayEditDone">Terminé</button>';
+  document.getElementById("dayEditDone").addEventListener("click", exitDayEdit);
+}
+async function loadDayLog(ds){
+  let log = null, supp = {};
+  try{ const d = JSON.parse(localStorage.getItem(LS_KEY)||"{}"); if(d.logs && d.logs[ds]) log = d.logs[ds]; if(d.suppLog && d.suppLog[ds]) supp = d.suppLog[ds]; }catch(e){}
+  if(db && userId){
+    try{ const snap = await withTimeout(db.doc("data/users/"+userId+"/lists/food-log/"+ds).get(), 5000); if(snap && snap.exists) log = JSON.parse(JSON.stringify(snap.data())); }catch(e){}
+    try{ const snap = await withTimeout(db.doc("data/users/"+userId+"/lists/supplement-log/"+ds).get(), 4000); if(snap && snap.exists && snap.data().taken) supp = JSON.parse(JSON.stringify(snap.data().taken)); }catch(e){}
+  }
+  return { log: Object.assign({ entries: [], steps: 0, cardio: [] }, log||{}), supp };
+}
+async function enterDayEdit(ds){
+  if(!ds || ds > DKEY) return;
+  if(ds===DKEY){ if(LOGKEY!==DKEY) await exitDayEdit(); closeSheet("sheetDay"); showView("today"); return; }
+  saveLocal(); // le jour affiché est enregistré avant de changer
+  const r = await loadDayLog(ds);
+  LOGKEY = ds; todayLog = r.log; suppTakenToday = r.supp;
+  closeSheet("sheetDay");
+  showView("today");
+  try{ renderToday(); renderCoachCard(); renderSupplements(); }catch(e){}
+  window.scrollTo(0,0);
+}
+async function exitDayEdit(){
+  if(LOGKEY===DKEY) return;
+  saveLocal();
+  const back = LOGKEY;
+  const r = await loadDayLog(DKEY);
+  LOGKEY = DKEY; todayLog = r.log; suppTakenToday = r.supp;
+  try{ renderToday(); renderCoachCard(); renderSupplements(); }catch(e){}
+  // retour à l'agenda, sur le jour modifié
+  try{ showView("agenda"); const d = new Date(back+"T12:00:00"); calYear = d.getFullYear(); calMonth = d.getMonth(); await loadAgenda(); showDayDetail(back); }catch(e){}
+}
+/* modifier une séance déjà enregistrée : elle s'ouvre dans l'écran de séance, et « Terminer » remplace l'ancienne */
+function editPastSeance(id){
+  const old = seanceHistory.find(x=>x.id===id); if(!old) return;
+  const go = ()=>{
+    activeSeance = JSON.parse(JSON.stringify(old));
+    activeSeance.editOf = old.id;
+    (activeSeance.exercises||[]).forEach(e=>{ if(!Array.isArray(e.sets) || !e.sets.length) e.sets = [{weight:0, reps:0}]; });
+    closeSheet("sheetDay");
+    renderSeance(); showView("seances"); window.scrollTo(0,0);
+  };
+  if(activeSeance && !activeSeance.editOf) askConfirm("Une séance est en cours. L'abandonner pour modifier celle-ci ?", go, "Abandonner et modifier"); else go();
+}
+/* ajouter une séance oubliée sur un jour passé */
+function addPastSeance(ds, tplId){
+  startTemplate(tplId, ds);
+}
 function showDayDetail(ds){
   openDay = ds;
   const det = agendaDetails[ds] || {entries:[], seances:[]};
@@ -6216,7 +6292,7 @@ function showDayDetail(ds){
     html += det.seances.map(s=>{
       const exs = (s.exercises||[]);
       const extra = (s.type==="sport" ? '<div class="dm-sub">'+fmt(s.min||0)+' min · '+fmt(s.kcal||0)+' kcal</div>' : '')+(s.note ? '<div class="hist-note" data-notr>'+escapeHtml(s.note)+'</div>' : '');
-      return '<div class="card" style="margin:0 0 12px;padding-top:8px;padding-bottom:4px"><b>'+escapeHtml(s.title||"Séance")+'</b>'+(s.feel?' <span class="hist-feel">'+feelEmoji(s.feel)+'</span>':'')+extra+
+      return '<div class="card" style="margin:0 0 12px;padding-top:8px;padding-bottom:4px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">'+escapeHtml(s.title||"Séance")+'</b>'+(s.feel?' <span class="hist-feel">'+feelEmoji(s.feel)+'</span>':'')+(s.type!=="sport"?'<button type="button" class="btn btn-ghost btn-sm" data-day-edit-ses="'+escapeHtml(s.id)+'">Modifier</button>':'')+'</div>'+extra+
         exs.map(ex=>{
           const sets = (ex.sets||[]).filter(st=>st.weight>0||st.reps>0);
           const done = ex.done || sets.length>0;
@@ -6227,7 +6303,18 @@ function showDayDetail(ds){
   } else {
     html += '<div class="card" style="margin:0 0 12px"><div class="empty" style="padding:4px 0">Pas de séance ce jour-là.</div></div>';
   }
+  if(ds <= DKEY){
+    const tpls = getTemplates();
+    const editBtn = '<div class="day-actions"><button type="button" class="btn btn-primary btn-sm" id="dayEditMeals">'+(entries.length?'Modifier les repas de ce jour':'Ajouter des repas à ce jour')+'</button></div>';
+    html = editBtn + html;
+    html += '<div class="day-actions"><button type="button" class="btn btn-ghost btn-sm" id="dayAddSeance">+ Ajouter une séance '+(ds===DKEY?'aujourd\'hui':'ce jour-là')+'</button></div><div class="day-tpl-row" id="dayTplRow" style="display:none">'+
+      tpls.map(t=>'<button type="button" class="chip" data-day-tpl="'+t.id+'">Séance '+t.num+' · '+escapeHtml(t.title)+'</button>').join("")+'</div>';
+  }
   document.getElementById("dayBody").innerHTML = html;
+  const em = document.getElementById("dayEditMeals"); if(em) em.addEventListener("click", ()=>enterDayEdit(ds));
+  const as = document.getElementById("dayAddSeance"); if(as) as.addEventListener("click", ()=>{ const r = document.getElementById("dayTplRow"); r.style.display = r.style.display==="none" ? "" : "none"; });
+  document.querySelectorAll("#dayBody [data-day-tpl]").forEach(b=>b.addEventListener("click", ()=>addPastSeance(ds, b.dataset.dayTpl)));
+  document.querySelectorAll("#dayBody [data-day-edit-ses]").forEach(b=>b.addEventListener("click", ()=>editPastSeance(b.dataset.dayEditSes)));
   openSheet("sheetDay");
 }
 
@@ -6271,9 +6358,9 @@ function saveLocal(){
     const raw = localStorage.getItem(LS_KEY);
     const d = raw ? JSON.parse(raw) : {};
     d.profile = profile;
-    d.logs = d.logs || {}; d.logs[DKEY] = todayLog;
+    d.logs = d.logs || {}; d.logs[LOGKEY] = todayLog;
     d.supplements = supplements;
-    d.suppLog = d.suppLog || {}; d.suppLog[DKEY] = suppTakenToday;
+    d.suppLog = d.suppLog || {}; d.suppLog[LOGKEY] = suppTakenToday;
     d.seanceHistory = seanceHistory;
     d.deletedSeanceIds = deletedSeanceIds;
     d.deletedSuppIds = deletedSuppIds;
@@ -6295,7 +6382,7 @@ function saveProfile(){
 }
 function saveTodayLog(){
   saveLocal();
-  cloudTry(()=>db.doc("data/users/"+userId+"/lists/food-log/"+DKEY).set({date:DKEY, entries: todayLog.entries, steps: todayLog.steps||0, cardio: todayLog.cardio||[]}));
+  const k = LOGKEY; cloudTry(()=>db.doc("data/users/"+userId+"/lists/food-log/"+k).set({date:k, entries: todayLog.entries, steps: todayLog.steps||0, cardio: todayLog.cardio||[]}));
 }
 function saveSupplement(s){
   deletedSuppIds = deletedSuppIds.filter(x=>x!==s.id);
@@ -6309,7 +6396,7 @@ function deleteSupplement(id){
 }
 function saveSuppLog(){
   saveLocal();
-  cloudTry(()=>db.doc("data/users/"+userId+"/lists/supplement-log/"+DKEY).set({date:DKEY, taken: suppTakenToday}));
+  const k = LOGKEY; cloudTry(()=>db.doc("data/users/"+userId+"/lists/supplement-log/"+k).set({date:k, taken: suppTakenToday}));
 }
 function saveSeance(s){
   saveLocal();
@@ -6353,6 +6440,7 @@ async function initCloud(){
     }).catch(()=>{ profileSynced = true; if(needsOnboarding()) openOnboarding(); });
 
     db.doc("data/users/"+userId+"/lists/food-log/"+DKEY).get().then(snap=>{
+      if(LOGKEY!==DKEY) return;
       if(snap.exists && snap.data().entries){
         const x = JSON.parse(JSON.stringify(snap.data()));
         todayLog.entries = x.entries || [];
@@ -6374,7 +6462,7 @@ async function initCloud(){
     }).catch(()=>{});
 
     db.doc("data/users/"+userId+"/lists/supplement-log/"+DKEY).get().then(snap=>{
-      if(snap.exists && snap.data().taken){ suppTakenToday = JSON.parse(JSON.stringify(snap.data().taken)); renderSupplements(); }
+      if(LOGKEY===DKEY && snap.exists && snap.data().taken){ suppTakenToday = JSON.parse(JSON.stringify(snap.data().taken)); renderSupplements(); }
     }).catch(()=>{});
 
     db.collection("data/users/"+userId+"/lists/supplements").get().then(qs=>{
