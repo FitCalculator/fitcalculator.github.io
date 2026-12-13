@@ -724,6 +724,7 @@ nav.tabbar button.active{transform:scale(1.04)}
 nav.tabbar{z-index:25}
 .sport-tip{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:var(--bg3);border:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--sub)}
 .sport-tip b{color:var(--ink)}
+.sport-swap{display:inline-block;margin-top:4px;color:var(--ember)}
 .estim-note{margin:18px 0 6px;text-align:center;font-size:11px;line-height:1.4;color:var(--sub);opacity:.75}
 body.pill-on .estim-note{margin-bottom:62px}
 #sheetScan{z-index:40}
@@ -1428,6 +1429,7 @@ Object.assign(I18N_EN, {"Ce sont des estimations, pas des valeurs exactes.":"The
 Object.assign(I18N_EN, {"Tapis de course (vitesse + inclinaison)": "Treadmill (speed + incline)", "Course / marche dehors (vitesse)": "Outdoor run / walk (speed)", "Vélo d'appart (watts)": "Exercise bike (watts)", "Rameur (watts ou temps /500 m)": "Rower (watts or /500 m split)", "Escalier / StairMaster (marches/min)": "Stair climber (steps/min)", "Vitesse moyenne (km/h)": "Average speed (km/h)", "Inclinaison (%)": "Incline (%)", "Puissance moyenne (watts)": "Average power (watts)", "Watts ou temps /500 m": "Watts or /500 m split", "Marches / min": "Steps / min", "Sur machine (plus précis)": "On a machine (more precise)", "Estimation rapide": "Quick estimate", "Rentre les valeurs affichées par la machine (moyenne de ta séance).": "Enter the values shown by the machine (your session average).", "kcal par heure à ce rythme : ajoute la durée.": "kcal per hour at this pace: add the duration."});
 Object.assign(I18N_EN, {"Le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit.": "Cardio and sport are not added back to your meals: they deepen your deficit.", "Le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit. Seuls les pas au-delà de ~": "Cardio and sport are not added back to your meals: they deepen your deficit. Only steps beyond ~", "kcal brûlées": "kcal burned"});
 Object.assign(I18N_EN, {"Compte comme une séance entière. Natation, JJB, MMA, boxe, foot, course… Les calories sont calculées avec les valeurs du Compendium des activités physiques (2024) (non rajoutées à tes repas : elles creusent ton déficit).": "Counts as a full session. Swimming, BJJ, MMA, boxing, football, running… Calories are calculated with the Compendium of Physical Activities (2024) values (not added back to your meals: they deepen your deficit).", "Compte le temps réellement joué, sans les longues pauses ni l'échauffement.": "Count the time actually played, without long breaks or the warm-up.", "Aujourd'hui": "Today", "Hier": "Yesterday", "Course à pied": "Running", "Marche": "Walking", "Vélo route / VTT": "Road bike / MTB", "Spinning / RPM": "Spinning / RPM", "Endurance": "Endurance", "CrossFit / HIIT / circuit": "CrossFit / HIIT / circuit"});
+Object.assign(I18N_EN, {"Séance proposée adaptée :": "Suggested session adapted:", "au lieu de": "instead of"});
 Object.assign(I18N_EN, {"Total du plan :": "Plan total:", "Collation à côté": "Side snack", "à côté pour finir ta journée (repas complet de 800 kcal maximum)": "on the side to finish your day (full meal of 800 kcal max)", " pour finir ta journée (repas complet de 800 kcal maximum)": " to finish your day (full meal of 800 kcal max)", "Le repas est plafonné à 800 kcal :": "The meal is capped at 800 kcal:", "ajoute la collation proposée": "add the suggested snack", "ajoute les collations proposées": "add the suggested snacks", "à côté pour atteindre ton objectif.": "on the side to reach your goal."});
 Object.assign(I18N_EN, {"Ajuste la quantité si besoin.": "Adjust the amount if needed.", "Le nom est modifiable : il sera retenu pour ce code-barres.": "You can edit the name: it will be kept for this barcode."});
 Object.assign(I18N_EN, {"Recherche de l'étiquette ": "Looking up the label ", "étiquette(s) de marque trouvée(s) (Open Food Facts)": "brand label(s) found (Open Food Facts)", "marque sans étiquette fiable : estimation IA, vérifie sur le paquet": "brand without a reliable label: AI estimate, check the pack", "Enregistré dans ta base pour la prochaine fois.": "Saved to your foods for next time.", "✓ Calculé": "✓ Calculated"});
@@ -5260,13 +5262,49 @@ function doneThisWeek(){
   return set;
 }
 /* prochaine séance : celle qui suit la dernière faite, sans reprendre une séance déjà faite cette semaine */
+/* zone musculaire principale d'un exo (base d'exos, sinon mots-clés) */
+const EX_ZONE_OF_GROUP = {"Pecs":"pecs","Dos":"dos","Épaules":"epaules","Biceps":"bras","Triceps":"bras","Avant-bras":"bras","Jambes":"jambes","Ischios & fessiers":"jambes","Mollets":"jambes","Abdos":"abdos","Polyarticulaires":"full"};
+function exZone(name){
+  const n = normTxt(name||""); const db = EX_BY_KEY.get(n);
+  if(db) return EX_ZONE_OF_GROUP[db.g] || null;
+  if(/squat|presse a cuisses|fente|leg|mollet|hip thrust|ischio|fessier|adduct|abduct|souleve de terre roumain/.test(n)) return "jambes";
+  if(/rowing(?! menton)|traction|tirage|souleve de terre|pull ?up|chin ?up|pull ?over|lombaire/.test(n)) return "dos";
+  if(/militaire|epaule|elevation|oiseau|face ?pull|arnold|rowing menton/.test(n)) return "epaules";
+  if(/curl|triceps|biceps|barre au front|kickback|poignet/.test(n)) return "bras";
+  if(/developpe|pec|ecarte|dips|pompe|butterfly/.test(n)) return "pecs";
+  if(/gainage|planche|crunch|abdo|releve|oblique/.test(n)) return "abdos";
+  return null;
+}
+function templateZones(t){
+  const z = {}; const ex = (t.exercises||[]); if(!ex.length) return z;
+  ex.forEach(e=>{ const k = exZone(e.name); if(k) z[k] = (z[k]||0) + 1/ex.length; });
+  return z;
+}
+/* après un sport intense : la séance proposée ne doit pas recharger les muscles déjà fatigués */
+function templateClashesSport(t, tip){
+  if(!tip) return false;
+  const z = templateZones(t);
+  if(tip==="grip") return (z.dos||0) >= 0.35;
+  if(tip==="legs") return (z.jambes||0) >= 0.35;
+  if(tip==="upper") return (z.epaules||0) >= 0.25 || (z.epaules||0) + (z.bras||0) >= 0.5;
+  return false;
+}
+let lastSportSwap = null;
 function nextTemplateId(tpls){
+  lastSportSwap = null;
   if(!tpls.length) return null;
   const done = doneThisWeek();
   const last = seanceHistory.filter(s=>s.templateId && tpls.some(t=>t.id===s.templateId)).sort((a,b)=>String(b.startedAt||"").localeCompare(String(a.startedAt||"")))[0];
   const i0 = last ? tpls.findIndex(t=>t.id===last.templateId) + 1 : 0;
-  for(let k=0; k<tpls.length; k++){ const t = tpls[(i0+k) % tpls.length]; if(!done.has(t.id)) return t.id; }
-  return null; // tout le programme est fait cette semaine
+  const order = [];
+  for(let k=0; k<tpls.length; k++){ const t = tpls[(i0+k) % tpls.length]; if(!done.has(t.id)) order.push(t); }
+  if(!order.length) return null; // tout le programme est fait cette semaine
+  let tip = null; try{ const r = recentSportTip(); tip = r && r.cat; }catch(e){}
+  if(tip && templateClashesSport(order[0], tip)){
+    const alt = order.find(t=>!templateClashesSport(t, tip));
+    if(alt){ lastSportSwap = { from: order[0], to: alt }; return alt.id; }
+  }
+  return order[0].id;
 }
 function bindCarousel(tpls){
   const track = document.getElementById("pgTrack"); if(!track) return;
@@ -5462,7 +5500,7 @@ function recentSportTip(){
   if(!s) return null;
   const sp = SPORTS.find(x=>x.id===s.sport);
   if(!sp || !sp.tip || (s.met||0) < 6 || (s.min||0) < 30) return null;
-  return { when: dayKeyOf(s.startedAt)===today ? "Aujourd'hui" : "Hier", title: s.title, text: SPORT_TIPS[sp.tip] };
+  return { when: dayKeyOf(s.startedAt)===today ? "Aujourd'hui" : "Hier", title: s.title, text: SPORT_TIPS[sp.tip], cat: sp.tip };
 }
 function renderSportTip(){
   const head = document.getElementById("progHead"); if(!head) return;
@@ -5470,7 +5508,8 @@ function renderSportTip(){
   if(!el){ el = document.createElement("div"); el.id = "sportTip"; el.className = "sport-tip"; head.insertAdjacentElement("afterend", el); }
   const t = recentSportTip();
   el.style.display = t ? "" : "none";
-  if(t) el.innerHTML = '<b>'+escapeHtml(t.when)+' : '+escapeHtml(t.title)+'</b><br>'+escapeHtml(t.text);
+  if(t) el.innerHTML = '<b>'+escapeHtml(t.when)+' : '+escapeHtml(t.title)+'</b><br>'+escapeHtml(t.text)+
+    (lastSportSwap ? '<br><span class="sport-swap">Séance proposée adaptée : <b>'+escapeHtml(lastSportSwap.to.title)+'</b> au lieu de '+escapeHtml(lastSportSwap.from.title)+'.</span>' : '');
 }
 function saveSportSession(){
   const sp = SPORTS.find(x=>x.id===spState.sport) || SPORTS[0];
@@ -5812,7 +5851,7 @@ function deleteSeance(id, silent){
   try{ saveLocal(); }catch(e){}
   persistDeletedSeanceIds();
   cloudTry(()=>db.doc("data/users/"+userId+"/lists/seances/"+id).delete());
-  renderSeanceHistory();
+  renderSeanceHistory(); try{ renderProgramGrid(); }catch(e){}
   renderProgressList();
   if(silent) return;
   showUndoToast("Séance supprimée", ()=>{
@@ -5822,7 +5861,7 @@ function deleteSeance(id, silent){
     try{ saveLocal(); }catch(e){}
     persistDeletedSeanceIds();
     try{ saveSeance(removed); }catch(e){}
-    renderSeanceHistory();
+    renderSeanceHistory(); try{ renderProgramGrid(); }catch(e){}
     renderProgressList();
   });
 }
