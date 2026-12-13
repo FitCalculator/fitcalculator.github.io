@@ -718,6 +718,8 @@ nav.tabbar button.active{transform:scale(1.04)}
 .mg-star + .mg-add{margin-left:0}
 /* v49 : iPhone — barre d'onglets toujours accessible, fenêtres qui ne passent pas sous l'encoche */
 nav.tabbar{z-index:25}
+.estim-note{margin:18px 0 6px;text-align:center;font-size:11px;line-height:1.4;color:var(--sub);opacity:.75}
+body.pill-on .estim-note{margin-bottom:62px}
 #sheetScan{z-index:40}
 .sheet{max-height:88vh;max-height:min(88dvh,calc(100dvh - env(safe-area-inset-top) - 12px));padding-bottom:calc(98px + env(safe-area-inset-bottom));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sheet::before{z-index:4}
@@ -1023,6 +1025,7 @@ body.fc-ready #authScreen{opacity:1}
     </button>
   </section>
 
+  <p class="estim-note">Ce sont des estimations, pas des valeurs exactes.</p>
 </div>
 
 <button class="ses-pill" id="sesPill">Séance en cours · Reprendre</button>
@@ -1411,6 +1414,7 @@ Object.assign(I18N_EN, {"Pesée de ce jour-là": "Weigh-in that day", "Pas de pe
 Object.assign(I18N_EN, {"Tes exos": "Your exercises", "Pecs": "Chest", "Dos": "Back", "Épaules": "Shoulders", "Avant-bras": "Forearms", "Jambes": "Legs", "Ischios & fessiers": "Hamstrings & glutes", "Mollets": "Calves", "Abdos": "Abs", "Polyarticulaires": "Compound"});
 Object.assign(I18N_EN, {"Pectoraux": "Chest", "Haut des pectoraux": "Upper chest", "Trapèzes": "Traps", "Lombaires": "Lower back", "Arrière d'épaule": "Rear delts", "Bras": "Arms", "Quadriceps": "Quads", "Ischios": "Hamstrings", "Fessiers": "Glutes", "Adducteurs": "Adductors", "Obliques": "Obliques", "Corps entier": "Full body", " exercices": " exercises", "Polyarticulaire": "Compound", "Gainage / abdos": "Core", "Isolation": "Isolation"});
 Object.assign(I18N_EN, {" ciblés": " targeted", " en soutien": " assisting", "Travaillent aussi ce muscle": "Also work this muscle"});
+Object.assign(I18N_EN, {"Ce sont des estimations, pas des valeurs exactes.":"These are estimates, not exact values."});
 Object.assign(I18N_EN, {"Total du plan :": "Plan total:", "Collation à côté": "Side snack", "à côté pour finir ta journée (repas complet de 800 kcal maximum)": "on the side to finish your day (full meal of 800 kcal max)", " pour finir ta journée (repas complet de 800 kcal maximum)": " to finish your day (full meal of 800 kcal max)", "Le repas est plafonné à 800 kcal :": "The meal is capped at 800 kcal:", "ajoute la collation proposée": "add the suggested snack", "ajoute les collations proposées": "add the suggested snacks", "à côté pour atteindre ton objectif.": "on the side to reach your goal."});
 Object.assign(I18N_EN, {"Ajuste la quantité si besoin.": "Adjust the amount if needed.", "Le nom est modifiable : il sera retenu pour ce code-barres.": "You can edit the name: it will be kept for this barcode."});
 Object.assign(I18N_EN, {"Recherche de l'étiquette ": "Looking up the label ", "étiquette(s) de marque trouvée(s) (Open Food Facts)": "brand label(s) found (Open Food Facts)", "marque sans étiquette fiable : estimation IA, vérifie sur le paquet": "brand without a reliable label: AI estimate, check the pack", "Enregistré dans ta base pour la prochaine fois.": "Saved to your foods for next time.", "✓ Calculé": "✓ Calculated"});
@@ -5469,6 +5473,7 @@ function updateSessionPill(){
     pill.textContent = "Séance "+done+"/"+n+" · Reprendre";
     pill.classList.add("show");
   } else pill.classList.remove("show");
+  document.body.classList.toggle("pill-on", pill.classList.contains("show"));
 }
 document.getElementById("sesPill").addEventListener("click", ()=>{
   showView("seances");
