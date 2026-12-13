@@ -4805,8 +4805,22 @@ const GOALS = {
   force:{ label:"Force", desc:"Objectif force : soulever plus lourd. 4-6 reps sur les gros exos (4 séries), repos longs (3 min) pour récupérer à fond ; isolation en 8-10 reps. Monte la charge dès que tu fais 6 reps partout." }
 };
 function trainingGoal(){ return profile.trainingGoal==="force" ? "force" : "physique"; }
-function goalScheme(orig, base, goal){
-  const k = KIND[orig] || "i";
+/* type et volume par défaut de n'importe quel exo, même tapé à la main (« Squat barre », « Curl incliné »…) */
+const CATALOG_EX = (()=>{ const m = {}; Object.keys(X).forEach(k=>{ const e = X[k](); m[normTxt(e.name)] = e; }); return m; })();
+function exInfo(name){
+  const n = normTxt(name||"");
+  const cat = CATALOG_EX[n];
+  if(cat) return { kind: KIND[cat.name] || "i", sets: cat.sets, reps: cat.reps };
+  if(/gainage|planche|plank|chaise|hollow|superman/.test(n)) return { kind:"a", sets:3, reps:"30-45s" };
+  if(/crunch|abdo|releve|relevé|russian|twist|oblique|mountain|roue|ab wheel|sit ?up|leg raise|toes to bar/.test(n)) return { kind:"a", sets:3, reps:"12-15" };
+  const iso = /curl|extension|ecarte|ecartes|elevation|pec deck|butterfly|fly|oiseau|kickback|abduct|adduct|mollet|calf|shrug|haussement|face ?pull|pull ?over|pullover|leg ext|crossover|poulie basse|poulie haute|triceps|biceps/.test(n);
+  const comp = /developpe|squat|souleve|deadlift|presse|press|rowing|row|tirage|traction|pull ?up|chin ?up|dips|hip thrust|thrust|fente|lunge|militaire|pompe|push ?up|bench|good morning|hack|step ?up|thruster|epaule|clean|arrache/.test(n);
+  if(iso && !/developpe|press|presse|squat|rowing|tirage|traction|dips/.test(n)) return { kind:"i", sets:3, reps: /mollet|calf|elevation|oiseau|abduct|adduct|face ?pull/.test(n) ? "12-15" : "10-12" };
+  if(comp) return { kind:"c", sets:3, reps: /squat|presse|fente|lunge|hip thrust|thrust|souleve|deadlift/.test(n) ? "8-12" : "8-10" };
+  return { kind:"i", sets:3, reps:"10-12" };
+}
+function goalScheme(orig, base, goal, kind){
+  const k = kind || KIND[orig] || "i";
   if((goal||trainingGoal())==="force"){
     if(k==="c") return { sets:Math.max(4, base.sets), reps:"4-6", rest:180, next:180 };
     if(k==="a") return { sets:base.sets, reps:base.reps, rest:60, next:90 };
@@ -4867,15 +4881,19 @@ function getTemplates(){
     return { id:t.id, num:i+1, title: titles[t.id] || t.title, sub:t.sub, custom: !!t.custom, edited: !!edits[t.id] || !!titles[t.id],
       exercises: base.map(e=>{
         const orig = e.orig||e.name;
-        const lib = t.custom ? null : t.exercises.find(x=>x.name===orig);
-        const phys = lib ? {sets:lib.sets, reps:lib.reps} : {sets:e.sets||3, reps:e.reps||"10-12"};
-        const sch = goalScheme(orig, phys, goal);
+        const name = (edits[t.id] ? e.name : (renames[orig] || e.name)) || orig;
+        const libOrig = t.custom ? null : t.exercises.find(x=>x.name===orig);
+        // exo d'origine conservé : profil du programme ; exo remplacé ou ajouté : profil du nouvel exo
+        const replaced = !libOrig || normTxt(name)!==normTxt(orig);
+        const info = exInfo(name);
+        const ref = replaced ? {sets:info.sets, reps:info.reps} : {sets:libOrig.sets, reps:libOrig.reps};
+        const sch = goalScheme(replaced ? name : orig, ref, goal, replaced ? info.kind : null);
         // valeur perso seulement si l'utilisateur l'a vraiment changée ; sinon on suit l'objectif (physique/force)
-        const customSets = lib && e.sets!=null && e.sets!==lib.sets;
-        const customReps = lib && e.reps!=null && e.reps!==lib.reps;
-        return { orig, name: renames[orig] || e.name,
-          sets: customSets ? e.sets : (lib ? sch.sets : phys.sets),
-          reps: customReps ? e.reps : (lib ? sch.reps : phys.reps),
+        const customSets = e.sets!=null && (t.custom || e.sets!==ref.sets);
+        const customReps = e.reps!=null && (t.custom || e.reps!==ref.reps);
+        return { orig, name,
+          sets: customSets ? e.sets : sch.sets,
+          reps: customReps ? e.reps : sch.reps,
           rest: sch.rest, next: sch.next };
       }).map(e=>{
         if(deloadActive()) e.sets = Math.max(2, e.sets-1);
@@ -4890,19 +4908,21 @@ function allTemplateTargets(){ // nom d'exo -> fourchette de reps, tous programm
   return m;
 }
 function saveProgramEdit(tplId, exercises){
+  const libT = Object.values(PROGRAM_LIB).flat().find(x=>x.id===tplId);
   profile.programEdits = Object.assign({}, profile.programEdits||{});
   profile.programEdits[tplId] = exercises.map(e=>{
     const orig = e.orig||e.name;
     const sets = Math.max(1,parseInt(e.sets)||3), reps = e.reps||"10-12";
     const lib = libExFor(tplId, orig);
-    if(!lib) return {orig, name:e.name, sets, reps};
-    // si la valeur = celle proposée par l'objectif actuel, on ne la fige pas (elle suivra physique/force)
-    const sch = goalScheme(orig, {sets:lib.sets, reps:lib.reps});
-    return {orig, name:e.name, sets: sets===sch.sets ? null : sets, reps: reps===sch.reps ? null : reps};
+    const name = e.name || orig;
+    const replaced = !lib || normTxt(name)!==normTxt(orig);
+    const info = exInfo(name);
+    const ref = replaced ? {sets:info.sets, reps:info.reps} : {sets:lib.sets, reps:lib.reps};
+    // si la valeur = celle proposée pour cet exo et l'objectif actuel, on ne la fige pas (elle suivra physique/force)
+    const sch = goalScheme(replaced ? name : orig, ref, null, replaced ? info.kind : null);
+    if(!lib && !libT) return {orig, name, sets, reps};
+    return {orig, name, sets: sets===sch.sets ? null : sets, reps: reps===sch.reps ? null : reps};
   });
-  // un exo renommé garde son nouveau nom dans tous les programmes
-  profile.exerciseRenames = Object.assign({}, profile.exerciseRenames||{});
-  exercises.forEach(e=>{ if(e.orig && e.name && e.orig!==e.name) profile.exerciseRenames[e.orig] = e.name; });
   saveProfile();
 }
 let editingProgram = null, editDraft = null, editTitle = "";
@@ -5082,9 +5102,15 @@ function renderProgramGrid(){
   grid.querySelectorAll("[data-ed-sets]").forEach(inp=>inp.addEventListener("input", e=>{ editDraft[+e.target.dataset.edSets].sets = parseInt(e.target.value)||1; }));
   grid.querySelectorAll("[data-ed-reps]").forEach(inp=>inp.addEventListener("input", e=>{ editDraft[+e.target.dataset.edReps].reps = e.target.value; }));
   grid.querySelectorAll("[data-ed-del]").forEach(btn=>btn.addEventListener("click", ()=>{ editDraft.splice(+btn.dataset.edDel,1); renderProgramGrid(); }));
-  grid.querySelectorAll("[data-ed-add]").forEach(btn=>btn.addEventListener("click", ()=>{ editDraft.push({orig:"", name:"", sets:3, reps:"10-12"}); renderProgramGrid(); }));
+  grid.querySelectorAll("[data-ed-add]").forEach(btn=>btn.addEventListener("click", ()=>{ editDraft.push({orig:"", name:"", sets:3, reps:""}); renderProgramGrid(); }));
+  grid.querySelectorAll("[data-ed-name]").forEach(inp=>inp.addEventListener("change", e=>{
+    // nom changé dans l'éditeur : séries et reps reprennent le profil du nouvel exo
+    const d = editDraft[+e.target.dataset.edName]; if(!d || !d.name.trim()) return;
+    const info = exInfo(d.name), sch = goalScheme(d.name, {sets:info.sets, reps:info.reps}, null, info.kind);
+    d.sets = sch.sets; d.reps = sch.reps; renderProgramGrid();
+  }));
   grid.querySelectorAll("[data-ed-save]").forEach(btn=>btn.addEventListener("click", ()=>{
-    const clean = editDraft.map(e=>Object.assign({}, e, {name:(e.name||"").trim()})).filter(e=>e.name);
+    const clean = editDraft.map(e=>Object.assign({}, e, {name:(e.name||"").trim()})).filter(e=>e.name).map(e=>{ if(!e.reps){ const i = exInfo(e.name); e.reps = goalScheme(e.name,{sets:i.sets,reps:i.reps},null,i.kind).reps; } return e; });
     clean.forEach(e=>{ if(!e.orig) e.orig = e.name; });
     saveTplTitle(editingProgram, editTitle);
     const ct = (profile.customTpls||[]).find(c=>c.id===editingProgram);
@@ -5364,7 +5390,7 @@ function renderExercises(){
     inp.type = "text"; inp.value = activeSeance.exercises[xi].name; inp.style.cssText = "padding:5px 8px;font-size:14px;font-weight:700";
     b.replaceWith(inp); inp.focus(); inp.select();
     let committed = false;
-    const commit = ()=>{ if(committed) return; committed = true; const v = inp.value.trim(); if(v) activeSeance.exercises[xi].name = v; renderExercises(); };
+    const commit = ()=>{ if(committed) return; committed = true; const v = inp.value.trim(); if(v && v!==activeSeance.exercises[xi].name){ activeSeance.exercises[xi].name = v; applyExScheme(activeSeance.exercises[xi]); persistActive(); } renderExercises(); };
     inp.addEventListener("blur", commit);
     inp.addEventListener("keydown", e=>{ if(e.key==="Enter") commit(); });
   }));
@@ -5432,11 +5458,21 @@ document.getElementById("btnNewSeance").addEventListener("click", ()=>{
 document.getElementById("btnSaveExercise").addEventListener("click", ()=>{
   const name = document.getElementById("exName").value.trim();
   if(!name) return;
-  activeSeance.exercises.push({ name, done:false, sets:[{weight:0,reps:0}] });
+  const nx = { name, done:false, sets:[{weight:0,reps:0}] };
+  applyExScheme(nx); nx.sets = Array.from({length: nx.nSets||3}, ()=>({weight:0, reps:0})); delete nx.nSets;
+  activeSeance.exercises.push(nx);
   document.getElementById("exName").value = "";
   closeSheet("sheetExercise");
   renderExercises();
 });
+/* profil (séries, reps, repos) d'un exo d'après son nom et l'objectif physique/force */
+function applyExScheme(ex){
+  const info = exInfo(ex.name);
+  const sch = goalScheme(ex.name, {sets:info.sets, reps:info.reps}, null, info.kind);
+  ex.reps = sch.reps; ex.target = sch.sets+"×"+sch.reps; ex.rest = sch.rest; ex.next = sch.next; ex.nSets = sch.sets;
+  if(!ex.orig) ex.orig = ex.name;
+  return ex;
+}
 function closeActiveSeance(){
   // referme toujours la séance active à l'écran, quoi qu'il arrive ensuite
   activeSeance = null;
