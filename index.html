@@ -141,8 +141,10 @@ body.day-edit #coachChatCard, body.day-edit #weightCard, body.day-edit #coachCar
 .day-actions .btn{flex:1 1 140px}
 .day-tpl-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
 .ses-past{font-size:12.5px;color:var(--ember);margin-top:4px}
-.ex-ac{position:fixed;z-index:1000;max-height:300px;overflow-y:auto;background:var(--bg2);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:4px}
+.ex-ac{position:fixed;z-index:1000;max-height:min(55vh,420px);overflow-y:auto;background:var(--bg2);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:4px}
 .ex-ac-it{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:none;color:var(--text);font:inherit;font-size:14px;padding:9px 10px;border-radius:8px;cursor:pointer}
+.ex-ac-head{position:sticky;top:-4px;background:var(--bg2);font-size:12px;font-weight:700;color:var(--ember);padding:8px 10px 6px;margin:-4px -4px 2px;border-bottom:1px solid var(--line);z-index:1}
+.ex-ac-grp{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--sub);padding:10px 10px 4px}
 .ex-ac-it small{color:var(--sub);font-size:11.5px;flex:0 0 auto}
 .ex-ac-it:hover,.ex-ac-it.on{background:var(--bg)}
 .pg-done-tag{display:inline-block;margin-left:6px;font-size:10px;background:var(--line);color:var(--sub);border-radius:6px;padding:1px 6px;vertical-align:1px;text-transform:none;letter-spacing:0}
@@ -1406,6 +1408,7 @@ Object.assign(I18N_EN, {"Terminé": "Done", "Modifier les repas de ce jour": "Ed
 Object.assign(I18N_EN, {" kcal sous l'objectif ce jour-là": " kcal under target that day", " kcal ce jour-là": " kcal that day"});
 Object.assign(I18N_EN, {"Pesée de ce jour-là": "Weigh-in that day", "Pas de pesée ce jour-là": "No weigh-in that day"});
 Object.assign(I18N_EN, {"Tes exos": "Your exercises", "Pecs": "Chest", "Dos": "Back", "Épaules": "Shoulders", "Avant-bras": "Forearms", "Jambes": "Legs", "Ischios & fessiers": "Hamstrings & glutes", "Mollets": "Calves", "Abdos": "Abs", "Polyarticulaires": "Compound"});
+Object.assign(I18N_EN, {"Pectoraux": "Chest", "Haut des pectoraux": "Upper chest", "Trapèzes": "Traps", "Lombaires": "Lower back", "Arrière d'épaule": "Rear delts", "Bras": "Arms", "Quadriceps": "Quads", "Ischios": "Hamstrings", "Fessiers": "Glutes", "Adducteurs": "Adductors", "Obliques": "Obliques", "Corps entier": "Full body", " exercices": " exercises", "Polyarticulaire": "Compound", "Gainage / abdos": "Core", "Isolation": "Isolation"});
 Object.assign(I18N_EN, {"Total du plan :": "Plan total:", "Collation à côté": "Side snack", "à côté pour finir ta journée (repas complet de 800 kcal maximum)": "on the side to finish your day (full meal of 800 kcal max)", " pour finir ta journée (repas complet de 800 kcal maximum)": " to finish your day (full meal of 800 kcal max)", "Le repas est plafonné à 800 kcal :": "The meal is capped at 800 kcal:", "ajoute la collation proposée": "add the suggested snack", "ajoute les collations proposées": "add the suggested snacks", "à côté pour atteindre ton objectif.": "on the side to reach your goal."});
 Object.assign(I18N_EN, {"Ajuste la quantité si besoin.": "Adjust the amount if needed.", "Le nom est modifiable : il sera retenu pour ce code-barres.": "You can edit the name: it will be kept for this barcode."});
 Object.assign(I18N_EN, {"Recherche de l'étiquette ": "Looking up the label ", "étiquette(s) de marque trouvée(s) (Open Food Facts)": "brand label(s) found (Open Food Facts)", "marque sans étiquette fiable : estimation IA, vérifie sur le paquet": "brand without a reliable label: AI estimate, check the pack", "Enregistré dans ta base pour la prochaine fois.": "Saved to your foods for next time.", "✓ Calculé": "✓ Calculated"});
@@ -4817,6 +4820,47 @@ const EX_GROUP_WORDS = { "Pecs":"pectoraux poitrine chest pec", "Dos":"dorsaux b
   "Abdos":"abdominaux core sangle abdo", "Polyarticulaires":"full body halterophilie crossfit compose" };
 const EX_INDEX = EX_DB.map(([n,g,k,r])=>({ n, g, k, r, key: normTxt(n), hay: normTxt(n+" "+g+" "+(EX_GROUP_WORDS[g]||"")) }));
 const EX_BY_KEY = new Map(EX_INDEX.map(e=>[e.key, e]));
+/* muscle tapé -> tous les exos qui le travaillent. [mots reconnus, libellé, groupes, motif sur le nom (optionnel)] */
+const MUSCLES = [
+  [["pec","pecs","pectoraux","pectoral","poitrine","torse","chest"], "Pectoraux", ["Pecs"]],
+  [["haut des pecs","pecs hauts","pec haut","haut pec"], "Haut des pectoraux", null, /incline|poulies basses/, ["Pecs"]],
+  [["dos","dorsaux","dorsal","grand dorsal","lats","back"], "Dos", ["Dos"]],
+  [["trapeze","trapezes","traps"], "Trapèzes", null, /shrug|rowing menton|face pull|rowing poulie haute|farmer/],
+  [["lombaires","lombaire","bas du dos"], "Lombaires", null, /lombaire|superman|good morning|souleve de terre|hyperextension/],
+  [["epaule","epaules","deltoide","deltoides","delt","shoulders"], "Épaules", ["Épaules"]],
+  [["arriere d epaule","deltoide arriere","deltoides arriere","epaule arriere","arriere epaule"], "Arrière d'épaule", null, /oiseau|face pull|y raise|rotations externes|rowing poulie haute/],
+  [["bras","arms"], "Bras", ["Biceps","Triceps","Avant-bras"]],
+  [["biceps","bicep"], "Biceps", ["Biceps"]],
+  [["triceps","tricep"], "Triceps", ["Triceps"]],
+  [["avant bras","avant-bras","poignet","poignets","grip","forearms"], "Avant-bras", ["Avant-bras"]],
+  [["jambe","jambes","legs","cuisse","cuisses"], "Jambes", ["Jambes","Ischios & fessiers","Mollets"]],
+  [["quadriceps","quadri","quadris","quads","quad"], "Quadriceps", ["Jambes"]],
+  [["ischio","ischios","ischio jambiers","ischiojambiers","hamstrings"], "Ischios", null, /leg curl|nordic|roumain|jambes tendues|good morning|pull through|souleve de terre|swing/],
+  [["fessier","fessiers","fesses","glutes","glute","grand fessier"], "Fessiers", null, /hip thrust|fessier|abduct|pont|pull through|extension de hanche|squat bulgare|fentes|step up|marche laterale|swing|hyperextension|sumo/],
+  [["adducteur","adducteurs","interieur cuisse"], "Adducteurs", null, /adduct|sumo/],
+  [["mollet","mollets","calves","calf","tibias"], "Mollets", ["Mollets"]],
+  [["abdo","abdos","abdominaux","sangle","core","ventre"], "Abdos", ["Abdos"]],
+  [["obliques","oblique","taille"], "Obliques", null, /oblique|russian|woodchopper|rotation du buste|rotation medecine|gainage lateral|pallof|bicyclette/],
+  [["full body","corps entier","polyarticulaire","polyarticulaires","halterophilie","crossfit","cardio muscu"], "Corps entier", ["Polyarticulaires"]]
+];
+function muscleMatch(q){
+  const qn = normTxt(q); if(qn.length < 3) return null;
+  let best = null;
+  MUSCLES.forEach(m=>{
+    m[0].forEach(w=>{ const wn = normTxt(w);
+      // « pec », « pecto », « fessi »… : le début d'un mot-muscle suffit
+      if(wn===qn || (wn.startsWith(qn) && qn.length>=3) || (qn.startsWith(wn) && qn.length - wn.length <= 2)){ const sc = wn===qn ? 3 : wn.startsWith(qn) ? 2 : 1; if(!best || sc > best.sc || (sc===best.sc && wn.length > best.len)) best = { m, sc, len: wn.length }; }
+    });
+  });
+  return best ? best.m : null;
+}
+function exercisesForMuscle(m){
+  const [, label, groups, re, only] = m;
+  const order = ["Pecs","Dos","Épaules","Biceps","Triceps","Avant-bras","Jambes","Ischios & fessiers","Mollets","Abdos","Polyarticulaires"];
+  return EX_INDEX.filter(e=>((groups && groups.includes(e.g)) || (re && re.test(e.key))) && (!only || only.includes(e.g)) && !(label==="Fessiers" && e.g==="Triceps"))
+    .sort((a,b)=>order.indexOf(a.g)-order.indexOf(b.g) || (a.k===b.k ? 0 : a.k==="c" ? -1 : b.k==="c" ? 1 : 0) || a.n.localeCompare(b.n))
+    .map(e=>({ n:e.n, g:e.g, k:e.k }));
+}
 function searchExercises(q, max){
   const qn = normTxt(q); if(!qn) return [];
   const toks = qn.split(" ").filter(Boolean);
@@ -4843,7 +4887,7 @@ function exAcPlace(){
   const below = window.innerHeight - r.bottom;
   exAcBox.style.left = Math.max(8, r.left)+"px";
   exAcBox.style.width = Math.max(240, r.width)+"px";
-  if(below < 220 && r.top > below){ exAcBox.style.top = ""; exAcBox.style.bottom = (window.innerHeight - r.top + 4)+"px"; }
+  if(below < 260 && r.top > below){ exAcBox.style.top = ""; exAcBox.style.bottom = (window.innerHeight - r.top + 4)+"px"; }
   else { exAcBox.style.bottom = ""; exAcBox.style.top = (r.bottom + 4)+"px"; }
 }
 function exAcShow(input, onPick){
@@ -4853,10 +4897,24 @@ function exAcShow(input, onPick){
     window.addEventListener("resize", exAcPlace); window.addEventListener("scroll", exAcPlace, true);
   }
   exAcInput = input;
-  exAcItems = searchExercises(input.value, 8);
+  const mus = muscleMatch(input.value);
   exAcIdx = -1;
-  if(!exAcItems.length || exAcItems.length===1 && normTxt(exAcItems[0].n)===normTxt(input.value)){ exAcHide(); return; }
-  exAcBox.innerHTML = exAcItems.map((it,i)=>'<button type="button" class="ex-ac-it" role="option" data-ac="'+i+'"><span data-notr>'+escapeHtml(it.n)+'</span><small>'+escapeHtml(it.g)+'</small></button>').join("");
+  if(mus){
+    // muscle reconnu : tous les exos qui le travaillent, gros exos d'abord, groupés
+    exAcItems = exercisesForMuscle(mus);
+    let lastG = null, html = '<div class="ex-ac-head">'+escapeHtml(mus[1])+' · '+exAcItems.length+' exercices</div>';
+    exAcItems.forEach((it,i)=>{
+      if(it.g!==lastG && (mus[2]||[]).length!==1){ html += '<div class="ex-ac-grp">'+escapeHtml(it.g)+'</div>'; lastG = it.g; }
+      html += '<button type="button" class="ex-ac-it" role="option" data-ac="'+i+'"><span data-notr>'+escapeHtml(it.n)+'</span><small>'+(it.k==="c"?"Polyarticulaire":it.k==="a"?"Gainage / abdos":"Isolation")+'</small></button>';
+    });
+    // exos tapés par nom qui contiennent aussi le mot (ex. « curl ») restent proposés en dessous
+    exAcBox.innerHTML = html;
+  } else {
+    exAcItems = searchExercises(input.value, 12);
+    if(!exAcItems.length || exAcItems.length===1 && normTxt(exAcItems[0].n)===normTxt(input.value)){ exAcHide(); return; }
+    exAcBox.innerHTML = exAcItems.map((it,i)=>'<button type="button" class="ex-ac-it" role="option" data-ac="'+i+'"><span data-notr>'+escapeHtml(it.n)+'</span><small>'+escapeHtml(it.g)+'</small></button>').join("");
+  }
+  exAcBox.scrollTop = 0;
   exAcBox.style.display = "";
   exAcPlace();
   exAcBox.querySelectorAll("[data-ac]").forEach(b=>{
