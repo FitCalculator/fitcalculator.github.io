@@ -82,6 +82,27 @@ h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0;letter-spacing:-.
 .fe-fill{background:#e0785a}.o3-fill{background:#5aa9e0}
 .b12-tip{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px;line-height:1.4;padding:10px 12px;margin-bottom:10px;border-radius:12px;background:var(--card2, rgba(127,127,127,.08))}
 .b12-tip .btn{flex:none}
+
+#tour{position:fixed;inset:0;z-index:2000}
+#tour[hidden]{display:none}
+#tour.dim{background:rgba(0,0,0,.5)}
+.tour-hole{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.32);outline:2px solid var(--ember);transition:all .25s ease;pointer-events:none}
+.tour-bubble{position:fixed;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);max-width:380px}
+.tour-bubble.center{left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(380px,calc(100% - 24px))!important}
+.tour-count{font-size:11px;color:var(--sub);margin-bottom:4px;min-height:13px}
+.tour-t{font-size:17px;margin:0 0 6px}
+.tour-x{font-size:14px;line-height:1.45;margin:0 0 8px}
+.tour-tip,.tour-warn{font-size:12.5px;line-height:1.45;border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.tour-tip{background:var(--mint-dim);}
+.tour-warn{background:rgba(255,173,102,.14)}
+.tour-tip b,.tour-warn b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.tour-nav{display:flex;align-items:center;gap:6px;margin-top:4px}
+.tour-sp{flex:1}
+body.touring{overflow:hidden}
+.tour-hint{font-size:12.5px;font-weight:600;color:var(--ember);margin:-2px 0 8px}
+.tour-glow{font-weight:800!important;position:relative;z-index:1;animation:tourGlow 1.1s ease-in-out infinite;outline:2px solid #ffb27a;outline-offset:2px}
+@keyframes tourGlow{0%,100%{box-shadow:0 0 4px rgba(255,107,26,.45);filter:brightness(1)}50%{box-shadow:0 0 0 4px rgba(255,107,26,.35),0 0 20px rgba(255,190,120,.95);filter:brightness(1.25)}}
+@media (prefers-reduced-motion:reduce){.tour-glow{animation:none;box-shadow:0 0 0 3px rgba(255,107,26,.6)}}
 .diet-hint{font-size:12px;color:var(--sub);margin:6px 0 4px;line-height:1.4}
 .fib-na{font-size:11px;color:var(--sub);margin-top:4px;text-align:right}
 
@@ -1196,6 +1217,7 @@ body.fc-ready #authScreen{opacity:1}
       <label>Prénom</label>
       <input type="text" id="setFirstName" maxlength="30" placeholder="Ton prénom" autocomplete="given-name">
       <button type="button" class="btn btn-ghost btn-block" id="btnRedoOnb" style="margin-top:12px">Refaire le questionnaire de départ</button>
+      <button type="button" class="btn btn-ghost btn-block" id="btnTour" style="margin-top:8px">Revoir le tuto</button>
     </div>
     <div class="set-sec" data-notr>
       <div class="set-title">Langue · Language</div>
@@ -1462,6 +1484,9 @@ Object.assign(I18N_EN, {"Fibres":"Fiber"," · Fibres ":" · Fiber "});
 Object.assign(I18N_EN, {"Tofu soyeux": "Silken tofu", "Tofu fumé": "Smoked tofu", "Tofu mariné / aux herbes": "Marinated / herb tofu", "Tempeh": "Tempeh", "Seitan": "Seitan", "Protéines de soja texturées (sèches)": "Textured soy protein (dry)", "Protéines de soja texturées (réhydratées)": "Textured soy protein (rehydrated)", "Protéines de pois texturées (sèches)": "Textured pea protein (dry)", "Steak végétal au soja": "Soy veggie steak", "Haché végétal (type Beyond / Like Meat)": "Plant-based mince (Beyond / Like Meat type)", "Burger végétal (type Beyond Burger)": "Plant-based burger patty (Beyond Burger type)", "Émincés végétaux façon poulet": "Plant-based chicken-style pieces", "Nuggets végétaux": "Plant-based nuggets", "Saucisse végétale": "Plant-based sausage", "Lardons végétaux": "Plant-based bacon bits", "Jambon végétal (tranches)": "Plant-based ham (slices)", "Boulettes végétales": "Plant-based meatballs", "Cordon bleu végétal": "Plant-based cordon bleu", "Poisson pané végétal": "Plant-based breaded fish", "Mycoprotéine hachée (type Quorn)": "Mycoprotein mince (Quorn type)", "Jacquier jeune (conserve, égoutté)": "Young jackfruit (canned, drained)", "Lupin (graines, cuites)": "Lupin beans (cooked)", "Pois cassés (cuits)": "Split peas (cooked)", "Haricots noirs (cuits)": "Black beans (cooked)", "Graines de soja (cuites)": "Soybeans (cooked)", "Yaourt au soja nature": "Plain soy yogurt", "✓ Ciqual": "✓ Ciqual"});
 Object.assign(I18N_EN, {"Régime alimentaire": "Diet", "Végétarien": "Vegetarian", "Une recette avec du tofu et du riz": "A recipe with tofu and rice", "Le coach ne propose plus ni viande ni poisson. Pense au fer : lentilles, pois chiches, tofu, avec un fruit riche en vitamine C pour mieux l'absorber.": "The coach no longer suggests meat or fish. Watch your iron: lentils, chickpeas, tofu, with a vitamin C-rich fruit to absorb it better.", "Le coach ne propose que des aliments végétaux. Protéines +10 % (les protéines végétales sont un peu moins bien assimilées). Complément de vitamine B12 indispensable, aucune source végétale n'en apporte assez. Surveille aussi le fer, les oméga-3 (graines de lin, chia, noix) et la vitamine D.": "The coach only suggests plant foods. Protein +10% (plant protein is slightly less well absorbed). A vitamin B12 supplement is essential: no plant source provides enough. Also watch iron, omega-3 (flaxseed, chia, walnuts) and vitamin D.", "Porridge vegan protéiné": "Vegan protein porridge", "Cuire les flocons 3 min dans la boisson soja, ajouter la protéine végétale hors du feu, puis la banane.": "Cook the oats 3 min in soy milk, stir in the plant protein off the heat, then the banana.", "Tofu brouillé, pain complet et épinards": "Tofu scramble, wholemeal bread and spinach", "Émietter le tofu à la poêle avec une pincée de curcuma, ajouter les épinards, pain grillé à côté.": "Crumble the tofu in a pan with a pinch of turmeric, add the spinach, toast on the side.", "Bol yaourt soja, granola et myrtilles": "Soy yogurt bowl, granola and blueberries", "Mélanger la protéine végétale au yaourt, granola et myrtilles par-dessus.": "Stir the plant protein into the yogurt, granola and blueberries on top.", "Tempeh, quinoa et légumes poêlés": "Tempeh, quinoa and sautéed vegetables", "Tempeh en tranches doré à la poêle, quinoa, légumes poêlés.": "Sliced tempeh browned in a pan, quinoa, sautéed vegetables.", "Seitan, patate douce et haricots verts": "Seitan, sweet potato and green beans", "Seitan poêlé, patate douce rôtie au four, haricots verts vapeur.": "Pan-fried seitan, oven-roasted sweet potato, steamed green beans.", "Bolognaise de protéines de soja, pâtes complètes": "Soy protein bolognese, wholemeal pasta", "Réhydrater les protéines de soja 10 min dans un bouillon chaud, les faire revenir avec la sauce tomate.": "Soak the soy protein 10 min in hot stock, then cook it with the tomato sauce.", "Curry de lentilles et pois chiches": "Lentil and chickpea curry", "Lentilles et pois chiches mijotés avec épinards et épices curry, riz à côté.": "Lentils and chickpeas simmered with spinach and curry spices, rice on the side.", "Émincés végétaux, riz et légumes": "Plant-based strips, rice and vegetables", "Émincés dorés à la poêle, riz, légumes poêlés, un trait de sauce soja.": "Strips browned in a pan, rice, sautéed vegetables, a dash of soy sauce.", "Wrap au haché végétal": "Plant-based mince wrap", "Haché végétal poêlé avec des épices, dans la tortilla avec salade et tomate.": "Plant-based mince cooked with spices, in the tortilla with lettuce and tomato.", "Bowl edamame, quinoa et avocat": "Edamame, quinoa and avocado bowl", "Quinoa, edamame, tomates cerises et avocat en tranches, un filet de sauce soja.": "Quinoa, edamame, cherry tomatoes and sliced avocado, a dash of soy sauce.", "Tofu fumé, pâtes et brocoli": "Smoked tofu, pasta and broccoli", "Tofu fumé en dés poêlé, pâtes, brocoli vapeur.": "Diced smoked tofu pan-fried, pasta, steamed broccoli.", "Houmous, galettes de riz et carottes": "Hummus, rice cakes and carrots", "Carottes en bâtonnets à tremper dans le houmous.": "Carrot sticks to dip in the hummus.", "Shake protéine végétale et banane": "Plant protein and banana shake", "Mixer la protéine végétale avec la boisson soja et la banane.": "Blend the plant protein with soy milk and the banana.", "Edamame et une pomme": "Edamame and an apple", "Edamame tièdes avec une pincée de sel, une pomme à côté.": "Warm edamame with a pinch of salt, an apple on the side.", "Shake de protéine végétale": "Plant protein shake", "Protéine végétale mixée dans de l'eau bien froide.": "Plant protein blended in very cold water.", "Tofu fumé en cubes": "Smoked tofu cubes", "À grignoter froid ou poêlé 2 min.": "Eat cold or pan-fried for 2 min.", "Riz, tofu et banane après la séance": "Rice, tofu and banana after training", "Riz, tofu poêlé à la sauce soja, une banane.": "Rice, pan-fried tofu with soy sauce, a banana.", "Shake végétal de récupération": "Plant-based recovery shake", "Mixer protéine végétale, boisson soja, banane et flocons.": "Blend plant protein, soy milk, banana and oats.", "Galettes de riz, beurre de cacahuète et banane": "Rice cakes, peanut butter and banana", "Yaourt soja, compote et chocolat noir": "Soy yogurt, applesauce and dark chocolate", "Yaourt soja, compote par-dessus et carrés de chocolat noir.": "Soy yogurt, applesauce on top and squares of dark chocolate.", "Substituts végétaux": "Plant-based alternatives", "Protéines texturées": "Textured protein", "Protéine végétale": "Plant protein", "Yaourt soja": "Soy yogurt"});
 Object.assign(I18N_EN, {"En vegan, la vitamine B12 se prend en complément. Ajoute-la ici pour avoir un rappel chaque matin.": "On a vegan diet, vitamin B12 comes from a supplement. Add it here to get a reminder every morning.", "+ Ajouter la B12": "+ Add B12", "Vitamine B12": "Vitamin B12", "Oméga-3 végétal (algues)": "Plant omega-3 (algae)", "1 prise": "1 dose", "Le coach ne propose plus ni viande ni poisson. Le fer et les oméga-3 s'affichent sous tes macros du jour.": "The coach no longer suggests meat or fish. Iron and omega-3 show up under your daily macros.", "Le coach ne propose que des repas végétaux, avec un peu plus de protéines (+10 %). Le fer et les oméga-3 s'affichent sous tes macros du jour, et la B12 peut s'ajouter dans tes compléments.": "The coach only suggests plant-based meals, with a bit more protein (+10%). Iron and omega-3 show up under your daily macros, and B12 can be added to your supplements."});
+Object.assign(I18N_EN, {"Bienvenue sur Fitcalculator 👋": "Welcome to Fitcalculator 👋", "En une minute, je te montre chaque partie de l'appli. Tu peux passer à tout moment et revoir ce tuto dans Paramètres.": "In one minute, I'll show you each part of the app. You can skip at any time and replay this tour in Settings.", "Les chiffres (kcal, macros, dépense) sont des estimations et les conseils sont des repères de coach, pas des avis médicaux ou de diététicien. Si tu as un souci de santé, demande à un professionnel.": "Numbers (calories, macros, energy burned) are estimates and tips are coaching guidelines, not medical or dietitian advice. If you have a health concern, ask a professional.", "Ton budget du jour": "Your daily budget", "Les kcal qu'il te reste à manger aujourd'hui. Le cercle se remplit à chaque repas noté.": "The calories you have left to eat today. The ring fills up with every meal you log.", "Les jours d'entraînement ont un peu plus de glucides, les jours de repos un peu moins : ta moyenne de la semaine reste la même.": "Training days get a bit more carbs, rest days a bit less: your weekly average stays the same.", "Ta pesée": "Your weigh-in", "Pèse-toi le matin, à jeun, après les toilettes. L'appli suit la tendance sur plusieurs jours et ajuste tes kcal si tu ne progresses pas.": "Weigh yourself in the morning, before eating, after the bathroom. The app follows the trend over several days and adjusts your calories if you stall.", "Le poids peut varier de 1 à 2 kg d'un jour à l'autre (eau, sel, repas) : c'est normal, regarde la moyenne.": "Weight can vary by 1 to 2 kg from one day to the next (water, salt, meals): that's normal, look at the average.", "Le coach repas": "The meal coach", "Il te propose des repas qui rentrent dans ce qu'il te reste, avec les portions déjà calculées.": "It suggests meals that fit what you have left, with portions already worked out.", "Ce sont des idées, pas un plan imposé. Quand une valeur vient d'une estimation IA, elle est marquée « estimé IA » : vérifie-la si besoin.": "These are ideas, not a fixed plan. When a value comes from an AI estimate, it's marked \"AI estimate\": check it if needed.", "Tes macros": "Your macros", "Protéines, glucides, lipides et fibres de la journée.": "Today's protein, carbs, fat and fiber.", "Priorité : atteindre tes protéines et rester dans tes kcal. Le reste peut varier d'un jour à l'autre.": "Priority: hit your protein and stay within your calories. The rest can vary from day to day.", "Tes repas": "Your meals", "Ajoute ce que tu manges : cherche un aliment, écris librement (« 200 g riz, 150 g poulet ») ou scanne un code-barres.": "Log what you eat: search for a food, type freely (\"200 g rice, 150 g chicken\") or scan a barcode.", "Regarde si l'aliment est indiqué cru ou cuit : 100 g de riz cru font environ 250 à 300 g une fois cuit.": "Check whether a food is listed raw or cooked: 100 g of raw rice is about 250 to 300 g once cooked.", "Les valeurs viennent de la table Ciqual (Anses) et d'Open Food Facts. Une donnée manquante s'affiche N/A plutôt qu'un chiffre inventé.": "Values come from the Ciqual table (Anses) and Open Food Facts. Missing data shows as N/A rather than a made-up number.", "Ton activité": "Your activity", "Tes pas et le cardio sur machine. Ces kcal ne s'ajoutent pas à ton budget repas : elles creusent ton déficit.": "Your steps and machine cardio. These calories aren't added to your food budget: they deepen your deficit.", "Les dépenses sont des estimations, comme celles affichées par les machines.": "Energy burned is an estimate, just like what machines display.", "Ta semaine": "Your week", "Le résumé de ta semaine : séances faites, kcal moyennes, jours dans l'objectif.": "Your week at a glance: workouts done, average calories, days on target.", "Juge tes progrès sur une semaine ou plus, jamais sur une seule journée.": "Judge your progress over a week or more, never on a single day.", "Tes courbes": "Your charts", "L'évolution de ton poids et de tes charges sur les exercices.": "How your weight and your lifting loads change over time.", "Le calendrier": "The calendar", "Touche un jour pour revoir ou corriger ce que tu as mangé et fait ce jour-là.": "Tap a day to review or fix what you ate and did that day.", "Ton programme": "Your program", "Des séances prêtes selon ton nombre de séances par semaine. Touche une séance pour la lancer : l'appli te propose des charges d'après tes dernières fois.": "Ready-made workouts based on how many sessions you do per week. Tap one to start it: the app suggests loads based on your last sessions.", "Échauffe-toi et privilégie une bonne exécution plutôt que la charge.": "Warm up and favor good form over heavy weight.", "En cas de douleur, arrête l'exercice : l'appli ne remplace pas un coach sur place ou un professionnel de santé.": "If something hurts, stop the exercise: the app doesn't replace an in-person coach or a health professional.", "Sport libre": "Free sport", "Foot, course, boxe, vélo… Choisis le sport, l'intensité et la durée : ça compte comme une séance de la semaine.": "Football, running, boxing, cycling… Pick the sport, intensity and duration: it counts as one of the week's sessions.", "Tes compléments": "Your supplements", "Créatine, whey, vitamines… Ajoute-les avec une heure de rappel. Ceux qui ont des calories s'ajoutent à tes repas quand tu les coches.": "Creatine, whey, vitamins… Add them with a reminder time. Those with calories are added to your meals when you tick them.", "L'appli ne conseille aucune dose : suis l'étiquette ou l'avis d'un professionnel.": "The app doesn't recommend any dose: follow the label or a professional's advice.", "Tes objectifs": "Your goals", "Calculés automatiquement à partir de ton profil : objectif (sèche, maintien, prise de masse), kcal, macros et régime alimentaire.": "Calculated automatically from your profile: goal (cut, maintenance, bulk), calories, macros and diet.", "Tu peux les modifier à la main ; ils restent alors fixes jusqu'à ce que tu repasses en automatique.": "You can edit them by hand; they then stay fixed until you switch back to automatic.", "C'est parti !": "Let's go!", "Commence par noter ton premier repas ou ta pesée de demain matin. Tu peux revoir ce tuto à tout moment dans Paramètres.": "Start by logging your first meal or tomorrow morning's weigh-in. You can replay this tour anytime in Settings.", "Conseil": "Tip", "À savoir": "Good to know", "Précédent": "Back", "Suivant": "Next", "Terminer": "Finish", "Passer le tuto": "Skip tour", "Revoir le tuto": "Replay the tour"});
+Object.assign(I18N_EN, {"Total brûlé :":"Total burned:","Ces kcal ne sont pas rajoutées à tes repas : elles creusent ton déficit.":"These calories aren't added to your meals: they deepen your deficit.","Tes pas, le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit.":"Your steps, cardio and sports aren't added to your meals: they deepen your deficit."});
+Object.assign(I18N_EN, {"Je ne sais pas":"I don't know","Pas de souci : tu pourras l'ajouter plus tard dans Profil.":"No problem: you can add it later in Profile."});
 Object.assign(I18N_EN, {"Total du plan :": "Plan total:", "Collation à côté": "Side snack", "à côté pour finir ta journée (repas complet de 800 kcal maximum)": "on the side to finish your day (full meal of 800 kcal max)", " pour finir ta journée (repas complet de 800 kcal maximum)": " to finish your day (full meal of 800 kcal max)", "Le repas est plafonné à 800 kcal :": "The meal is capped at 800 kcal:", "ajoute la collation proposée": "add the suggested snack", "ajoute les collations proposées": "add the suggested snacks", "à côté pour atteindre ton objectif.": "on the side to reach your goal."});
 Object.assign(I18N_EN, {"Ajuste la quantité si besoin.": "Adjust the amount if needed.", "Le nom est modifiable : il sera retenu pour ce code-barres.": "You can edit the name: it will be kept for this barcode."});
 Object.assign(I18N_EN, {"Recherche de l'étiquette ": "Looking up the label ", "étiquette(s) de marque trouvée(s) (Open Food Facts)": "brand label(s) found (Open Food Facts)", "marque sans étiquette fiable : estimation IA, vérifie sur le paquet": "brand without a reliable label: AI estimate, check the pack", "Enregistré dans ta base pour la prochaine fois.": "Saved to your foods for next time.", "✓ Calculé": "✓ Calculated"});
@@ -3801,7 +3826,7 @@ function bodyWeight(){ const ks = Object.keys(weights).sort(); return ks.length 
 
 /* ========== ACTIVITÉ : pas + cardio ========== */
 /* kcal nettes = (MET − 1) × poids × durée(h). Pas ≈ 0,0005 kcal × kg par pas.
-   Ton objectif kcal inclut déjà une activité normale (~7 000 pas + muscu) : on ne te rend que ce qui dépasse. */
+   Rien n'est rajouté au budget repas : toute l'activité creuse le déficit. */
 /* Machines : formules métaboliques de l'ACSM (marche / course sur tapis, vélo, stepper) et de Concept2 (rameur).
    On garde la dépense nette (au-dessus du repos), comme pour le reste du cardio. */
 const CARDIO_TYPES = [
@@ -3898,8 +3923,8 @@ function activityKcal(log){
   const st = (log && log.steps) || 0;
   const stepK = stepsKcal(st, w);
   const cardioK = ((log && log.cardio) || []).reduce((s,c)=>s+(c.kcal||0),0);
-  // les kcal du cardio et du sport ne sont PAS rendues dans l'assiette : seul le surplus de pas l'est
-  const bonus = Math.round(stepsKcal(Math.max(0, st-STEP_BASELINE), w));
+  // aucune dépense (pas, cardio, sport) n'est rajoutée au budget repas : elle creuse le déficit
+  const bonus = 0;
   return { steps: st, stepK, cardioK, total: stepK+cardioK, bonus };
 }
 function renderActivity(){
@@ -3925,8 +3950,8 @@ function renderActivity(){
     saveTodayLog(); renderToday();
   }));
   document.getElementById("aHint").textContent = a.total>0
-    ? "Total brûlé : "+fmt(a.total)+" kcal. Le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit."+(a.bonus>0 ? " Pas au-delà de "+fmt(STEP_BASELINE)+" : +"+fmt(a.bonus)+" kcal à ton budget." : "")
-    : "Le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit. Seuls les pas au-delà de ~"+fmt(STEP_BASELINE)+"/jour sont ajoutés.";
+    ? "Total brûlé : "+fmt(a.total)+" kcal. Ces kcal ne sont pas rajoutées à tes repas : elles creusent ton déficit."
+    : "Tes pas, le cardio et le sport ne sont pas rajoutés à tes repas : ils creusent ton déficit.";
 }
 document.getElementById("aSteps").addEventListener("change", e=>{
   todayLog.steps = Math.max(0, parseInt(e.target.value)||0);
@@ -7234,7 +7259,8 @@ function renderOnb(){
     onbOpt("phase","maintien","Maintenir mon poids","Recomposition : calories à l\'équilibre")+
     onbOpt("phase","bulk","Prendre du muscle","Prise de masse propre : environ +10 % de calories")+'</div>';
   if(step==="target") h = '<h2>Un poids visé ?</h2><p class="onb-sub">Facultatif. On estime le temps qu\'il faut à un rythme réaliste.</p>'+
-    onbField("onbTarget","Poids visé","kg",d.target,d.phase==="bulk" ? fmtW(d.weight+4) : fmtW(Math.max(40,d.weight-5)));
+    onbField("onbTarget","Poids visé","kg",d.target,d.phase==="bulk" ? fmtW(d.weight+4) : fmtW(Math.max(40,d.weight-5)))+
+    '<div class="onb-opts" style="margin-top:10px"><button type="button" class="onb-opt" id="onbNoTarget"><b>Je ne sais pas</b><span>Pas de souci : tu pourras l\'ajouter plus tard dans Profil.</span></button></div>';
   if(step==="freq") h = '<h2>Combien de séances par semaine ?</h2><p class="onb-sub">Musculation ou sport régulier. Sert à estimer ta dépense et à choisir ton programme.</p><div class="onb-grid">'+
     [2,3,4,5].map(n=>onbOpt("freq",n,n===5?"5+":String(n))).join("")+'</div>';
   if(step==="result"){
@@ -7260,6 +7286,8 @@ function renderOnb(){
   const first = body.querySelector("input"); if(first && window.innerWidth > 700) first.focus();
   body.querySelectorAll("input").forEach(i=>i.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); onbGo(1); } }));
   const tg = document.getElementById("onbTarget");
+  const nt = document.getElementById("onbNoTarget");
+  if(nt) nt.addEventListener("click", ()=>{ if(tg) tg.value = ""; onbData.target = null; nt.classList.add("active"); setTimeout(()=>onbGo(1), 180); });
   if(tg) tg.addEventListener("input", ()=>{ document.getElementById("onbNext").textContent = tg.value.trim() ? "Continuer" : "Passer"; });
 }
 function onbValidate(){
@@ -7313,10 +7341,102 @@ function finishOnb(){
   expandedPrograms.clear(); editingProgram = null; editDraft = null;
   try{ fillProfileForm(); renderSettings(); renderAvatar(); }catch(e){}
   renderToday(); renderWeight(); renderProgramGrid(); renderCoach();
+  if(!profile.tourDone) setTimeout(startTour, 400);
 }
 document.getElementById("onbNext").addEventListener("click", ()=>onbGo(1));
 document.getElementById("onbBack").addEventListener("click", ()=>onbGo(-1));
 document.getElementById("btnRedoOnb").addEventListener("click", ()=>{ closeSheet("sheetSettings"); openOnboarding(); });
+document.getElementById("btnTour").addEventListener("click", ()=>{ closeSheet("sheetSettings"); setTimeout(startTour, 250); });
+if(/[?&]tuto=1\b/.test(location.search)) setTimeout(()=>{ if(!document.getElementById("onb") || document.getElementById("onb").hidden) startTour(); }, 1200);
+
+
+/* ========== TUTO GUIDÉ (nouveaux utilisateurs, ou Paramètres → Revoir le tuto) ========== */
+const TOUR_STEPS = [[null, null, "Bienvenue sur Fitcalculator 👋", "En une minute, je te montre chaque partie de l'appli. Tu peux passer à tout moment et revoir ce tuto dans Paramètres.", "", "Les chiffres (kcal, macros, dépense) sont des estimations et les conseils sont des repères de coach, pas des avis médicaux ou de diététicien. Si tu as un souci de santé, demande à un professionnel.", ""], ["today", "#view-today .hero", "Ton budget du jour", "Les kcal qu'il te reste à manger aujourd'hui. Le cercle se remplit à chaque repas noté.", "Les jours d'entraînement ont un peu plus de glucides, les jours de repos un peu moins : ta moyenne de la semaine reste la même.", "", ""], ["today", "#weightCard", "Ta pesée", "Pèse-toi le matin, à jeun, après les toilettes. L'appli suit la tendance sur plusieurs jours et ajuste tes kcal si tu ne progresses pas.", "Le poids peut varier de 1 à 2 kg d'un jour à l'autre (eau, sel, repas) : c'est normal, regarde la moyenne.", "", "#wSave"], ["today", "#coachChatCard", "Le coach repas", "Il te propose des repas qui rentrent dans ce qu'il te reste, avec les portions déjà calculées.", "", "Ce sont des idées, pas un plan imposé. Quand une valeur vient d'une estimation IA, elle est marquée « estimé IA » : vérifie-la si besoin.", "#ccOpen, #ccChips .qchip"], ["today", "#macrosCard", "Tes macros", "Protéines, glucides, lipides et fibres de la journée.", "Priorité : atteindre tes protéines et rester dans tes kcal. Le reste peut varier d'un jour à l'autre.", "", ""], ["today", "#mealsPanel", "Tes repas", "Ajoute ce que tu manges : cherche un aliment, écris librement (« 200 g riz, 150 g poulet ») ou scanne un code-barres.", "Regarde si l'aliment est indiqué cru ou cuit : 100 g de riz cru font environ 250 à 300 g une fois cuit.", "", "#btnAddMealTop, #mealList .mg-add"], ["today", "#activityCard", "Ton activité", "Tes pas et le cardio sur machine. Ces kcal ne s'ajoutent pas à ton budget repas : elles creusent ton déficit.", "", "Les dépenses sont des estimations, comme celles affichées par les machines.", "#aAdd"], ["agenda", "#weekCard", "Ta semaine", "Le résumé de ta semaine : séances faites, kcal moyennes, jours dans l'objectif.", "Juge tes progrès sur une semaine ou plus, jamais sur une seule journée.", "", "#wkPrev, #wkNext"], ["agenda", "#progCard", "Tes courbes", "L'évolution de ton poids et de tes charges sur les exercices.", "", "", "#pgTabs button, #pgTabs .chip"], ["agenda", "#calGrid", "Le calendrier", "Touche un jour pour revoir ou corriger ce que tu as mangé et fait ce jour-là.", "", "", "#calPrev, #calNext"], ["seances", "#programsWrap", "Ton programme", "Des séances prêtes selon ton nombre de séances par semaine. Touche une séance pour la lancer : l'appli te propose des charges d'après tes dernières fois.", "Échauffe-toi et privilégie une bonne exécution plutôt que la charge.", "En cas de douleur, arrête l'exercice : l'appli ne remplace pas un coach sur place ou un professionnel de santé.", "#programGrid .pg-next, #btnNewSeance"], ["seances", "#sportCard", "Sport libre", "Foot, course, boxe, vélo… Choisis le sport, l'intensité et la durée : ça compte comme une séance de la semaine.", "", "", "#spSport, #spSave"], ["complements", "#btnAddSupp", "Tes compléments", "Créatine, whey, vitamines… Ajoute-les avec une heure de rappel. Ceux qui ont des calories s'ajoutent à tes repas quand tu les coches.", "", "L'appli ne conseille aucune dose : suis l'étiquette ou l'avis d'un professionnel.", "#btnAddSupp"], ["profil", "#profTargets", "Tes objectifs", "Calculés automatiquement à partir de ton profil : objectif (sèche, maintien, prise de masse), kcal, macros et régime alimentaire.", "Tu peux les modifier à la main ; ils restent alors fixes jusqu'à ce que tu repasses en automatique.", "", "#pPhase_cut, #pPhase_maintien, #pPhase_bulk, #pDiet_omni, #pDiet_vegetarien, #pDiet_vegan"], [null, null, "C'est parti !", "Commence par noter ton premier repas ou ta pesée de demain matin. Tu peux revoir ce tuto à tout moment dans Paramètres.", "", "", ""]];
+let tourI = 0, tourEl = null;
+function startTour(){
+  closeAllSheetsForTour();
+  tourI = 0;
+  if(!tourEl){
+    tourEl = document.createElement("div"); tourEl.id = "tour"; tourEl.setAttribute("role","dialog"); tourEl.setAttribute("aria-modal","true");
+    tourEl.innerHTML = '<div class="tour-hole"></div><div class="tour-bubble"><div class="tour-count"></div><h3 class="tour-t"></h3><p class="tour-x"></p>'+
+      '<div class="tour-tip"></div><div class="tour-warn"></div><div class="tour-nav"><button type="button" class="btn btn-ghost btn-sm tour-skip">Passer le tuto</button>'+
+      '<span class="tour-sp"></span><button type="button" class="btn btn-ghost btn-sm tour-prev">Précédent</button><button type="button" class="btn btn-primary btn-sm tour-next">Suivant</button></div></div>';
+    document.body.appendChild(tourEl);
+    tourEl.querySelector(".tour-skip").addEventListener("click", ()=>endTour());
+    tourEl.querySelector(".tour-prev").addEventListener("click", ()=>tourGo(-1));
+    tourEl.querySelector(".tour-next").addEventListener("click", ()=>tourGo(1));
+    window.addEventListener("resize", ()=>{ if(tourEl && !tourEl.hidden) placeTour(); });
+  }
+  tourEl.hidden = false; document.body.classList.add("touring");
+  showTourStep();
+}
+function closeAllSheetsForTour(){ try{ document.querySelectorAll(".sheet-overlay.open").forEach(o=>closeSheet(o.id)); }catch(e){} }
+function tourTarget(st){
+  if(!st[1]) return null;
+  let el = document.querySelector(st[1]); if(!el) return null;
+  if(st[1]==="#calGrid") el = el.closest(".card") || el;
+  const r = el.getBoundingClientRect();
+  return (r.width && r.height && getComputedStyle(el).display!=="none") ? el : null;
+}
+function tourGo(d){
+  let i = tourI + d;
+  // une partie absente (carte masquée) est sautée
+  while(i > 0 && i < TOUR_STEPS.length-1 && TOUR_STEPS[i][1] && (()=>{ if(TOUR_STEPS[i][0]) tourView(TOUR_STEPS[i][0]); return !tourTarget(TOUR_STEPS[i]); })()) i += d;
+  if(i >= TOUR_STEPS.length) return endTour(true);
+  if(i < 0) i = 0;
+  tourI = i; showTourStep();
+}
+function tourView(v){
+  const b = document.querySelector('.tab-btn[data-view="'+v+'"]');
+  if(b && !b.classList.contains("active")) b.click();
+}
+function showTourStep(){
+  const st = TOUR_STEPS[tourI];
+  if(st[0]) tourView(st[0]);
+  const q = s=>tourEl.querySelector(s);
+  q(".tour-count").textContent = tourI===0 || tourI===TOUR_STEPS.length-1 ? "" : tourI+" / "+(TOUR_STEPS.length-2);
+  q(".tour-t").textContent = st[2]; q(".tour-x").textContent = st[3];
+  q(".tour-tip").innerHTML = st[4] ? '<b>Conseil</b> '+escapeHtml(st[4]) : ""; q(".tour-tip").style.display = st[4] ? "" : "none";
+  q(".tour-warn").innerHTML = st[5] ? '<b>À savoir</b> '+escapeHtml(st[5]) : ""; q(".tour-warn").style.display = st[5] ? "" : "none";
+  document.querySelectorAll(".tour-glow").forEach(x=>x.classList.remove("tour-glow"));
+  if(st[6]) document.querySelectorAll(st[6]).forEach(x=>x.classList.add("tour-glow"));
+  q(".tour-prev").style.visibility = tourI===0 ? "hidden" : "";
+  q(".tour-next").textContent = tourI===TOUR_STEPS.length-1 ? "Terminer" : "Suivant";
+  q(".tour-skip").style.visibility = tourI===TOUR_STEPS.length-1 ? "hidden" : "";
+  const el = tourTarget(st);
+  if(el){
+    // carte en haut de l'écran (sous la barre du haut), la bulle se place dessous
+    const r = el.getBoundingClientRect(), bh = tourEl.querySelector(".tour-bubble").offsetHeight || 260;
+    const fits = r.height + bh + 110 < window.innerHeight;
+    window.scrollTo(0, window.scrollY + r.top - (fits ? Math.max(70, (window.innerHeight - r.height - bh - 20)/2) : 70));
+  } else window.scrollTo(0,0);
+  setTimeout(placeTour, 60);
+}
+function placeTour(){
+  const st = TOUR_STEPS[tourI], el = tourTarget(st), hole = tourEl.querySelector(".tour-hole"), bub = tourEl.querySelector(".tour-bubble");
+  const W = window.innerWidth, H = window.innerHeight, pad = 8;
+  bub.style.left = bub.style.top = bub.style.bottom = "";
+  if(!el){ hole.style.display = "none"; tourEl.classList.add("dim"); bub.classList.add("center"); return; }
+  tourEl.classList.remove("dim"); bub.classList.remove("center");
+  const r = el.getBoundingClientRect();
+  bub.style.width = Math.min(380, W - 24)+"px";
+  const bh0 = bub.offsetHeight;
+  const top = Math.max(r.top - pad, 4), bottom = Math.min(r.bottom + pad, H - bh0 - 22, H - 4);
+  Object.assign(hole.style, { display:"block", left:(r.left-pad)+"px", top:top+"px", width:(r.width+pad*2)+"px", height:Math.max(bottom-top, 20)+"px" });
+  const bh = bub.offsetHeight, bw = Math.min(380, W - 24);
+  bub.style.width = bw+"px"; bub.style.left = Math.max(12, Math.min(W - bw - 12, r.left + r.width/2 - bw/2))+"px";
+  if(H - bottom > bh + 16) bub.style.top = (bottom + 10)+"px";
+  else if(top > bh + 16) bub.style.top = (top - bh - 10)+"px";
+  else bub.style.top = Math.max(12, H - bh - 12)+"px";
+}
+function endTour(done){
+  if(tourEl) tourEl.hidden = true;
+  document.body.classList.remove("touring");
+  document.querySelectorAll(".tour-glow").forEach(x=>x.classList.remove("tour-glow"));
+  profile.tourDone = true; try{ saveProfile(); }catch(e){}
+  tourView("today"); window.scrollTo(0,0);
+}
+document.addEventListener("keydown", e=>{ if(tourEl && !tourEl.hidden){ if(e.key==="Escape") endTour(); else if(e.key==="ArrowRight") tourGo(1); else if(e.key==="ArrowLeft") tourGo(-1); } });
 
 /* ========== INIT ========== */
 loadLocal();
