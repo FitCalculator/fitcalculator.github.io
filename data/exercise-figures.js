@@ -647,3 +647,104 @@ Object.assign(EX_FIGS, {
     "Curl poignets à la poulie": { props:[{ t:"seat", x:50, y:165, w:36 }, { t:"cable", on:"fngN", from:[136,196] }], a:wc(80), b:wc(-40) }
   });
 })();
+
+/* ----- Jambes et mollets ----- */
+(function(){
+  const S = EX_FIGS["Squat (barre)"], L = EX_FIGS["Fentes (haltères)"];
+  const st = EXF.stand, fc = EXF.face;
+  const sq = (o)=> Object.assign({ at:["ankN",95,197], ft:0 }, o);
+  const sqA = sq({ tr:-90, th:90, sn:90 }), sqB = sq({ tr:-58, th:12, sn:107 });
+  const upB = sq({ tr:-66, hd:-80, th:12, sn:107 }); // squat buste droit
+  // Squat avant : barre sur l'avant des épaules, coudes hauts.
+  const frontArms = { ua:-8, fa:-160 };
+  // Squat gobelet : charge tenue contre la poitrine.
+  const gobArms = { ua:62, fa:-88 };
+  // Hack squat / squat guidé : dos sur le dossier incliné, pieds sur la plateforme.
+  const hk = (hip)=> ({ hip, tr:-115, hd:-100, ft:-12, ua:92, fa:70, ik:{ ankN:[125,190] } });
+  const hkProps = (eq)=> [{ t:"pad", p:[116,175,74,85] }, { t:"pad", p:[108,199,150,183] }, { t:"padOn", on:"sho", dx:4, dy:-4, r:6 }].concat(eq||[]);
+  // Presse à cuisses (dossier incliné, chariot vers le haut à droite).
+  const lp = (ank, o)=> Object.assign({ hip:[60,165], tr:-140, hd:-120, ua:60, fa:20, ft:ank[1]<120 ? -117 : -83, ik:{ ankN:ank } }, o);
+  const lpProps = (eq)=> [{ t:"pad", p:[66,172,26,128] }, { t:"lever", on:"toeN", pivot:[186,40] }].concat(eq||[]);
+  // Presse horizontale.
+  const lh = (ank, o)=> Object.assign({ hip:[60,160], tr:-112, hd:-100, ua:60, fa:20, ft:-80, ik:{ ankN:ank } }, o);
+  // Leg extension (assis).
+  const le = (sn, o)=> Object.assign({ hip:[66,150], tr:-96, ua:95, fa:60, th:0, sn, ft:sn-90 }, o);
+  const leProps = [{ t:"seat", x:48, y:156, w:46, back:[58,152,54,100] }, { t:"lever", on:"ankN", pivot:[106,150] }, { t:"padOn", on:"ankN", dx:3, r:5 }];
+  // Fentes avec barre sur le dos.
+  const lunBar = [{ t:"plate", on:"sho", dx:-5, dy:3 }];
+  const backArms = { ua:120, fa:-72 };
+  const la = (o)=> Object.assign({}, L.a, o), lb = (o)=> Object.assign({}, L.b, o);
+  // Mollets : pointe du pied posée au bord d'une marche.
+  const cf = (ft, o)=> Object.assign({ at:["toeN",116,176], tr:-90, th:90, sn:90, ft, ua:92, fa:90 }, o);
+  const step = { t:"box", x:104, y:178, w:50 };
+
+  Object.assign(EX_FIGS, {
+    "Squat avant / front squat (barre)": { noElbowCheck:true, props:[{ t:"plate", on:"sho", dx:9, dy:-3 }],
+      a:Object.assign({}, sqA, frontArms), b:Object.assign({}, upB, frontArms) },
+    "Squat (Smith)": { noElbowCheck:true, props:[{ t:"rail", x:93 }].concat(S.props), pin:[], a:S.a, b:S.b },
+    "Squat gobelet (haltère)": { props:[{ t:"db", on:"hndN" }], a:Object.assign({}, sqA, gobArms), b:Object.assign({}, upB, gobArms) },
+    "Hack squat (machine)": { support:true, props:hkProps(), pin:["ankN"], a:hk([96,118]), b:hk([112,150]) },
+    "Pendulum squat (machine)": { support:true, props:hkProps([{ t:"lever", on:"sho", pivot:[20,20] }]), pin:["ankN"], a:hk([96,118]), b:hk([112,150]) },
+    "Belt squat (machine)": { support:true, props:[{ t:"strap", on:"hip", from:[96,200] }, { t:"box", x:60, y:186, w:76 }],
+      a:sq({ at:["ankN",95,183], tr:-88, th:90, sn:90, ua:-5, fa:-10 }), b:sq({ at:["ankN",95,183], tr:-72, hd:-82, th:14, sn:104, ua:-5, fa:-10 }) },
+    "Pistol squat": { a:st({ thF:70, snF:80, ua:-8, fa:-8 }), b:sq({ tr:-60, hd:-50, th:-30, sn:110, thF:-4, snF:-4, ftF:-60, ua:-12, fa:-12 }) },
+    "Squat sauté": { air:true, a:Object.assign({}, sqB, { ua:105, fa:100 }), b:sq({ at:["ankN",95,176], tr:-88, th:88, sn:92, ft:60, ua:-58, fa:-62 }) },
+    "Squat bulgare (haltères)": { props:[{ t:"bench", x:8, y:157, w:46, legs:[0.5] }, { t:"db", on:"hndN" }],
+      a:{ hip:[94,126], tr:-88, ua:90, fa:90, ftF:150, ik:{ ankN:[122,197], ankF:[42,150] } },
+      b:{ hip:[84,150], tr:-80, ua:90, fa:90, ftF:150, ik:{ ankN:[122,197], ankF:[42,150] } }, pin:["ankF"] },
+    "Fentes marchées (haltères)": L,
+    "Fentes arrière (barre)": { pin:L.pin, props:lunBar, a:la(backArms), b:lb(backArms), noElbowCheck:true },
+    "Fentes (Smith)": { pin:L.pin, props:[{ t:"rail", x:96 }].concat(lunBar), a:la(backArms), b:lb(backArms), noElbowCheck:true },
+    "Step-up (haltères)": { support:true, props:[{ t:"box", x:108, y:160, w:54 }, { t:"db", on:"hndN" }], pin:["ankN"],
+      a:{ hip:[95,125], tr:-84, ua:90, fa:90, ftF:0, ik:{ ankN:[125,157], ankF:[85,197] } },
+      b:{ hip:[120,80], tr:-90, ua:90, fa:90, thF:100, snF:150, ftF:60, ik:{ ankN:[125,157] } } },
+    "Presse à cuisses (machine)": { support:true, props:lpProps(), pin:["ankN","ankF"], a:lp([112,112]), b:lp([92,130]) },
+    "Presse à cuisses unilatérale": { support:true, props:lpProps(), pin:["ankN"], a:lp([112,112], { ft:-117, thF:-20, snF:70, ftF:-20 }), b:lp([92,130], { ft:-83, thF:-20, snF:70, ftF:-20 }) },
+    "Leg extension (machine)": { support:true, props:leProps, a:le(96), b:le(6) },
+    "Leg extension unilatéral (machine)": { support:true, props:leProps, a:le(96), b:le(6, { snF:96, ftF:6 }) },
+    "Sissy squat": { props:[{ t:"padOn", on:"ankN", dx:4, dy:-8, r:5 }], a:{ at:["toeN",108,198], tr:-90, th:90, sn:90, ft:30, ua:-10, fa:-10 },
+      b:{ at:["toeN",108,198], tr:-128, hd:-110, th:52, sn:148, ft:55, ua:-30, fa:-30 } },
+    "Adducteurs (machine)": { view:"face", support:true, props:[{ t:"seat", x:72, y:132, w:56 }, { t:"padOn", on:"kneN", dx:5, r:5 }, { t:"padOn", on:"kneF", dx:-5, r:5 }],
+      a:fc({ hip:[100,120], ua:100, fa:80, th:20, sn:90 }), b:fc({ hip:[100,120], ua:100, fa:80, th:76, sn:90 }) },
+    "Chaise contre le mur (wall sit)": { props:[{ t:"wall", x:50 }],
+      a:{ hip:[58,159], tr:-90, ua:90, fa:60, th:0, sn:90, ft:0 }, b:{ hip:[58,159], tr:-90, ua:90, fa:60, th:0, sn:90, ft:0, shr:2 } },
+    "Adduction à la poulie": { view:"face", props:[{ t:"cable", on:"ankN", from:[192,192] }],
+      a:fc({ ua:100, fa:95, th:60, sn:60, thF:92, snF:90 }), b:fc({ ua:100, fa:95, th:116, sn:116, thF:92, snF:90 }) },
+    "Squat à la poulie basse": { props:[{ t:"cable", on:"hndN", from:[160,196] }], a:Object.assign({}, sqA, gobArms), b:Object.assign({}, upB, gobArms) },
+    "Fentes à la poulie": { pin:L.pin, props:[{ t:"cable", on:"hndN", from:[176,196] }], a:la({ ua:80, fa:30 }), b:lb({ ua:80, fa:30 }) },
+    "Presse à cuisses inclinée (45°)": { support:true, props:lpProps(), pin:["ankN","ankF"], a:lp([112,112]), b:lp([92,130]) },
+    "Presse à cuisses horizontale (machine)": { support:true, props:[{ t:"seat", x:40, y:166, w:40, back:[52,162,34,112] }, { t:"lever", on:"toeN", pivot:[196,150] }],
+      a:lh([132,156]), b:lh([102,150]) },
+    "Squat (machine guidée / V-squat)": { support:true, props:hkProps(), pin:["ankN"], a:hk([96,118]), b:hk([112,150]) },
+    "Fentes (machine guidée)": { pin:L.pin, props:[{ t:"rail", x:96 }, { t:"padOn", on:"sho", dy:-4, r:6 }], a:la({ ua:120, fa:-60 }), b:lb({ ua:120, fa:-60 }), noElbowCheck:true },
+    "Leg extension assis (machine)": { support:true, props:leProps, a:le(96), b:le(6) },
+    "Goblet squat (kettlebell)": { props:[{ t:"kb", on:"hndN", dy:-8 }], a:Object.assign({}, sqA, gobArms), b:Object.assign({}, upB, gobArms) },
+    "Fentes (kettlebell)": { pin:L.pin, props:[{ t:"kb", on:"hndN", dy:-8 }], a:L.a, b:L.b },
+    "Squat (sangles / TRX)": { props:[{ t:"strap", on:"hndN", from:[186,4] }],
+      a:sq({ tr:-90, th:90, sn:90, ua:-30, fa:-30 }), b:sq({ tr:-62, hd:-72, th:8, sn:104, ua:-38, fa:-38 }) },
+    "Fentes sautées": { air:true, a:L.a, b:{ at:["ankN",128,182], tr:-90, ua:110, fa:100, uaF:60, faF:40, th:40, sn:110, ft:30, thF:110, snF:130, ftF:70 } },
+    "Squat sumo (haltère / kettlebell)": { view:"face", pin:["ankN","ankF"], props:[{ t:"kb", on:"hndN", dx:-7 }],
+      a:fc({ hip:[100,124], ik:{ hndN:[107,150], ankN:[140,197] } }), b:fc({ hip:[100,152], ik:{ hndN:[107,176], ankN:[140,197] } }) },
+    "Fentes latérales (haltères)": { view:"face", pin:["ankN","ankF"], props:[{ t:"db", on:"hndN" }, { t:"db", on:"hndF" }],
+      a:fc({ hip:[100,128], ik:{ ankN:[140,197], ankF:[60,197] } }), b:fc({ hip:[118,152], ik:{ ankN:[140,197], ankF:[60,197] } }) },
+    "Copenhagen plank (gainage adducteurs)": { view:"face", support:true, props:[{ t:"bench", x:150, y:150, w:44, legs:[0.4] }],
+      a:{ hip:[106,166], tr:192, hd:190, uaF:90, faF:180, ua:-10, fa:-10, th:-9, sn:-9, thF:5, snF:15, ftF:0 },
+      b:{ hip:[106,156], tr:180, hd:180, uaF:90, faF:180, ua:-24, fa:-24, th:-2, sn:-2, thF:5, snF:15, ftF:0 } },
+    "Adducteurs à l'élastique": { view:"face", props:[{ t:"strap", on:"ankN", from:[194,186] }],
+      a:fc({ ua:100, fa:95, th:60, sn:60, thF:92, snF:90 }), b:fc({ ua:100, fa:95, th:116, sn:116, thF:92, snF:90 }) },
+
+    "Mollets debout (machine)": { props:[step, { t:"padOn", on:"sho", dy:-4, r:6 }], support:true, a:cf(-25), b:cf(40) },
+    "Mollets assis (machine)": { props:[{ t:"seat", x:20, y:150, w:40 }, step, { t:"padOn", on:"kneN", dy:-6, r:6 }], support:true,
+      a:{ at:["toeN",116,176], tr:-90, th:0, sn:90, ft:-25, ua:80, fa:10 }, b:{ at:["toeN",116,176], tr:-90, th:0, sn:90, ft:30, ua:80, fa:10 } },
+    "Mollets à la presse": { support:true, props:lpProps(), a:lp([112,112], { ft:-142 }), b:lp([112,112], { ft:-87 }) },
+    "Mollets debout (Smith)": { props:[{ t:"rail", x:112 }, step, { t:"plate", on:"sho", dx:-5, dy:3 }], support:true, noElbowCheck:true,
+      a:cf(-25, { ua:120, fa:-72 }), b:cf(40, { ua:120, fa:-72 }) },
+    "Mollets unilatéral (haltère)": { props:[step, { t:"db", on:"hndN" }], support:true,
+      a:cf(-25, { thF:110, snF:170, ftF:120 }), b:cf(40, { thF:110, snF:170, ftF:120 }) },
+    "Mollets à l'âne / donkey calf": { props:[{ t:"box", x:68, y:178, w:50 }, { t:"pad", p:[166,110,166,200] }], support:true,
+      a:{ at:["toeN",80,176], tr:-8, hd:0, th:90, sn:90, ft:-25, ua:30, fa:10 }, b:{ at:["toeN",80,176], tr:-8, hd:0, th:90, sn:90, ft:40, ua:30, fa:10 } },
+    "Mollets (machine à disques)": { props:[step, { t:"lever", on:"sho", pivot:[20,60], plate:true }], support:true, a:cf(-25), b:cf(40) },
+    "Tibias / releveurs (machine)": { support:true, props:[{ t:"seat", x:30, y:150, w:44 }, { t:"padOn", on:"toeN", dy:-6, r:5 }],
+      a:{ hip:[56,144], tr:-92, ua:80, fa:10, th:0, sn:76, ft:40 }, b:{ hip:[56,144], tr:-92, ua:80, fa:10, th:0, sn:76, ft:-28 } }
+  });
+})();
