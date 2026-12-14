@@ -149,12 +149,35 @@ function fiberIndex(){
   [customFoods, baseFoods, ciqualFoods, offFoods].forEach(list=>list.forEach(f=>{ if(typeof f.fb==="number"){ add(f.name, f.fb); if(f.en) add(f.en, f.fb); } }));
   fibIdx = m; fibIdxSig = sig; return m;
 }
+/* Fibres des produits Open Food Facts mémorisées sur l'appareil (nom -> g/100 g, null = absent / sans fibres connues),
+   pour ne pas recharger off.json (4 Mo) à chaque ouverture juste pour afficher les fibres du journal. */
+const OFF_FIB_KEY = "fc_off_fib";
+let offFibCache = {};
+try{ offFibCache = JSON.parse(localStorage.getItem(OFF_FIB_KEY)||"{}") || {}; }catch(e){ offFibCache = {}; }
+let offFibSaveT = 0;
+function rememberOffFib(k, v){
+  if(Object.keys(offFibCache).length > 3000) offFibCache = {};
+  offFibCache[k] = typeof v==="number" ? v : null;
+  clearTimeout(offFibSaveT);
+  offFibSaveT = setTimeout(()=>{ try{ localStorage.setItem(OFF_FIB_KEY, JSON.stringify(offFibCache)); }catch(e){} }, 500);
+}
 function entryFiber(e){
   if(typeof e.fiber==="number") return e.fiber;
   const g = Number(e.grams)||0; if(!g) return null;
-  const v = fiberIndex().get(normTxt(e.name||""));
-  if(v==null && !offLoaded && / – /.test(e.name||"")) setTimeout(ensureOff, 0);
+  const k = normTxt(e.name||"");
+  let v = fiberIndex().get(k);
+  if(v==null && k){
+    if(Object.prototype.hasOwnProperty.call(offFibCache, k)) v = offFibCache[k];
+    else if(offLoaded) rememberOffFib(k, null);   // base complète chargée : vraiment inconnu, on ne recharge plus pour lui
+    else if(/ – /.test(e.name||"") || ciqualFoods.length) setTimeout(ensureOff, 0); // produit de marque, ou nom absent de l'appli et de Ciqual
+  } else if(v!=null && offLoaded && offFoods.length && !Object.prototype.hasOwnProperty.call(offFibCache, k) && offFibOf(k)!==undefined) rememberOffFib(k, v);
   return typeof v==="number" ? v*g/100 : null;
+}
+/* fibres d'un produit OFF par nom (undefined s'il n'est pas dans off.json) */
+let offFibIdx = null;
+function offFibOf(k){
+  if(!offFibIdx){ offFibIdx = new Map(); offFoods.forEach(f=>{ const n = normTxt(f.name); if(!offFibIdx.has(n)) offFibIdx.set(n, f.fb); }); }
+  return offFibIdx.get(k);
 }
 function dayFiber(entries){
   let sum = 0, na = 0;
@@ -224,7 +247,7 @@ function ensureOff(){
       fetch("off.json").then(r=>r.ok ? r.json() : []).then(rows=>{
         offFoods = rows.map(([n,b,k,p,c,f,fb])=>({ name: b ? n+" – "+b : n, k, p, c, f, fb, off:1, brand: normTxt(b), hay:" "+normTxt(n+" "+b) }));
         offLoaded = true;
-        fibIdx = null; microIdx = null; try{ renderToday(); }catch(e){}
+        fibIdx = null; offFibIdx = null; microIdx = null; try{ renderToday(); }catch(e){}
         try{ refreshOpenSearch(); }catch(e){}
       }).catch(()=>{}).finally(done);
     }catch(e){ done(); }
