@@ -1,16 +1,209 @@
 /* Fitcalculator — bonhommes bâton des exercices (dessins maison, aucune image externe).
-   Chaque exercice a deux poses (a = début, b = fin). Une pose = angles absolus des segments,
-   en degrés, repère SVG (0 = vers la droite, 90 = vers le bas, -90 = vers le haut),
-   bonhomme tourné vers la droite. N = membre côté spectateur, F = membre du fond
-   (reprend N si absent). "at" place une articulation à un point précis du dessin.
-   Segments : tr tronc (hanche→épaule), hd tête, ua bras, fa avant-bras, th cuisse,
-   sn tibia, ft pied. Articulations : hip, sho, head, elbN, hndN, kneN, ankN, toeN (+F).
-   Accessoires : plate (barre vue de bout), db (haltère), bench, pullbar (barre fixe vue de bout, fixée au mur à droite).
-   viewBox 0 0 200 210, sol à y = 200. */
+   Chaque exercice a deux poses (a = début, b = fin) et s'anime de l'une à l'autre.
+   Repère SVG : viewBox 0 0 200 210, sol à y = 200 ; angles en degrés, absolus
+   (0 = vers la droite, 90 = vers le bas, -90 = vers le haut).
+   Vue de profil (par défaut) : bonhomme tourné vers la droite, N = membres côté spectateur,
+   F = membres du fond (plus clairs ; reprennent N si absents).
+   Vue de face (view:"face") : N = membres à droite de l'écran, F = à gauche ; F est par
+   défaut le miroir de N.
+   Une pose donne : sc / scu raccourcissent bras entier / bras seul (membre vu de face), tr tronc (hanche→épaule), hd tête, ua bras, fa avant-bras, th cuisse,
+   sn tibia, ft pied (+ suffixe N/F), et soit "at" [articulation, x, y], soit "hip" [x, y].
+   "ik" place des mains / chevilles à des points précis (le coude ou le genou se plie dans
+   le sens naturel). Articulations : hip, sho, head, elbN, hndN, kneN, ankN, toeN (+ F).
+   "pin" garde une main ou une cheville sur sa trajectoire pendant l'animation.
+   Accessoires (props) : plate (barre vue de bout), db (haltère), kb (kettlebell), disc,
+   ball, cable (poulie → main), strap (sangle ou élastique), lever (bras de machine),
+   rail (Smith), bench, seat, pad, box, wall, pullbar, bars (barres de dips), wheel. */
 const EX_FIG_LEN = { tr:48, neck:7, head:10, ua:28, fa:26, th:40, sn:38, ft:12 };
 const EX_FIG_GROUND = 200;
 
-const EX_FIGS = {
+function exFigGet(p, k, s, front){
+  if(p[k+s]!=null) return p[k+s];
+  const n = p[k+"N"]!=null ? p[k+"N"] : p[k];
+  if(n==null) return k==="ft" ? (front && s==="F" ? 180 : 0) : null;
+  return front && s==="F" ? 180-n : n;
+}
+
+/* Résout une pose en angles seuls (ik → angles), mise en cache. */
+const exFigCache = new WeakMap();
+function exFigResolve(fig, p){
+  if(!p.ik) return p;
+  if(exFigCache.has(p)) return exFigCache.get(p);
+  const q = Object.assign({}, p); delete q.ik;
+  Object.keys(p.ik).forEach(key=>{
+    const j = exFigJoints(fig, q), s = key.slice(-1), arm = key.indexOf("hnd")===0;
+    const front = fig.view==="face";
+    const root = arm ? j["sho"+(front?s:"")] : j["hip"+(front?s:"")];
+    const t = p.ik[key];
+    q[(arm?"ua":"th")+s] = 0; q[(arm?"fa":"sn")+s] = 0;
+    const r = exFigIK(root, t, arm ? EX_FIG_LEN.ua*(q.sc||1) : EX_FIG_LEN.th, arm ? EX_FIG_LEN.fa*(q.sc||1) : EX_FIG_LEN.sn,
+      front ? (s==="N" ? 1 : -1) * (p.bend && p.bend[key] ? p.bend[key] : 1) * (arm ? -1 : 1) : (p.bend && p.bend[key] ? p.bend[key] : 1) * (arm ? 1 : -1), front);
+    q[(arm?"ua":"th")+s] = r[0]; q[(arm?"fa":"sn")+s] = r[1];
+  });
+  exFigCache.set(p, q);
+  return q;
+}
+
+/* Cinématique inverse à deux segments : renvoie [angle1, angle2] en degrés.
+   side = +1 / -1 choisit le côté du coude (vue de profil) ; en vue de face, side > 0
+   met le coude vers la droite de l'écran. */
+function exFigIK(root, t, L1, L2, side, front){
+  const dx = t[0]-root[0], dy = t[1]-root[1], D = Math.hypot(dx,dy) || 0.01;
+  const d = Math.min(L1+L2-0.01, Math.max(Math.abs(L1-L2)+0.01, D));
+  const base = Math.atan2(dy,dx), al = Math.acos((L1*L1+d*d-L2*L2)/(2*L1*d));
+  let a1;
+  if(front){
+    const c1 = base+al, c2 = base-al;
+    a1 = (Math.cos(c1) > Math.cos(c2)) === (side > 0) ? c1 : c2;
+  } else a1 = base + side*al;
+  const m = [root[0]+L1*Math.cos(a1), root[1]+L1*Math.sin(a1)];
+  const e = [root[0]+dx*d/D, root[1]+dy*d/D];
+  return [a1*180/Math.PI, Math.atan2(e[1]-m[1], e[0]-m[0])*180/Math.PI];
+}
+
+function exFigJoints(fig, p){
+  const L = EX_FIG_LEN, r = Math.PI/180, front = fig.view==="face", sc = p.sc || 1;
+  const v = (o,a,l)=>[o[0]+l*Math.cos(a*r), o[1]+l*Math.sin(a*r)];
+  const j = { hip:[0,0] };
+  j.sho = v(j.hip, p.tr, L.tr);
+  j.head = v(j.sho, p.hd!=null ? p.hd : p.tr, L.neck+L.head);
+  ["N","F"].forEach(s=>{
+    const g = k=> exFigGet(p, k, s, front);
+    const sgn = s==="N" ? 1 : -1;
+    const sho = front ? v(j.sho, p.tr+90, 13*sgn) : j.sho, hip = front ? v(j.hip, p.tr+90, 8*sgn) : j.hip;
+    if(front){ j["sho"+s] = sho; j["hip"+s] = hip; }
+    j["elb"+s] = v(sho, g("ua"), L.ua*(p.scu!=null ? p.scu : sc));
+    j["hnd"+s] = v(j["elb"+s], g("fa"), L.fa*sc);
+    j["kne"+s] = v(hip, g("th"), L.th);
+    j["ank"+s] = v(j["kne"+s], g("sn"), L.sn);
+    j["toe"+s] = v(j["ank"+s], g("ft"), front ? 6 : L.ft);
+  });
+  const an = p.hip ? ["hip",p.hip[0],p.hip[1]] : (p.at || ["hip",100,100]);
+  const dx = an[1]-j[an[0]][0], dy = an[2]-j[an[0]][1];
+  for(const k in j) j[k] = [j[k][0]+dx, j[k][1]+dy];
+  return j;
+}
+
+/* Pose intermédiaire : interpolation des angles (les membres gardent leur longueur). */
+function exFigLerp(fig, A, B, t){
+  const front = fig.view==="face";
+  const a = exFigResolve(fig, A), b = exFigResolve(fig, B);
+  const pa = a.hip ? ["hip",a.hip[0],a.hip[1]] : a.at, pb = b.hip ? ["hip",b.hip[0],b.hip[1]] : b.at;
+  const out = { at:[pa[0], pa[1]+(pb[1]-pa[1])*t, pa[2]+(pb[2]-pa[2])*t], sc:(a.sc||1)+((b.sc||1)-(a.sc||1))*t };
+  if(a.scu!=null || b.scu!=null){ const x = a.scu!=null ? a.scu : (a.sc||1), y = b.scu!=null ? b.scu : (b.sc||1); out.scu = x+(y-x)*t; }
+  ["tr","hd"].forEach(k=>{ const x = a[k]!=null ? a[k] : a.tr, y = b[k]!=null ? b[k] : b.tr; out[k] = x + (((y-x)%360+540)%360-180)*t; });
+  ["ua","fa","th","sn","ft"].forEach(k=>["N","F"].forEach(s=>{
+    const x = exFigGet(a,k,s,front), y = exFigGet(b,k,s,front); if(x==null || y==null) return;
+    out[k+s] = x + (((y-x)%360+540)%360-180)*t;
+  }));
+  return out;
+}
+
+/* Pose à l'instant t (0 = début, 1 = fin), avec les appuis "pin" maintenus. */
+function exFigFrame(fig, t){
+  if(t<=0) return exFigResolve(fig, fig.a);
+  if(t>=1) return exFigResolve(fig, fig.b);
+  const pose = exFigLerp(fig, fig.a, fig.b, t), front = fig.view==="face";
+  (fig.pin||[]).forEach(pin=>{
+    const ja = exFigJoints(fig, exFigResolve(fig, fig.a)), jb = exFigJoints(fig, exFigResolve(fig, fig.b)), j = exFigJoints(fig, pose);
+    const s = pin.slice(-1), arm = pin.indexOf("hnd")===0;
+    const root = j[(arm?"sho":"hip")+(front?s:"")], mid = j[(arm?"elb":"kne")+s];
+    const tg = [ja[pin][0]+(jb[pin][0]-ja[pin][0])*t, ja[pin][1]+(jb[pin][1]-ja[pin][1])*t];
+    const side = front ? (mid[0] > (root[0]+tg[0])/2 ? 1 : -1) : (Math.sign((mid[0]-root[0])*(tg[1]-root[1]) - (mid[1]-root[1])*(tg[0]-root[0])) || 1) * -1;
+    const sc = pose.sc || 1;
+    const res = exFigIK(root, tg, arm ? EX_FIG_LEN.ua*sc : EX_FIG_LEN.th, arm ? EX_FIG_LEN.fa*sc : EX_FIG_LEN.sn, side, front);
+    pose[(arm?"ua":"th")+s] = res[0]; pose[(arm?"fa":"sn")+s] = res[1];
+  });
+  return pose;
+}
+
+function exFigDraw(fig, pose){
+  const j = exFigJoints(fig, pose), f = n=> (+n).toFixed(1), front = fig.view==="face";
+  const ln = (p,q)=>'<line x1="'+f(p[0])+'" y1="'+f(p[1])+'" x2="'+f(q[0])+'" y2="'+f(q[1])+'"/>';
+  const P = (name, dx, dy)=>{ const c = Array.isArray(name) ? name : j[name]; return [c[0]+(dx||0), c[1]+(dy||0)]; };
+  const arm = s=> ln(front ? j["sho"+s] : j.sho, j["elb"+s]) + ln(j["elb"+s], j["hnd"+s]);
+  const leg = s=> ln(front ? j["hip"+s] : j.hip, j["kne"+s]) + ln(j["kne"+s], j["ank"+s]) + ln(j["ank"+s], j["toe"+s]);
+  let back = "", front_ = "";
+  (fig.props||[]).forEach(pr=>{
+    const c = pr.on ? P(pr.on, pr.dx, pr.dy) : null, cx = c ? f(c[0]) : 0, cy = c ? f(c[1]) : 0;
+    const eq = s=> '<g class="exf-eq">'+s+'</g>';
+    switch(pr.t){
+      case "plate": back += '<circle class="exf-plate" cx="'+cx+'" cy="'+cy+'" r="'+(pr.r||18)+'"/><circle class="exf-hub" cx="'+cx+'" cy="'+cy+'" r="2.5"/>'; break;
+      case "disc": front_ += '<circle class="exf-plate" cx="'+cx+'" cy="'+cy+'" r="'+(pr.r||11)+'"/><circle class="exf-hub" cx="'+cx+'" cy="'+cy+'" r="2.5"/>'; break;
+      case "db": front_ += pr.long ? '<line class="exf-dbl" x1="'+f(c[0]-9)+'" y1="'+cy+'" x2="'+f(c[0]+9)+'" y2="'+cy+'"/>' : '<circle class="exf-plate" cx="'+cx+'" cy="'+cy+'" r="6"/>'; break;
+      case "kb": front_ += '<circle class="exf-plate" cx="'+cx+'" cy="'+f(c[1]+9)+'" r="8"/><circle class="exf-kbh" cx="'+cx+'" cy="'+f(c[1]+1)+'" r="4"/>'; break;
+      case "ball": front_ += '<circle class="exf-plate" cx="'+cx+'" cy="'+cy+'" r="'+(pr.r||10)+'"/>'; break;
+      case "wheel": front_ += '<circle class="exf-plate" cx="'+cx+'" cy="'+cy+'" r="8"/><circle class="exf-hub" cx="'+cx+'" cy="'+cy+'" r="2.5"/>'; break;
+      case "cable": { const a = pr.from; back += '<line class="exf-cable" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+cx+'" y2="'+cy+'"/>' + eq('<circle cx="'+a[0]+'" cy="'+a[1]+'" r="4"/>'); front_ += '<circle class="exf-grip" cx="'+cx+'" cy="'+cy+'" r="3.5"/>'; break; }
+      case "strap": back += '<line class="exf-cable" x1="'+pr.from[0]+'" y1="'+pr.from[1]+'" x2="'+cx+'" y2="'+cy+'"/>'; break;
+      case "lever": { const a = pr.pivot; back += eq('<line class="exf-lever" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+cx+'" y2="'+cy+'"/><circle cx="'+a[0]+'" cy="'+a[1]+'" r="5"/>'); if(pr.plate) back += '<circle class="exf-plate" cx="'+f(+cx+(cx-a[0])*0.15)+'" cy="'+f(+cy+(cy-a[1])*0.15)+'" r="12"/>'; break; }
+      case "rail": back += eq('<line class="exf-rail" x1="'+pr.x+'" y1="'+(pr.y1||12)+'" x2="'+pr.x+'" y2="'+EX_FIG_GROUND+'"/>'); break;
+      case "bench": { const a = (pr.ang||0)*Math.PI/180, w = pr.w, x2 = pr.x+w*Math.cos(a), y2 = pr.y+w*Math.sin(a);
+        back += eq('<line class="exf-pad" x1="'+pr.x+'" y1="'+pr.y+'" x2="'+f(x2)+'" y2="'+f(y2)+'"/>' + (pr.legs===false ? "" : (pr.legs||[0.12,0.88]).map(u=>{ const lx = pr.x+w*u*Math.cos(a), ly = pr.y+w*u*Math.sin(a); return '<line x1="'+f(lx)+'" y1="'+f(ly)+'" x2="'+f(lx)+'" y2="'+EX_FIG_GROUND+'"/>'; }).join(""))); break; }
+      case "seat": back += eq('<line class="exf-pad" x1="'+pr.x+'" y1="'+pr.y+'" x2="'+(pr.x+pr.w)+'" y2="'+pr.y+'"/><line x1="'+(pr.x+pr.w/2)+'" y1="'+pr.y+'" x2="'+(pr.x+pr.w/2)+'" y2="'+EX_FIG_GROUND+'"/>' + (pr.back ? '<line class="exf-pad" x1="'+pr.back[0]+'" y1="'+pr.back[1]+'" x2="'+pr.back[2]+'" y2="'+pr.back[3]+'"/>' : "")); break;
+      case "pad": back += eq('<line class="exf-pad" x1="'+pr.p[0]+'" y1="'+pr.p[1]+'" x2="'+pr.p[2]+'" y2="'+pr.p[3]+'"/>'); break;
+      case "padOn": front_ += eq('<circle cx="'+cx+'" cy="'+cy+'" r="'+(pr.r||6)+'"/>'); break;
+      case "box": back += eq('<rect x="'+pr.x+'" y="'+pr.y+'" width="'+pr.w+'" height="'+(EX_FIG_GROUND-pr.y)+'" rx="3" class="exf-box"/>'); break;
+      case "wall": back += eq('<line class="exf-rail" x1="'+pr.x+'" y1="'+(pr.y1||10)+'" x2="'+pr.x+'" y2="'+EX_FIG_GROUND+'"/>'); break;
+      case "pullbar": back += eq('<line x1="'+pr.x+'" y1="'+pr.y+'" x2="'+(pr.x+70)+'" y2="'+pr.y+'"/><line x1="'+(pr.x+70)+'" y1="'+(pr.y-25)+'" x2="'+(pr.x+70)+'" y2="'+(pr.y+25)+'"/><circle cx="'+pr.x+'" cy="'+pr.y+'" r="4"/>'); break;
+      case "hbar": back += eq('<line x1="'+(pr.x1)+'" y1="'+pr.y+'" x2="'+(pr.x2)+'" y2="'+pr.y+'"/>'); break;
+      case "bars": back += eq('<line class="exf-rail" x1="'+pr.x+'" y1="'+pr.y+'" x2="'+pr.x+'" y2="'+EX_FIG_GROUND+'"/><circle cx="'+pr.x+'" cy="'+pr.y+'" r="4.5"/>'); break;
+    }
+  });
+  const head = '<circle cx="'+f(j.head[0])+'" cy="'+f(j.head[1])+'" r="'+EX_FIG_LEN.head+'"/>';
+  let body;
+  if(front){
+    body = '<g class="exf-body">'+ln(j.shoF,j.shoN)+ln(j.hipF,j.hipN)+ln(j.hip,j.sho)+leg("F")+leg("N")+head+arm("F")+arm("N")+'</g>';
+  } else {
+    body = '<g class="exf-far">'+arm("F")+leg("F")+'</g><g class="exf-body">'+ln(j.hip,j.sho)+leg("N")+head+arm("N")+'</g>';
+  }
+  return (fig.ground===false ? "" : '<line class="exf-ground" x1="8" y1="'+EX_FIG_GROUND+'" x2="192" y2="'+EX_FIG_GROUND+'"/>') + back + body + front_;
+}
+
+const EX_FIG_CSS = '.exf{color:var(--ink,#19160f)}.exf line{stroke-linecap:round}.exf-body,.exf-far{stroke:currentColor;stroke-width:5;fill:none}.exf-body circle{fill:var(--bg2,#fff);stroke-width:4.5}.exf-far{opacity:.32}.exf-eq{stroke:var(--sub,#6b6558);stroke-width:4;fill:var(--sub,#6b6558)}.exf-pad{stroke-width:7}.exf-lever{stroke-width:4;opacity:.6}.exf-rail{stroke-width:3;opacity:.55}.exf-box{fill:none;stroke-width:3}.exf-cable{stroke:var(--sub,#6b6558);stroke-width:2;stroke-dasharray:4 3}.exf-grip{fill:var(--sub,#6b6558)}.exf-plate{fill:var(--ember,#ff6a39);stroke:none}.exf-dbl{stroke:var(--ember,#ff6a39);stroke-width:7}.exf-kbh{fill:none;stroke:var(--ember,#ff6a39);stroke-width:3}.exf-hub{fill:var(--bg2,#fff)}.exf-ground{stroke:var(--line,#e3ddcf);stroke-width:3}';
+
+function exFigureHas(name){ return !!EX_FIGS[name]; }
+
+/* SVG fixe d'une pose ("a" ou "b"), ou d'un instant t entre 0 et 1. */
+function exFigureSVG(name, which){
+  const fig = EX_FIGS[name]; if(!fig) return "";
+  const pose = exFigFrame(fig, typeof which==="number" ? which : (which==="b" ? 1 : 0));
+  return '<svg class="exf" viewBox="0 0 200 210" role="img" aria-label="'+name.replace(/"/g,"&quot;")+'">'+exFigDraw(fig, pose)+'</svg>';
+}
+
+/* Anime un <svg> créé par exFigureSVG : pause au début, mouvement, pause à la fin, retour.
+   Renvoie une fonction qui arrête l'animation. */
+function exFigureAnimate(svg, name){
+  const fig = EX_FIGS[name]; if(!fig || !svg) return ()=>{};
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const P = 2600, ease = t=> t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+  let raf = 0; const start = performance.now();
+  const at = now=>{ const u = ((now-start)%P)/P;
+    if(reduce) return u<.5 ? 0 : 1;
+    if(u<.15) return 0; if(u<.5) return ease((u-.15)/.35); if(u<.65) return 1; return 1-ease((u-.65)/.35); };
+  const tick = now=>{ if(!svg.isConnected) return; svg.innerHTML = exFigDraw(fig, exFigFrame(fig, at(now))); raf = requestAnimationFrame(tick); };
+  raf = requestAnimationFrame(tick);
+  return ()=> cancelAnimationFrame(raf);
+}
+
+/* ===== Poses de base réutilisables ===== */
+const EXF = {
+  // Debout, pieds au sol (cheville à x, sol).
+  stand: (o, x)=> Object.assign({ at:["ankN", x||95, 197], tr:-90, ua:90, fa:90, th:90, sn:90, ft:0 }, o),
+  // Allongé sur le dos sur un banc plat, tête à gauche, pieds au sol.
+  lieBench: o=> Object.assign({ hip:[118,160], tr:180, hd:180, ik:{ ankN:[156,197] } }, o),
+  // Assis sur un siège (hanche à x,y), pieds au sol devant.
+  seat: (o, x, y)=> Object.assign({ hip:[x||80, y||150], tr:-92, ik:{ ankN:[(x||80)+38, 197] } }, o),
+  // Face au spectateur, debout.
+  face: (o, x)=> Object.assign({ hip:[x||100, 122], tr:-90, ua:100, fa:95, th:92, sn:90 }, o),
+  merge: (base, o)=> Object.assign({}, base, o, { props: o && o.props ? o.props : base.props })
+};
+
+/* ===== Dessins, par groupe musculaire ===== */
+const EX_FIGS = {};
+
+/* Essai validé le 14/12 (style approuvé par Ilias). */
+Object.assign(EX_FIGS, {
   "Squat (barre)": {
     props:[{t:"plate", on:"sho", dx:-5, dy:3}],
     a:{ at:["ankN",95,197], tr:-90, ua:120, fa:-72, th:90, sn:90, ft:0 },
@@ -18,7 +211,7 @@ const EX_FIGS = {
     noElbowCheck:true // bras écartés en vrai : la vue de profil écrase le coude
   },
   "Pompes": {
-    pin:["hndN","hndF"],
+    pin:["hndN","hndF"], touch:["hndN","toeN"],
     a:{ at:["toeN",26,198], tr:-20, ua:103.4, fa:103.4, th:160, sn:160, ft:95 },
     b:{ at:["toeN",26,198], tr:-7, ua:176.7, fa:65.2, th:173, sn:173, ft:100 }
   },
@@ -63,107 +256,97 @@ const EX_FIGS = {
     a:{ at:["hip",118,189], tr:180, hd:180, ua:-6, fa:-6, th:-48, sn:82, ft:0 },
     b:{ at:["hip",118,189], tr:212, hd:218, ua:-16, fa:-16, th:-48, sn:82, ft:0 }
   }
-};
+});
 
-function exFigJoints(p){
-  const L = EX_FIG_LEN, r = Math.PI/180;
-  const v = (o,a,l)=>[o[0]+l*Math.cos(a*r), o[1]+l*Math.sin(a*r)];
-  const j = { hip:[0,0] };
-  j.sho = v(j.hip, p.tr, L.tr);
-  j.head = v(j.sho, p.hd!=null ? p.hd : p.tr, L.neck+L.head);
-  ["N","F"].forEach(s=>{
-    const g = k=> p[k+s]!=null ? p[k+s] : (p[k+"N"]!=null ? p[k+"N"] : p[k]);
-    j["elb"+s] = v(j.sho, g("ua"), L.ua);
-    j["hnd"+s] = v(j["elb"+s], g("fa"), L.fa);
-    j["kne"+s] = v(j.hip, g("th"), L.th);
-    j["ank"+s] = v(j["kne"+s], g("sn"), L.sn);
-    j["toe"+s] = v(j["ank"+s], g("ft")||0, L.ft);
+/* ----- Pecs ----- */
+(function(){
+  const B = EX_FIGS["Développé couché (barre)"];
+  const lie = EXF.lieBench;
+  const flatA = lie({ ua:-90, fa:-90 }), flatB = lie({ ua:13, fa:-102 });
+  const flatBench = { t:"bench", x:34, y:166, w:96 };
+  // Banc incliné (~35°) : assis, dos sur le dossier.
+  const inc = o=> Object.assign({ hip:[112,152], tr:-145, hd:-150, ik:{ ankN:[150,197] } }, o);
+  const incA = inc({ ua:-90, fa:-90 }), incB = inc({ ik:{ ankN:[150,197], hndN:[89.6,114.4] } });
+  const incBench = [{ t:"bench", x:108, y:158, ang:-145, w:66, legs:[0.08,0.7] }, { t:"seat", x:104, y:158, w:28 }];
+  // Banc décliné : hanches plus hautes que la tête, pieds calés sous un boudin.
+  const dec = o=> Object.assign({ hip:[125,140], tr:160, hd:162, th:-25, sn:95, ft:0 }, o);
+  const decA = dec({ ua:-90, fa:-90 }), decB = dec({ ik:{ hndN:[83,136] } });
+  const decBench = [{ t:"bench", x:128, y:147, ang:160, w:72, legs:[0.1,0.85] }, { t:"padOn", on:"ankN", dx:6, dy:-2 }, { t:"pad", p:[164,160,164,200] }];
+  // Presse assise (machine) : dos au dossier, on pousse vers l'avant.
+  const sit = o=> Object.assign({ hip:[70,159], tr:-98, ik:{ ankN:[112,197] } }, o);
+  const seatPress = { t:"seat", x:52, y:165, w:34, back:[60,160,53,104] };
+  const sitA = sit({ ik:{ ankN:[112,197], hndN:[81,114] } }), sitB = sit({ ik:{ ankN:[112,197], hndN:[115,115] } });
+  // Presse inclinée assise (machine).
+  const sitI = o=> Object.assign({ hip:[70,159], tr:-118, ik:{ ankN:[112,197] } }, o);
+  const sitIA = sitI({ ik:{ ankN:[112,197], hndN:[62,110] } }), sitIB = sitI({ ik:{ ankN:[112,197], hndN:[90,72] } });
+  const seatInc = { t:"seat", x:52, y:165, w:34, back:[62,162,38,118] };
+  // Presse déclinée assise (machine).
+  const sitDA = sit({ ik:{ ankN:[112,197], hndN:[80,120] } }), sitDB = sit({ ik:{ ankN:[112,197], hndN:[112,136] } });
+
+  // Vue de face, allongé, vu du dessus (écartés couchés) : le banc passe sous le dos.
+  const top = o=> Object.assign({ hip:[100,128], tr:-90, th:75, sn:100 }, o);
+  const benchTop = { t:"pad", p:[100,50,100,150] };
+  const flyA = top({ ik:{ hndN:[160,90] } }), flyB = top({ sc:0.55, ik:{ hndN:[106,78] } });
+  // Debout de face (poulies).
+  const fc = EXF.face;
+  const pull = (hi)=> [{ t:"cable", on:"hndN", from:[188, hi] }, { t:"cable", on:"hndF", from:[12, hi] }];
+
+  Object.assign(EX_FIGS, {
+    "Développé couché (haltères)": { props:[flatBench, { t:"db", on:"hndN", long:true }], a:flatA, b:lie({ ua:20, fa:-96 }) },
+    "Développé couché (machine)": { props:[seatPress, { t:"lever", on:"hndN", pivot:[78,40] }], a:sitA, b:sitB },
+    "Développé couché (Smith)": { props:[{ t:"rail", x:84 }, flatBench, { t:"plate", on:"hndN" }], pin:["hndN"],
+      a:lie({ ik:{ ankN:[156,197], hndN:[84,107] } }), b:lie({ ik:{ ankN:[156,197], hndN:[84,141] } }) },
+    "Développé couché prise large (barre)": { props:B.props, a:flatA, b:lie({ ua:24, fa:-112 }) },
+    "Développé incliné (barre)": { props:incBench.concat({ t:"plate", on:"hndN" }), a:incA, b:incB },
+    "Développé incliné (haltères)": { props:incBench.concat({ t:"db", on:"hndN", long:true }), a:incA, b:incB },
+    "Développé incliné (machine)": { props:[seatInc, { t:"lever", on:"hndN", pivot:[30,40] }], a:sitIA, b:sitIB },
+    "Développé incliné (Smith)": { props:[{ t:"rail", x:80 }].concat(incBench, { t:"plate", on:"hndN" }), pin:["hndN"],
+      a:inc({ ik:{ ankN:[150,197], hndN:[80,72] } }), b:inc({ ik:{ ankN:[150,197], hndN:[80,110] } }) },
+    "Développé incliné (machine convergente)": { props:[seatInc, { t:"lever", on:"hndN", pivot:[40,40] }], a:sitIA, b:sitIB },
+    "Développé décliné (barre)": { props:decBench.concat({ t:"plate", on:"hndN" }), support:true, a:decA, b:decB },
+    "Développé décliné (haltères)": { props:decBench.concat({ t:"db", on:"hndN", long:true }), support:true, a:decA, b:decB },
+    "Chest press (machine convergente)": { props:[seatPress, { t:"lever", on:"hndN", pivot:[60,30] }], a:sitA, b:sitB },
+    "Pompes déclinées (pieds surélevés)": { props:[{ t:"box", x:8, y:160, w:42 }], pin:["hndN","hndF"], support:true,
+      a:{ at:["toeN",30,160], tr:-2, th:178, sn:178, ft:95, ik:{ hndN:[154,197] } },
+      b:{ at:["toeN",30,160], tr:9, th:189, sn:189, ft:95, ik:{ hndN:[154,197] } } },
+    "Pompes lestées": { props:[{ t:"disc", on:"sho", dx:-21, dy:-6, r:12 }], pin:["hndN","hndF"], touch:["hndN"],
+      a:EX_FIGS["Pompes"].a, b:EX_FIGS["Pompes"].b },
+    "Dips pecs (buste penché)": { ground:false, props:[{ t:"bars", x:100, y:110 }], pin:["hndN"],
+      a:{ at:["hndN",100,110], tr:-62, hd:-70, ua:90, fa:90, th:108, sn:160, ft:100 },
+      b:{ at:["hndN",100,110], tr:-50, hd:-60, ua:166.6, fa:42.3, th:118, sn:170, ft:100 } },
+    "Dips assistés (machine)": { props:[{ t:"bars", x:100, y:100 }, { t:"padOn", on:"kneN", dy:6, r:7 }], pin:["hndN"], support:true,
+      a:{ at:["hndN",100,100], tr:-80, ua:90, fa:90, th:95, sn:180, ft:150 },
+      b:{ at:["hndN",100,100], tr:-72, ua:166.6, fa:42.3, th:100, sn:185, ft:155 } },
+    "Pec deck (écarté machine)": { view:"face", props:[{ t:"seat", x:72, y:132, w:56 }], support:true,
+      a:fc({ hip:[100,126], th:60, sn:95, ua:0, fa:-90 }),
+      b:fc({ hip:[100,126], th:60, sn:95, scu:-0.35, ua:0, fa:-90 }) },
+    "Écarté couché (haltères)": { view:"face", ground:false, props:[benchTop, { t:"db", on:"hndN" }, { t:"db", on:"hndF" }], a:flyA, b:flyB },
+    "Écarté incliné (haltères)": { view:"face", ground:false, props:[benchTop, { t:"db", on:"hndN" }, { t:"db", on:"hndF" }],
+      a:top({ ik:{ hndN:[158,80] } }), b:top({ sc:0.55, ik:{ hndN:[106,70] } }) },
+    "Écarté poulie vis-à-vis (poulies hautes)": { view:"face", props:pull(22), a:fc({ ik:{ hndN:[166,62] } }), b:fc({ sc:0.85, ik:{ hndN:[106,118] } }) },
+    "Écarté poulie vis-à-vis (poulies basses)": { view:"face", props:pull(192), a:fc({ ik:{ hndN:[158,140] } }), b:fc({ sc:0.8, ik:{ hndN:[106,72] } }) },
+    "Écarté poulie vis-à-vis (mi-hauteur)": { view:"face", props:pull(88), a:fc({ ik:{ hndN:[164,86] } }), b:fc({ sc:0.7, ik:{ hndN:[106,92] } }) },
+    "Crossover à la poulie": { view:"face", props:pull(22), a:fc({ ik:{ hndN:[166,62] } }), b:fc({ sc:0.95, ik:{ hndN:[104,134] } }) },
+    "Écarté unilatéral à la poulie": { view:"face", props:[{ t:"cable", on:"hndN", from:[188,88] }],
+      a:fc({ uaF:95, faF:92, ik:{ hndN:[164,86] } }), b:fc({ uaF:95, faF:92, sc:0.75, ik:{ hndN:[96,92] } }) },
+    "Écarté incliné entre deux poulies (banc)": { view:"face", ground:false, props:[benchTop, { t:"cable", on:"hndN", from:[192,150] }, { t:"cable", on:"hndF", from:[8,150] }],
+      a:top({ ik:{ hndN:[158,92] } }), b:top({ sc:0.55, ik:{ hndN:[106,74] } }) },
+    "Écarté couché (machine)": { view:"face", ground:false, props:[benchTop, { t:"padOn", on:"hndN", r:4 }, { t:"padOn", on:"hndF", r:4 }], a:flyA, b:flyB },
+    "Pull-over (haltère)": { props:[flatBench, { t:"db", on:"hndN", long:true }], a:lie({ ua:-88, fa:-84 }), b:lie({ ua:-176, fa:-172 }) },
+    "Squeeze press (haltères)": { props:[flatBench, { t:"db", on:"hndN", long:true }], a:flatA, b:lie({ ua:16, fa:-100 }) },
+    "Développé couché à la poulie (banc)": { props:[flatBench, { t:"cable", on:"hndN", from:[60,196] }], a:flatA, b:flatB },
+    "Développé debout à la poulie (unilatéral)": { props:[{ t:"cable", on:"hndN", from:[14,82] }],
+      a:{ hip:[92,122], tr:-86, uaF:95, faF:90, ik:{ ankN:[118,197], ankF:[64,187], hndN:[104,98] }, ftF:70 },
+      b:{ hip:[95,122], tr:-82, uaF:95, faF:90, ik:{ ankN:[118,197], ankF:[64,187], hndN:[152,82] }, ftF:70 } },
+    "Développé couché assis (machine guidée)": { props:[seatPress, { t:"lever", on:"hndN", pivot:[78,40] }], a:sitA, b:sitB },
+    "Développé décliné (machine)": { props:[seatPress, { t:"lever", on:"hndN", pivot:[66,36] }], a:sitDA, b:sitDB },
+    "Développé incliné iso-latéral (machine à disques)": { props:[seatInc, { t:"lever", on:"hndN", pivot:[34,186], plate:true }], a:sitIA, b:sitIB },
+    "Développé couché iso-latéral (machine à disques)": { props:[flatBench, { t:"lever", on:"hndN", pivot:[150,40], plate:true }], a:flatA, b:flatB },
+    "Pompes (sangles / TRX)": { props:[{ t:"strap", on:"hndN", from:[186,4] }], pin:["hndN","hndF"],
+      a:{ at:["toeN",60,198], tr:-50, th:130, sn:130, ft:80, ik:{ hndN:[157,140] } },
+      b:{ at:["toeN",60,198], tr:-38, th:142, sn:142, ft:80, ik:{ hndN:[157,140] } } },
+    "Pompes sur banc (mains surélevées)": { props:[{ t:"box", x:104, y:160, w:44 }], pin:["hndN","hndF"],
+      a:{ at:["toeN",24,198], tr:-38, th:142, sn:142, ft:80, ik:{ hndN:[118,160] } },
+      b:{ at:["toeN",24,198], tr:-26, th:154, sn:154, ft:80, ik:{ hndN:[118,160] } } }
   });
-  const an = p.at || ["hip",100,100], dx = an[1]-j[an[0]][0], dy = an[2]-j[an[0]][1];
-  for(const k in j) j[k] = [j[k][0]+dx, j[k][1]+dy];
-  return j;
-}
-
-/* Pose intermédiaire : interpolation des angles (pas des points), pour garder les membres
-   à longueur constante pendant le mouvement. */
-function exFigLerp(a, b, t){
-  const out = { at:[a.at[0], a.at[1]+(b.at[1]-a.at[1])*t, a.at[2]+(b.at[2]-a.at[2])*t] };
-  const keys = new Set(Object.keys(a).concat(Object.keys(b)));
-  keys.forEach(k=>{
-    if(k==="at") return;
-    const base = k.replace(/[NF]$/,""), fb = o=> o[k]!=null ? o[k] : (o[base+"N"]!=null ? o[base+"N"] : (o[base]!=null ? o[base] : (base==="hd" ? o.tr : (base==="ft"?0:null))));
-    const x = fb(a), y = fb(b); if(x==null || y==null) return;
-    let d = ((y-x)%360+540)%360-180; out[k] = x + d*t;
-  });
-  return out;
-}
-
-/* Pose à l'instant t (0 = début, 1 = fin). "pin" garde une main ou une cheville sur sa
-   trajectoire réelle (mains au sol pendant les pompes, pied arrière des fentes…) en
-   recalculant le bras ou la jambe (cinématique inverse à deux segments). */
-function exFigFrame(fig, t){
-  const pose = exFigLerp(fig.a, fig.b, t);
-  (fig.pin||[]).forEach(pin=>{
-    const ja = exFigJoints(fig.a), jb = exFigJoints(fig.b), j = exFigJoints(pose);
-    const s = pin.slice(-1), arm = pin.indexOf("hnd")===0;
-    const root = arm ? j.sho : j.hip, mid = j[(arm?"elb":"kne")+s];
-    const L1 = arm ? EX_FIG_LEN.ua : EX_FIG_LEN.th, L2 = arm ? EX_FIG_LEN.fa : EX_FIG_LEN.sn;
-    const tg = [ja[pin][0]+(jb[pin][0]-ja[pin][0])*t, ja[pin][1]+(jb[pin][1]-ja[pin][1])*t];
-    const dx = tg[0]-root[0], dy = tg[1]-root[1], d = Math.min(L1+L2-0.01, Math.max(Math.abs(L1-L2)+0.01, Math.hypot(dx,dy)));
-    const side = Math.sign((mid[0]-root[0])*dy - (mid[1]-root[1])*dx) || 1;
-    const base = Math.atan2(dy,dx), al = Math.acos((L1*L1+d*d-L2*L2)/(2*L1*d));
-    const a1 = base - side*al, m = [root[0]+L1*Math.cos(a1), root[1]+L1*Math.sin(a1)];
-    const a2 = Math.atan2(root[1]+dy*d/Math.hypot(dx,dy)-m[1], root[0]+dx*d/Math.hypot(dx,dy)-m[0]);
-    pose[(arm?"ua":"th")+s] = a1*180/Math.PI; pose[(arm?"fa":"sn")+s] = a2*180/Math.PI;
-  });
-  return pose;
-}
-
-function exFigDraw(fig, pose){
-  const j = exFigJoints(pose), f = n=> n.toFixed(1);
-  const ln = (p,q)=>'<line x1="'+f(p[0])+'" y1="'+f(p[1])+'" x2="'+f(q[0])+'" y2="'+f(q[1])+'"/>';
-  const limbs = s=> ln(j.sho,j["elb"+s])+ln(j["elb"+s],j["hnd"+s]);
-  const legs = s=> ln(j.hip,j["kne"+s])+ln(j["kne"+s],j["ank"+s])+ln(j["ank"+s],j["toe"+s]);
-  let back = "", front = "";
-  (fig.props||[]).forEach(pr=>{
-    if(pr.t==="bench") back += '<g class="exf-eq"><rect x="'+pr.x+'" y="'+pr.y+'" width="'+pr.w+'" height="7" rx="3"/><line x1="'+(pr.x+10)+'" y1="'+(pr.y+7)+'" x2="'+(pr.x+10)+'" y2="'+EX_FIG_GROUND+'"/><line x1="'+(pr.x+pr.w-10)+'" y1="'+(pr.y+7)+'" x2="'+(pr.x+pr.w-10)+'" y2="'+EX_FIG_GROUND+'"/></g>';
-    else if(pr.t==="pullbar") back += '<g class="exf-eq"><line x1="'+pr.x+'" y1="'+pr.y+'" x2="'+(pr.x+70)+'" y2="'+pr.y+'"/><line x1="'+(pr.x+70)+'" y1="'+(pr.y-25)+'" x2="'+(pr.x+70)+'" y2="'+(pr.y+25)+'"/><circle cx="'+pr.x+'" cy="'+pr.y+'" r="4"/></g>';
-    else {
-      const c = j[pr.on], x = c[0]+(pr.dx||0), y = c[1]+(pr.dy||0);
-      const el = pr.t==="plate" ? '<circle class="exf-plate" cx="'+f(x)+'" cy="'+f(y)+'" r="18"/><circle class="exf-hub" cx="'+f(x)+'" cy="'+f(y)+'" r="2.5"/>'
-                                : '<circle class="exf-plate" cx="'+f(x)+'" cy="'+f(y)+'" r="6"/>';
-      if(pr.t==="plate") back += el; else front += el; // disque derrière le corps, haltère devant la main
-    }
-  });
-  return (fig.ground===false ? "" : '<line class="exf-ground" x1="8" y1="'+EX_FIG_GROUND+'" x2="192" y2="'+EX_FIG_GROUND+'"/>')
-    + back
-    + '<g class="exf-far">'+limbs("F")+legs("F")+'</g>'
-    + '<g class="exf-body">'+ln(j.hip,j.sho)+legs("N")+'<circle cx="'+f(j.head[0])+'" cy="'+f(j.head[1])+'" r="'+EX_FIG_LEN.head+'"/>'+limbs("N")+'</g>'
-    + front;
-}
-
-const EX_FIG_CSS = '.exf{color:var(--ink,#19160f)}.exf line{stroke-linecap:round}.exf-body,.exf-far{stroke:currentColor;stroke-width:5;fill:none}.exf-body circle{fill:var(--bg2,#fff);stroke-width:4.5}.exf-far{opacity:.32}.exf-eq{stroke:var(--sub,#6b6558);stroke-width:4;fill:var(--sub,#6b6558)}.exf-plate{fill:var(--ember,#ff6a39);stroke:none}.exf-hub{fill:var(--bg2,#fff)}.exf-ground{stroke:var(--line,#e3ddcf);stroke-width:3}';
-
-function exFigureHas(name){ return !!EX_FIGS[name]; }
-
-/* SVG fixe d'une pose ("a" ou "b"), ou d'un instant t entre 0 et 1. */
-function exFigureSVG(name, which){
-  const fig = EX_FIGS[name]; if(!fig) return "";
-  const pose = typeof which==="number" ? exFigFrame(fig, which) : fig[which||"a"];
-  return '<svg class="exf" viewBox="0 0 200 210" role="img" aria-label="'+name.replace(/"/g,"&quot;")+'">'+exFigDraw(fig, pose)+'</svg>';
-}
-
-/* Anime un <svg> créé par exFigureSVG : pause en haut, mouvement, pause en bas, retour. */
-function exFigureAnimate(svg, name){
-  const fig = EX_FIGS[name]; if(!fig || !svg) return ()=>{};
-  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const P = 2600, ease = t=> t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
-  let raf = 0, start = performance.now();
-  const at = now=>{ const u = ((now-start)%P)/P;
-    if(reduce) return u<.5 ? 0 : 1;
-    if(u<.15) return 0; if(u<.5) return ease((u-.15)/.35); if(u<.65) return 1; return 1-ease((u-.65)/.35); };
-  const tick = now=>{ if(!svg.isConnected){ return; } svg.innerHTML = exFigDraw(fig, exFigFrame(fig, at(now))); raf = requestAnimationFrame(tick); };
-  raf = requestAnimationFrame(tick);
-  return ()=> cancelAnimationFrame(raf);
-}
-
+})();
