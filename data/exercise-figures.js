@@ -748,3 +748,72 @@ Object.assign(EX_FIGS, {
       a:{ hip:[56,144], tr:-92, ua:80, fa:10, th:0, sn:76, ft:40 }, b:{ hip:[56,144], tr:-92, ua:80, fa:10, th:0, sn:76, ft:-28 } }
   });
 })();
+
+/* ----- Ischios et fessiers ----- */
+(function(){
+  const D = EX_FIGS["Soulevé de terre (barre)"], X = EX_FIGS["Extension lombaire (banc à 45°)"];
+  const fc = EXF.face;
+  // Soulevé de terre roumain : debout → charnière de hanche, genoux à peine fléchis.
+  const up = { hip:[94,119], tr:-90, ft:0, ua:94, fa:92, ik:{ ankN:[94,197] } };
+  const rdl = (hip, hand)=> ({ hip, tr:-12, hd:-4, ft:0, ik:{ ankN:[94,197], hndN:hand } });
+  const rdlA = up, rdlB = rdl([70,124], [104,166]), sldB = rdl([73,123], [106,172]);
+  // Hip thrust : épaules sur le banc, tête à gauche, pieds au sol.
+  const ht = (hip, tr, o)=> Object.assign({ hip, tr, hd:tr<-150||tr>150 ? 190 : -150, ft:0, ik:{ ankN:[140,197], hndN:[hip[0]-2, hip[1]-15] } }, o);
+  const htA = ht([90,180], -137), htB = ht([103,147], 180);
+  const htBench = { t:"bench", x:8, y:152, w:50, legs:[0.3] };
+  // Pont fessier : épaules au sol.
+  const gb = (hip, tr)=> ({ hip, tr, hd:-170, ua:-2, fa:-2, ft:0, ik:{ ankN:[132,197] } });
+  // Leg curl allongé : sur le ventre, tête à droite.
+  const lc = (sn)=> ({ hip:[82,140], tr:-4, hd:6, ua:100, fa:70, th:180, sn, ft:sn-90 });
+  const lcProps = [{ t:"bench", x:56, y:147, w:100, legs:[0.15,0.85] }, { t:"padOn", on:"ankN", dx:2, dy:-6, r:5 }];
+  // Leg curl assis.
+  const ls = (sn)=> ({ hip:[66,150], tr:-96, ua:95, fa:60, th:0, sn, ft:sn-90 });
+  // Kickback debout (buste penché, mains sur la machine).
+  const kb = (th, sn)=> ({ hip:[92,121], tr:-62, hd:-50, ua:-10, fa:-20, thF:92, snF:88, ftF:0, th, sn, ft:sn-90, ik:{ ankF:[96,197] } });
+  // Quadrupédie (genou du fond au sol).
+  const qd = (th, sn)=> ({ hip:[80,157], tr:-17, hd:-10, ua:94, fa:94, thF:90, snF:180, ftF:165, th, sn, ft:sn-90 });
+  // Abduction / adduction debout de face.
+  const ab = (th)=> fc({ ua:100, fa:95, th, sn:th, thF:92, snF:90 });
+
+  Object.assign(EX_FIGS, {
+    "Soulevé de terre roumain (haltères)": { props:[{ t:"db", on:"hndN" }], a:rdlA, b:rdlB },
+    "Soulevé de terre roumain (barre)": { props:D.props, a:rdlA, b:rdlB },
+    "Soulevé de terre jambes tendues (barre)": { props:D.props, a:rdlA, b:sldB },
+    "Soulevé de terre sumo (barre)": { view:"face", props:[{ t:"barF" }], pin:["ankN","ankF"],
+      a:fc({ hip:[100,150], tr:-90, ua:96, fa:92, ik:{ ankN:[140,197] } }), b:fc({ hip:[100,128], tr:-90, ua:96, fa:92, ik:{ ankN:[140,197] } }) },
+    "Good morning (barre)": { noElbowCheck:true, props:[{ t:"plate", on:"sho", dx:-5, dy:3 }],
+      a:Object.assign({}, up, { ua:120, fa:-72 }), b:{ hip:[70,124], tr:-10, hd:0, ft:0, ua:150, fa:-30, ik:{ ankN:[94,197] } } },
+    "Leg curl (machine)": { support:true, props:lcProps, a:lc(180), b:lc(-80) },
+    "Leg curl allongé (machine)": { support:true, props:lcProps, a:lc(180), b:lc(-80) },
+    "Leg curl assis (machine)": { support:true, props:[{ t:"seat", x:48, y:156, w:46, back:[58,152,54,100] }, { t:"padOn", on:"ankN", dx:4, r:5 }, { t:"padOn", on:"kneN", dy:-7, r:5 }],
+      a:ls(6), b:ls(112) },
+    "Leg curl debout unilatéral (machine)": { props:[{ t:"padOn", on:"ankN", dx:-5, r:5 }, { t:"pad", p:[130,60,130,200] }],
+      a:{ hip:[95,119], tr:-84, ua:-10, fa:-20, th:92, sn:92, ft:2, thF:90, snF:90, ftF:0 }, b:{ hip:[95,119], tr:-84, ua:-10, fa:-20, th:96, sn:200, ft:60, thF:90, snF:90, ftF:0 } },
+    "Nordic curl": { props:[{ t:"padOn", on:"ankN", dy:-7, r:5 }],
+      a:{ at:["kneN",66,195], tr:-90, ua:92, fa:80, th:90, sn:180, ft:165 }, b:{ at:["kneN",66,195], tr:-32, hd:-20, ua:30, fa:20, th:148, sn:180, ft:165 } },
+    "Hip thrust / fessier (machine)": { support:true, props:[htBench, { t:"padOn", on:"hip", dy:-7, r:6 }, { t:"lever", on:"hip", pivot:[176,140] }], a:htA, b:htB },
+    "Hip thrust (barre)": { support:true, props:[htBench, { t:"plate", on:"hip", dy:-18 }], a:htA, b:htB },
+    "Hip thrust unilatéral": { support:true, props:[htBench], a:ht([90,180], -137, { thF:-40, snF:10, ftF:-80 }), b:ht([103,147], 180, { thF:-10, snF:-10, ftF:-90 }) },
+    "Pont fessier / glute bridge": { a:gb([98,192], 180), b:gb([93,168], -150) },
+    "Kickback fessier (poulie)": { props:[{ t:"cable", on:"ankN", from:[160,196] }], a:kb(98, 100), b:kb(146, 146) },
+    "Kickback fessier (machine)": { props:[{ t:"padOn", on:"ankN", dy:-6, r:5 }], touch:["hndN"], a:Object.assign(qd(96, 190), { ft:150 }), b:qd(188, -82) },
+    "Abducteurs (machine)": { view:"face", support:true, props:[{ t:"seat", x:72, y:132, w:56 }, { t:"padOn", on:"kneN", dx:5, r:5 }, { t:"padOn", on:"kneF", dx:-5, r:5 }],
+      a:fc({ hip:[100,120], ua:100, fa:80, th:76, sn:90 }), b:fc({ hip:[100,120], ua:100, fa:80, th:20, sn:90 }) },
+    "Abduction à la poulie": { view:"face", props:[{ t:"cable", on:"ankN", from:[8,192] }], a:ab(98), b:ab(56) },
+    "Marche latérale (élastique)": { view:"face", props:[{ t:"strap", on:"kneN", from:[100,175] }], pin:["ankN","ankF"],
+      a:fc({ hip:[96,130], ua:100, fa:95, ik:{ ankN:[112,197], ankF:[78,197] } }), b:fc({ hip:[108,130], ua:100, fa:95, ik:{ ankN:[146,197], ankF:[78,197] } }) },
+    "Hyperextension fessiers (banc à 45°)": X,
+    "Swing kettlebell": { props:[{ t:"kb", on:"hndN" }], a:{ hip:[70,124], tr:-20, hd:-6, ft:0, ua:120, fa:120, ik:{ ankN:[94,197] } }, b:Object.assign({}, up, { ua:-6, fa:-6 }) },
+    "Pull-through à la poulie": { props:[{ t:"cable", on:"hndN", from:[14,196] }], a:{ hip:[74,126], tr:-16, hd:-6, ft:0, ua:116, fa:116, ik:{ ankN:[96,197] } },
+      b:{ hip:[96,119], tr:-88, ft:0, ua:96, fa:80, ik:{ ankN:[96,197] } } },
+    "Soulevé de terre roumain à la poulie": { props:[{ t:"cable", on:"hndN", from:[150,196] }], a:rdlA, b:rdlB },
+    "Leg curl debout à la poulie (chevillère)": { props:[{ t:"cable", on:"ankN", from:[150,196] }],
+      a:{ hip:[95,119], tr:-86, ua:-10, fa:-20, th:92, sn:92, ft:2, thF:90, snF:90, ftF:0 }, b:{ hip:[95,119], tr:-86, ua:-10, fa:-20, th:96, sn:200, ft:60, thF:90, snF:90, ftF:0 } },
+    "Extension de hanche à la poulie": { props:[{ t:"cable", on:"ankN", from:[160,196] }],
+      a:{ hip:[96,121], tr:-86, ua:-10, fa:-20, thF:90, snF:90, ftF:0, th:84, sn:92, ft:2, ik:{ ankF:[96,197] } }, b:{ hip:[96,121], tr:-82, ua:-10, fa:-20, thF:90, snF:90, ftF:0, th:118, sn:122, ft:32, ik:{ ankF:[96,197] } } },
+    "Hip thrust (machine à disques)": { support:true, props:[htBench, { t:"padOn", on:"hip", dy:-7, r:6 }, { t:"lever", on:"hip", pivot:[176,140], plate:true }], a:htA, b:htB },
+    "Fessiers debout (machine glute)": { props:[{ t:"padOn", on:"kneN", dx:-6, r:5 }, { t:"pad", p:[128,90,140,130] }], a:kb(98, 100), b:kb(146, 146) },
+    "Abducteurs debout (machine)": { view:"face", props:[{ t:"padOn", on:"kneN", dx:6, r:5 }], a:ab(92), b:ab(56) },
+    "Soulevé de terre (kettlebell)": { props:[{ t:"kb", on:"hndN", dy:-1 }], a:Object.assign({}, D.a, { ua:93, fa:94 }), b:D.b }
+  });
+})();
