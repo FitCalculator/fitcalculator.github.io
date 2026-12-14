@@ -817,3 +817,71 @@ Object.assign(EX_FIGS, {
     "Soulevé de terre (kettlebell)": { props:[{ t:"kb", on:"hndN", dy:-1 }], a:Object.assign({}, D.a, { ua:93, fa:94 }), b:D.b }
   });
 })();
+
+/* ----- Abdos ----- */
+(function(){
+  const C = EX_FIGS["Crunch au sol"], P = EX_FIGS["Pompes"];
+  const fc = EXF.face;
+  // Allongé sur le dos au sol, tête à gauche, hanche fixe.
+  const sup = (o)=> Object.assign({ hip:[112,191], tr:180, hd:180, ua:0, fa:0, ft:0 }, o);
+  // Suspendu à la barre.
+  const hang = (o)=> Object.assign({ at:["hndN",100,18], tr:-92, ua:-92, fa:-90, ft:30 }, o);
+  const bar = [{ t:"pullbar", x:100, y:18 }];
+  // Chaise romaine : avant-bras sur les appuis, dos contre le dossier.
+  const rc = (o)=> Object.assign({ at:["elbN",100,92], tr:-90, ua:92, fa:-2, ft:30 }, o);
+  const rcProps = [{ t:"padOn", on:"elbN", dy:3, r:5 }, { t:"pad", p:[88,70,88,140] }, { t:"pad", p:[110,95,110,200] }];
+  // Gainage sur les avant-bras (pointes de pieds au sol).
+  const plank = { at:["toeN",30,198], tr:-7.8, hd:-4, th:172.2, sn:172.2, ft:95, ua:90, fa:0 };
+  // À genoux (poulie haute).
+  const kn = (o)=> Object.assign({ hip:[96,157], th:90, sn:180, ft:165 }, o);
+  // Assis de face en V (russian twist).
+  const tw = (x)=> fc({ hip:[100,168], sct:0.85, th:-20, sn:70, ik:{ hndN:[x+4,128], hndF:[x-4,128] } });
+
+  Object.assign(EX_FIGS, {
+    "Crunch (machine ou poids du corps)": C,
+    "Crunch à la poulie (à genoux)": { props:[{ t:"cable", on:"hndN", from:[96,6] }],
+      a:kn({ tr:-80, hd:-80, ik:{ hndN:[112,100] } }), b:kn({ tr:-24, hd:20, ik:{ hndN:[148,150] } }) },
+    "Crunch inversé": { a:{ at:["sho",64,191], tr:180, hd:180, ua:0, fa:0, th:-90, sn:0, ft:-90 }, b:{ at:["sho",64,191], tr:166, hd:180, ua:0, fa:0, th:-138, sn:-34, ft:-120 } },
+    "Crunch oblique": C,
+    "Crunch bicyclette": { support:true, a:sup({ tr:205, hd:215, ua:-30, fa:-150, th:-16, sn:-16, ft:-90, thF:-100, snF:-6, ftF:-90 }),
+      b:sup({ tr:205, hd:215, ua:-30, fa:-150, thF:-16, snF:-16, ftF:-90, th:-100, sn:-6, ft:-90 }) },
+    "Relevés de jambes": { a:sup({ th:0, sn:0, ft:-80 }), b:sup({ th:-88, sn:-88, ft:-170 }) },
+    "Relevés de jambes suspendu": { ground:false, props:bar, a:hang({ th:90, sn:90 }), b:hang({ th:2, sn:2, ft:-60 }) },
+    "Relevés de genoux suspendu": { ground:false, props:bar, a:hang({ th:90, sn:90 }), b:hang({ th:-4, sn:92, ft:10 }) },
+    "Relevés de genoux (chaise romaine)": { support:true, props:rcProps, a:rc({ th:90, sn:90 }), b:rc({ th:-4, sn:92, ft:10 }) },
+    "Gainage (planche)": { touch:["toeN"], a:plank, b:Object.assign({}, plank, { hd:-10 }) },
+    "Gainage latéral": { view:"face", support:true,
+      a:{ hip:[106,170], tr:194, hd:190, uaF:90, faF:180, ua:-10, fa:-10, th:-4, sn:-4, thF:-2, snF:-2 },
+      b:{ hip:[106,156], tr:180, hd:180, uaF:90, faF:180, ua:-80, fa:-80, th:-2, sn:-2, thF:0, snF:0 } },
+    "Planche commando (gainage dynamique)": { touch:["toeN"], pin:["hndN","hndF"], a:plank, b:{ at:["toeN",30,198], tr:-20, th:160, sn:160, ft:95, ua:103.4, fa:103.4 } },
+    "Roue abdominale / ab wheel": { props:[{ t:"wheel", on:"hndN", dy:1 }],
+      a:{ at:["kneN",56,195], tr:-25, hd:-10, th:70, sn:180, ft:165, ik:{ hndN:[92,189] } },
+      b:{ at:["kneN",56,195], tr:-15, hd:-12, th:165, sn:180, ft:165, ik:{ hndN:[190,189] } } },
+    "Russian twist": { view:"face", support:true, props:[{ t:"ball", on:"hndN", dx:-5, r:8 }], a:tw(78), b:tw(140) },
+    "Mountain climbers": { touch:["hndN"], pin:["ankN","ankF"], a:{ at:["hndN",136,196], tr:-20, ua:103.4, fa:103.4, th:12, sn:150, ft:130, thF:160, snF:160, ftF:95 },
+      b:{ at:["hndN",136,196], tr:-20, ua:103.4, fa:103.4, thF:12, snF:150, ftF:130, th:160, sn:160, ft:95 } },
+    "Hollow hold": { support:true, a:sup({ tr:192, hd:196, ua:188, fa:188, th:-10, sn:-10, ft:-80 }), b:sup({ tr:198, hd:204, ua:195, fa:195, th:-16, sn:-16, ft:-80 }) },
+    "Dead bug": { support:true, a:sup({ ua:-90, fa:-90, th:-90, sn:0, ft:-90 }), b:sup({ ua:186, fa:186, uaF:-90, faF:-90, th:-90, sn:0, ft:-90, thF:-12, snF:-12, ftF:-100 }) },
+    "Toes to bar": { ground:false, props:bar, skip:["epaule"], a:hang({ th:90, sn:90 }), b:hang({ tr:-140, ua:-62, fa:-62, th:-74, sn:-74, ft:-150 }) },
+    "Sit-up": { a:C.a, b:Object.assign({}, C.a, { tr:262, hd:270, ua:-30, fa:-30 }) },
+    "V-up": { support:true, a:sup({ ua:180, fa:180, th:0, sn:0, ft:-80 }), b:sup({ tr:228, hd:230, ua:-48, fa:-48, th:-52, sn:-52, ft:-130 }) },
+    "Woodchopper (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[192,24] }], a:fc({ ik:{ hndN:[150,44], hndF:[142,44] } }), b:fc({ ik:{ hndN:[68,140], hndF:[60,140] } }) },
+    "Pallof press (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[194,100] }], a:fc({ ik:{ hndN:[106,104], hndF:[98,104] } }), b:fc({ sc:0.3, ik:{ hndN:[106,92], hndF:[98,92] } }) },
+    "Dragon flag": { props:[{ t:"bench", x:30, y:178, w:100 }], support:true,
+      a:{ at:["sho",64,172], tr:140, hd:180, ua:192, fa:150, th:-40, sn:-40, ft:-130 }, b:{ at:["sho",64,172], tr:172, hd:180, ua:192, fa:150, th:-8, sn:-8, ft:-98 } },
+    "Crunch debout à la poulie": { props:[{ t:"cable", on:"hndN", from:[96,6] }],
+      a:{ hip:[95,119], tr:-86, hd:-80, ft:0, ik:{ ankN:[95,197], hndN:[108,62] } }, b:{ hip:[90,121], tr:-40, hd:-10, ft:0, ik:{ ankN:[95,197], hndN:[136,102] } } },
+    "Crunch oblique à la poulie": { props:[{ t:"cable", on:"hndN", from:[96,6] }],
+      a:{ hip:[95,119], tr:-86, hd:-80, ft:0, ik:{ ankN:[95,197], hndN:[108,62] } }, b:{ hip:[90,121], tr:-44, hd:-14, ft:0, ik:{ ankN:[95,197], hndN:[132,100] } } },
+    "Woodchopper haut vers bas (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[192,24] }], a:fc({ ik:{ hndN:[150,44], hndF:[142,44] } }), b:fc({ ik:{ hndN:[68,140], hndF:[60,140] } }) },
+    "Woodchopper bas vers haut (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[192,196] }], a:fc({ ik:{ hndN:[150,142], hndF:[142,142] } }), b:fc({ ik:{ hndN:[68,44], hndF:[60,44] } }) },
+    "Relevé de genoux à la poulie (couché)": { props:[{ t:"cable", on:"ankN", from:[196,196] }],
+      a:{ at:["sho",64,191], tr:180, hd:180, ua:0, fa:0, th:-20, sn:0, ft:-90 }, b:{ at:["sho",64,191], tr:170, hd:180, ua:0, fa:0, th:-130, sn:-30, ft:-120 } },
+    "Crunch (machine abdos)": { support:true, props:[{ t:"seat", x:52, y:165, w:36 }, { t:"padOn", on:"sho", dx:10, dy:4, r:6 }, { t:"lever", on:"sho", pivot:[80,40] }],
+      a:{ hip:[70,159], tr:-92, ua:70, fa:-60, th:0, sn:90, ft:0 }, b:{ hip:[70,159], tr:-46, hd:-10, ua:110, fa:-20, th:0, sn:90, ft:0 } },
+    "Rotation du buste (machine obliques)": { view:"face", support:true, props:[{ t:"seat", x:72, y:132, w:56 }],
+      a:fc({ hip:[100,126], th:60, sn:95, ik:{ hndN:[80,96], hndF:[72,96] } }), b:fc({ hip:[100,126], th:60, sn:95, ik:{ hndN:[136,96], hndF:[128,96] } }) },
+    "Chaise romaine / dips-abdos (station)": { support:true, props:rcProps, a:rc({ th:90, sn:90 }), b:rc({ th:-4, sn:92, ft:10 }) },
+    "Rotation médecine-ball (lancer contre le mur)": { view:"face", props:[{ t:"ball", on:"hndN", dx:-6 }], a:fc({ ik:{ hndN:[72,132], hndF:[64,132] } }), b:fc({ ik:{ hndN:[146,64], hndF:[138,64] } }) }
+  });
+})();
