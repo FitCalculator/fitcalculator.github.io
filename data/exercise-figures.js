@@ -444,6 +444,8 @@ Object.assign(EX_FIGS, {
     "Rowing haut / high row (machine)": { props:[{ t:"seat", x:48, y:165, w:36 }, { t:"pad", p:[88,104,94,150] }, { t:"lever", on:"hndN", pivot:[160,20] }],
       a:mr({ ik:{ hndN:[118,72] } }), b:mr({ ik:{ hndN:[84,112] } }) },
     "Pull-over à la poulie (bras tendus)": po,
+    "Pull-over (machine)": { props:[{ t:"seat", x:52, y:165, w:34, back:[60,160,53,96] }, { t:"lever", on:"hndN", pivot:[62,110] }],
+      a:{ hip:[70,159], tr:-98, ua:-106, fa:-102, ik:{ ankN:[112,197] } }, b:{ hip:[70,159], tr:-98, ua:48, fa:52, ik:{ ankN:[112,197] } } },
     "Tirage bras tendus à la corde (poulie)": po,
     "Face pull (poulie)": fp([186,62]),
     "Rowing poulie haute (vers le visage)": fp([186,40]),
