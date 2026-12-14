@@ -6,7 +6,7 @@
    F = membres du fond (plus clairs ; reprennent N si absents).
    Vue de face (view:"face") : N = membres à droite de l'écran, F = à gauche ; F est par
    défaut le miroir de N.
-   Une pose donne : shr hausse les épaules, sc / scu raccourcissent bras entier / bras seul (membre vu de face), tr tronc (hanche→épaule), hd tête, ua bras, fa avant-bras, th cuisse,
+   Une pose donne : shr hausse les épaules, sct raccourcit le tronc, sc / scu raccourcissent bras entier / bras seul (membre vu de face), tr tronc (hanche→épaule), hd tête, ua bras, fa avant-bras, th cuisse,
    sn tibia, ft pied (+ suffixe N/F), et soit "at" [articulation, x, y], soit "hip" [x, y].
    "ik" place des mains / chevilles à des points précis (le coude ou le genou se plie dans
    le sens naturel). Articulations : hip, sho, head, elbN, hndN, kneN, ankN, toeN (+ F).
@@ -65,9 +65,10 @@ function exFigJoints(fig, p){
   const L = EX_FIG_LEN, r = Math.PI/180, front = fig.view==="face", sc = p.sc || 1;
   const v = (o,a,l)=>[o[0]+l*Math.cos(a*r), o[1]+l*Math.sin(a*r)];
   const j = { hip:[0,0] };
-  const neck = v(j.hip, p.tr, L.tr);
+  const lt = L.tr*(p.sct||1); // sct : tronc raccourci (buste penché vers le spectateur)
+  const neck = v(j.hip, p.tr, lt);
   j.head = v(neck, p.hd!=null ? p.hd : p.tr, L.neck+L.head);
-  j.sho = v(j.hip, p.tr, L.tr + (p.shr||0)); // shr : haussement d'épaules
+  j.sho = v(j.hip, p.tr, lt + (p.shr||0)); // shr : haussement d'épaules
 
   ["N","F"].forEach(s=>{
     const g = k=> exFigGet(p, k, s, front);
@@ -91,7 +92,7 @@ function exFigLerp(fig, A, B, t){
   const front = fig.view==="face";
   const a = exFigResolve(fig, A), b = exFigResolve(fig, B);
   const pa = a.hip ? ["hip",a.hip[0],a.hip[1]] : a.at, pb = b.hip ? ["hip",b.hip[0],b.hip[1]] : b.at;
-  const out = { at:[pa[0], pa[1]+(pb[1]-pa[1])*t, pa[2]+(pb[2]-pa[2])*t], sc:(a.sc||1)+((b.sc||1)-(a.sc||1))*t, shr:(a.shr||0)+((b.shr||0)-(a.shr||0))*t };
+  const out = { at:[pa[0], pa[1]+(pb[1]-pa[1])*t, pa[2]+(pb[2]-pa[2])*t], sc:(a.sc||1)+((b.sc||1)-(a.sc||1))*t, shr:(a.shr||0)+((b.shr||0)-(a.shr||0))*t, sct:(a.sct||1)+((b.sct||1)-(a.sct||1))*t };
   if(a.scu!=null || b.scu!=null){ const x = a.scu!=null ? a.scu : (a.sc||1), y = b.scu!=null ? b.scu : (b.sc||1); out.scu = x+(y-x)*t; }
   ["tr","hd"].forEach(k=>{ const x = a[k]!=null ? a[k] : a.tr, y = b[k]!=null ? b[k] : b.tr; out[k] = x + (((y-x)%360+540)%360-180)*t; });
   ["ua","fa","th","sn","ft"].forEach(k=>["N","F"].forEach(s=>{
@@ -456,5 +457,80 @@ Object.assign(EX_FIGS, {
       a:{ hip:[55,196], tr:-80, th:0, sn:0, ft:-80, ik:{ hndN:[110,152] } }, b:{ hip:[55,196], tr:-94, th:0, sn:0, ft:-80, ik:{ hndN:[68,168] } } },
     "Tirage horizontal (élastique)": { props:[{ t:"strap", on:"hndN", from:[192,96] }],
       a:EXF.stand({ ik:{ hndN:[146,92] } }), b:EXF.stand({ ik:{ hndN:[106,108] } }) }
+  });
+})();
+
+/* ----- Épaules ----- */
+(function(){
+  const M = EX_FIGS["Développé militaire (barre)"];
+  const fc = EXF.face;
+  // Assis de face sur un banc (développés, élévations assises).
+  const fs = o=> fc(Object.assign({ hip:[100,126], th:60, sn:95 }, o));
+  const fseat = { t:"seat", x:72, y:132, w:56 };
+  const pressA = { ua:0, fa:-90 }, pressB = { ua:-72, fa:-96 };
+  const latA = { ua:96, fa:92 }, latB = { ua:-4, fa:4 };
+  const db2 = [{ t:"db", on:"hndN" }, { t:"db", on:"hndF" }];
+  // Machine assise de profil.
+  const sp = o=> Object.assign({ hip:[80,159], tr:-92, th:0, sn:90, ft:0 }, o);
+  const spSeat = { t:"seat", x:62, y:165, w:36, back:[72,160,70,100] };
+  // À genoux au sol.
+  const kn = o=> Object.assign({ hip:[96,157], tr:-88, th:90, sn:180, ft:165 }, o);
+
+  Object.assign(EX_FIGS, {
+    "Développé militaire (Smith)": { props:[{ t:"rail", x:105 }, { t:"plate", on:"hndN" }], pin:["hndN"],
+      a:EXF.stand({ ik:{ hndN:[106,70] } }, 92), b:EXF.stand({ ik:{ hndN:[105,18] } }, 92) },
+    "Développé épaules (haltères)": { view:"face", support:true, props:[fseat].concat(db2), a:fs(pressA), b:fs(pressB) },
+    "Développé épaules unilatéral (haltère)": { view:"face", support:true, props:[fseat, { t:"db", on:"hndN" }],
+      a:fs({ ua:0, fa:-90, uaF:96, faF:92 }), b:fs({ ua:-72, fa:-96, uaF:96, faF:92 }) },
+    "Développé épaules (machine)": { support:true, props:[spSeat, { t:"lever", on:"hndN", pivot:[150,190] }],
+      a:sp({ ik:{ hndN:[96,108] } }), b:sp({ ik:{ hndN:[90,58] } }) },
+    "Développé Arnold (haltères)": { view:"face", support:true, props:[fseat].concat(db2), a:fs({ scu:-0.35, ua:0, fa:-90 }), b:fs(pressB) },
+    "Landmine press": { props:[{ t:"lever", on:"hndN", pivot:[14,196], plate:true }],
+      a:{ hip:[92,122], tr:-82, uaF:95, faF:90, ik:{ ankN:[118,197], ankF:[64,187], hndN:[112,86] }, ftF:70 },
+      b:{ hip:[95,122], tr:-78, uaF:95, faF:90, ik:{ ankN:[118,197], ankF:[64,187], hndN:[140,38] }, ftF:70 } },
+    "Pike push-up": { pin:["hndN","hndF","ankN","ankF"], touch:["hndN","toeN"],
+      a:{ hip:[56,111], tr:50, hd:60, ft:70, ik:{ ankN:[36,186.7], hndN:[110,197] } },
+      b:{ hip:[57,112], tr:62, hd:82, ft:70, ik:{ ankN:[36,186.7], hndN:[110,197] } } },
+    "Handstand push-up": { props:[{ t:"wall", x:110 }], pin:["hndN","hndF"], touch:["hndN"],
+      a:{ hip:[100,95], tr:90, hd:90, ua:90, fa:90, th:-90, sn:-90, ft:-180 },
+      b:{ hip:[100,124], tr:90, hd:90, th:-90, sn:-90, ft:-180, ik:{ hndN:[100,197] } } },
+    "Élévations latérales (haltères)": { view:"face", props:db2, a:fc(latA), b:fc(latB) },
+    "Élévations latérales assis (haltères)": { view:"face", support:true, props:[fseat].concat(db2), a:fs(latA), b:fs(latB) },
+    "Élévations latérales (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[24,196] }],
+      a:fc({ ua:100, fa:110, uaF:96, faF:92 }), b:fc({ ua:-4, fa:4, uaF:96, faF:92 }) },
+    "Élévations latérales (machine)": { view:"face", support:true, props:[fseat, { t:"padOn", on:"elbN", r:5 }, { t:"padOn", on:"elbF", r:5 }],
+      a:fs({ ua:96, fa:60 }), b:fs({ ua:-2, fa:-60 }) },
+    "Élévations frontales (haltères)": { props:[{ t:"db", on:"hndN" }], a:EXF.stand({ ua:88, fa:88 }), b:EXF.stand({ ua:-4, fa:-6 }) },
+    "Élévations frontales (poulie)": { props:[{ t:"cable", on:"hndN", from:[60,196] }], a:EXF.stand({ ua:88, fa:88 }), b:EXF.stand({ ua:-4, fa:-6 }) },
+    "Élévations frontales (disque)": { props:[{ t:"disc", on:"hndN", r:12 }], a:EXF.stand({ ua:86, fa:86 }), b:EXF.stand({ ua:-6, fa:-8 }) },
+    "Oiseau / deltoïde arrière (machine)": { view:"face", support:true, props:[fseat, { t:"padOn", on:"hndN", r:4 }, { t:"padOn", on:"hndF", r:4 }],
+      a:fs({ sc:-0.3, ua:0, fa:0 }), b:fs({ ua:0, fa:0 }) },
+    "Oiseau (haltères, buste penché)": { view:"face", props:db2,
+      a:fc({ hip:[100,118], sct:0.5, hd:90, ua:92, fa:90, th:96, sn:84 }), b:fc({ hip:[100,118], sct:0.5, hd:90, ua:6, fa:2, th:96, sn:84 }) },
+    "Oiseau à la poulie (croisé)": { view:"face", props:[{ t:"cable", on:"hndN", from:[12,64] }, { t:"cable", on:"hndF", from:[188,64] }],
+      a:fc({ sc:-0.3, ua:0, fa:0 }), b:fc({ ua:-2, fa:-2 }) },
+    "Y-raise (haltères, banc incliné)": { props:[{ t:"bench", x:74, y:155, ang:-40, w:62, legs:[0.2] }, { t:"db", on:"hndN" }],
+      a:{ hip:[70,150], tr:-40, hd:-30, ua:90, fa:90, ft:80, ik:{ ankN:[26,188] } },
+      b:{ hip:[70,150], tr:-40, hd:-36, ua:-34, fa:-34, ft:80, ik:{ ankN:[26,188] } } },
+    "Rowing menton (barre)": { view:"face", props:[{ t:"barF" }], a:fc({ ik:{ hndN:[106,126] } }), b:fc({ ik:{ hndN:[106,70] } }) },
+    "Rowing menton (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[103,196] }, { t:"cable", on:"hndF", from:[97,196] }],
+      a:fc({ ik:{ hndN:[106,126] } }), b:fc({ ik:{ hndN:[106,70] } }) },
+    "Rotations externes (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[12,102] }],
+      a:fc({ ua:90, fa:180, uaF:96, faF:92 }), b:fc({ ua:90, fa:4, uaF:96, faF:92 }) },
+    "Rotations internes (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[190,102] }],
+      a:fc({ ua:90, fa:4, uaF:96, faF:92 }), b:fc({ ua:90, fa:180, uaF:96, faF:92 }) },
+    "Élévation latérale derrière le dos (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[24,196] }],
+      a:fc({ ua:100, fa:110, uaF:96, faF:92 }), b:fc({ ua:-4, fa:4, uaF:96, faF:92 }) },
+    "Élévation en Y à la poulie": { view:"face", props:[{ t:"cable", on:"hndN", from:[24,196] }, { t:"cable", on:"hndF", from:[176,196] }],
+      a:fc({ ik:{ hndN:[94,132] } }), b:fc({ ua:-58, fa:-58 }) },
+    "Face pull à genoux (poulie)": { props:[{ t:"cable", on:"hndN", from:[186,100] }], skip:["coude","epaule","cheville"],
+      a:kn({ ik:{ hndN:[148,104] } }), b:kn({ ua:180, fa:-38 }) },
+    "Développé épaules à la poulie": { view:"face", props:[{ t:"cable", on:"hndN", from:[176,196] }, { t:"cable", on:"hndF", from:[24,196] }],
+      a:fc(pressA), b:fc(pressB) },
+    "Développé épaules iso-latéral (machine à disques)": { support:true, props:[spSeat, { t:"lever", on:"hndN", pivot:[150,190], plate:true }],
+      a:sp({ ik:{ hndN:[96,108] } }), b:sp({ ik:{ hndN:[90,58] } }) },
+    "Élévations latérales assis (machine)": { view:"face", support:true, props:[fseat, { t:"padOn", on:"elbN", r:5 }, { t:"padOn", on:"elbF", r:5 }],
+      a:fs({ ua:96, fa:60 }), b:fs({ ua:-2, fa:-60 }) },
+    "Développé épaules (kettlebell)": { view:"face", props:[{ t:"kb", on:"hndN" }, { t:"kb", on:"hndF" }], a:fc(pressA), b:fc(pressB) }
   });
 })();
