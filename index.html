@@ -809,10 +809,10 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=89" as="script">
-<link rel="preload" href="data/foods.js?v=89" as="script">
-<link rel="preload" href="data/exercises.js?v=89" as="script">
-<link rel="preload" href="app.js?v=89" as="script">
+<link rel="preload" href="data/i18n-en.js?v=90" as="script">
+<link rel="preload" href="data/foods.js?v=90" as="script">
+<link rel="preload" href="data/exercises.js?v=90" as="script">
+<link rel="preload" href="app.js?v=90" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -1355,7 +1355,7 @@ body.fc-ready #authScreen{opacity:1}
     <li>Ton suivi : repas, pas, cardio, pesées, séances, compléments, photo de profil si tu en mets une.</li></ul>
     <h4>Où et pourquoi</h4>
     <p>Les données sont stockées chez Supabase (hébergement de base de données) et en cache sur ton appareil pour fonctionner hors ligne. Elles servent uniquement à faire fonctionner l'app : calcul des objectifs, suivi, coach repas. Chaque compte ne peut lire que ses propres données.</p>
-    <p>Coach IA : quand tu poses une question au coach ou que l'app estime un plat inconnu, ta question, tes objectifs et ce que tu as mangé aujourd'hui sont envoyés au modèle Gemma de Google (Google AI Studio, offre gratuite) via le service OpenRouter, sans ton e-mail ni ton nom. Sur cette offre gratuite, Google peut utiliser ces échanges pour améliorer ses services : n'écris pas d'informations personnelles dans tes questions au coach.</p>
+    <p>Coach IA : quand tu poses une question au coach ou que l'app estime un plat inconnu, ta question, tes objectifs et ce que tu as mangé aujourd'hui sont envoyés via le service OpenRouter au modèle Gemma de Google (Google AI Studio, offre gratuite) ou, quand Google est saturé, au modèle Nemotron de NVIDIA (offre gratuite), sans ton e-mail ni ton nom. Sur ces offres gratuites, Google et NVIDIA peuvent utiliser ces échanges pour améliorer leurs services : n'écris pas d'informations personnelles dans tes questions au coach.</p>
     <h4>Ce qui est partagé</h4>
     <p>Rien n'est vendu ni utilisé pour de la publicité. Seuls les produits que tu scannes (nom, code-barres et valeurs pour 100 g) rejoignent la base commune visible par les autres utilisateurs, sans ton nom ; les aliments saisis à la main restent dans ton compte. Quand tu scannes un produit, seul le code-barres est envoyé à Open Food Facts.</p>
     <h4>Tes droits</h4>
@@ -1451,7 +1451,7 @@ body.fc-ready #authScreen{opacity:1}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=89","data/foods.js?v=89","data/exercises.js?v=89","app.js?v=89"]</script>
-<script src="auth.js?v=89"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=90","data/foods.js?v=90","data/exercises.js?v=90","app.js?v=90"]</script>
+<script src="auth.js?v=90"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Fitcalculator : IA du coach repas et de l'estimation des plats.
-// Modèles : Gemma 4 31B (principal) puis Gemma 4 26B (secours), via OpenRouter, en variantes ":free" (prix 0 $).
-// OpenRouter les sert avec la clé Google AI Studio ajoutée dans OpenRouter (BYOK, offre gratuite de Google).
+// Modèles : Gemma 4 31B (principal), Gemma 4 26B (secours), puis Nemotron 3 Ultra de NVIDIA (secours quand Google sature),
+// via OpenRouter, en variantes ":free" (prix 0 $). OpenRouter sert Gemma avec la clé Google AI Studio ajoutée dans OpenRouter (BYOK).
 // Les clés OpenRouter restent ici, côté serveur (secrets Supabase GEMMA_API_KEY_31B et GEMMA_API_KEY) :
 // elles ne sont jamais envoyées au navigateur et ne doivent jamais être écrites dans ce dépôt (public).
 // Garde-fou : seuls les modèles qui finissent par ":free" sont appelés, un modèle payant est ignoré.
@@ -14,10 +14,13 @@ const admin = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { a
 const DAILY_LIMIT = Number(Deno.env.get("AI_DAILY_LIMIT") || 80);
 const ORIGINS = ["https://fitcalculator.github.io", "http://localhost:8766", "http://localhost:8767"];
 
-type Route = { via: "openrouter" | "google"; model: string; keyName: string };
+type Route = { via: "openrouter" | "google"; model: string; keyName: string; extra?: Record<string, unknown> };
 const ROUTES: Route[] = [
   { via: "openrouter", model: Deno.env.get("GEMMA_MODEL_31B") || "google/gemma-4-31b-it:free", keyName: "GEMMA_API_KEY_31B" },
   { via: "openrouter", model: Deno.env.get("GEMMA_MODEL_26B") || "google/gemma-4-26b-a4b-it:free", keyName: "GEMMA_API_KEY" },
+  { via: "openrouter", model: Deno.env.get("FALLBACK_MODEL") || "nvidia/nemotron-3-ultra-550b-a55b:free", keyName: "GEMMA_API_KEY_31B",
+    // Sans réflexion préalable, Nemotron répond en 7 à 9 s au lieu de 50 s (test du 14/12).
+    extra: { reasoning: { enabled: false } } },
   { via: "google", model: "gemma-4-31b-it", keyName: "GOOGLE_AI_API_KEY" },
   { via: "google", model: "gemma-4-26b-a4b-it", keyName: "GOOGLE_AI_API_KEY" },
 ].filter(r => r.via !== "openrouter" || r.model.endsWith(":free")) as Route[];
@@ -31,6 +34,7 @@ const SYSTEM = [
   "N'estime que des aliments et des boissons, jamais un médicament ou un complément.",
   "Ton ton est celui d'un coach sportif bienveillant : conseils simples et pratiques. Pas de diagnostic, pas de traitement, pas de dosage de complément ou de médicament,",
   "pas de promesse de santé ; pour une douleur ou une question médicale, invite à demander à un professionnel de santé.",
+  "Réponds dans la langue demandée par la consigne (français ou anglais) ; si aucune n'est indiquée, en français.",
   "Tu réponds UNIQUEMENT avec un objet JSON valide, au format demandé, sans texte autour.",
 ].join(" ");
 
@@ -64,7 +68,7 @@ async function ask(route: Route, key: string, prompt: string, temperature: numbe
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST", signal: ctrl.signal,
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "HTTP-Referer": "https://fitcalculator.github.io", "X-Title": "Fitcalculator" },
-        body: JSON.stringify({ model: route.model, messages: [{ role: "user", content: text }], temperature, max_tokens: 1500 }),
+        body: JSON.stringify({ model: route.model, messages: [{ role: "user", content: text }], temperature, max_tokens: 1500, ...(route.extra || {}) }),
       });
       if (!r.ok) return fromStatus(r.status);
       const j = await r.json();
