@@ -1,4 +1,4 @@
-// Fitcalculator : IA du coach repas et de l'estimation des plats.
+// Fitcalculator : IA du coach (repas, estimation des plats, exécution des exercices du répertoire).
 // Modèles : Nemotron 3 Ultra de NVIDIA (principal) puis Nemotron 3.5 Super (secours), via OpenRouter, en variantes ":free" (prix 0 $).
 // Gemma 4 (Google) a été retiré le 14/12/2026 : il était sans cesse saturé sur l'offre gratuite.
 // Les clés OpenRouter restent ici, côté serveur (secrets Supabase GEMMA_API_KEY_31B et GEMMA_API_KEY, noms d'origine gardés) :
@@ -22,7 +22,8 @@ const ROUTES: Route[] = [
 ].filter(r => r.model.endsWith(":free"));
 
 const SYSTEM = [
-  "Tu es le coach repas de l'application Fitcalculator (suivi des séances de sport et de l'alimentation : sèche, maintien, prise de masse).",
+  "Tu es le coach de l'application Fitcalculator (suivi des séances de sport et de l'alimentation : sèche, maintien, prise de masse) : repas et exécution des exercices.",
+  "Pour un exercice, explique l'exécution (placement, mouvement, respiration, erreur fréquente) et ne cite que des exercices du répertoire fourni, avec leur nom exact.",
   "Tu proposes des idées de repas concrets avec les aliments de la base fournie, en gardant leurs noms exacts ;",
   "l'application recalcule elle-même les kcal et macros à partir de ta liste d'aliments et de grammes : vise des plats réalistes et des portions sensées.",
   "Quand on te demande d'estimer un plat ou un aliment absent de la base, donne une valeur chiffrée réaliste (décompose en ingrédients et portions typiques),",

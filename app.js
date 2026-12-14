@@ -1507,11 +1507,13 @@ function renderChat(){
   }
   box.innerHTML = chatLog.map((m,mi)=>{ coachFridgeShown = !!m.fridge; return m.from==="me"
     ? '<div class="msg me" data-notr>'+escapeHtml(m.text)+'</div>'
-    : '<div class="msg coach">'+(m.pending?'<span class="typing"><i></i><i></i><i></i></span>':(m.ai?'<span data-notr>'+escapeHtml(m.text)+'</span>':escapeHtml(m.text)))+(m.note&&!m.pending?'<div class="co-tip" style="margin-top:6px">'+escapeHtml(m.note)+'</div>':'')+
+    : '<div class="msg coach">'+(m.pending?'<span class="typing"><i></i><i></i><i></i></span>':(m.ai?'<span data-notr style="white-space:pre-line">'+escapeHtml(m.text)+'</span>':escapeHtml(m.text)))+
+        (!m.pending&&m.ex&&m.ex.length?'<div class="co-list">'+m.ex.map(exFigCardHtml).join("")+'</div>':'')+(m.note&&!m.pending?'<div class="co-tip" style="margin-top:6px">'+escapeHtml(m.note)+'</div>':'')+
         (m.options&&m.options.length?'<div class="co-list">'+m.options.map((o,oi)=>optionHtml(o,mi,oi,m.meal,m.plan)).join("")+
           (m.plan&&m.options.length>1?'<button type="button" class="btn btn-primary btn-block co-addall" data-coaddall="'+mi+'">Ajouter tout le plan au journal</button>':'')+'</div>':'')+
         (m.fridgeCta?'<button type="button" class="btn btn-sm btn-white" data-openfridge="1" style="margin-top:10px">Remplir mon frigo</button>':'')+'</div>';
   }).join("");
+  exFigStart(box);
   box.scrollTop = box.scrollHeight;
 }
 
@@ -1571,6 +1573,18 @@ async function coachAI(q, local){
 async function askCoach(q){
   q = String(q||"").trim(); if(!q) return;
   chatLog.push({from:"me", text:q});
+  if(coachIsExQuestion(q)){
+    const cands = exMentioned(q).filter(exHasFig);
+    const em = { from:"coach", text:coachExLocal(cands), ex:cands.slice(0,1) };
+    chatLog.push(em);
+    if(sampleFn){
+      em.pending = true; renderChat();
+      try{ const ai = await coachExAI(q, cands); if(ai.text){ em.text = ai.text; em.ai = true; } const ex = ai.ex.filter(exHasFig); if(ex.length) em.ex = cands.length && !ex.includes(cands[0]) ? [cands[0]].concat(ex).slice(0,3) : ex; }
+      catch(e){ em.note = aiErrMsg(e); }
+      em.pending = false;
+    }
+    renderChat(); return;
+  }
   const local = localReply(q);
   const msg = { from:"coach", text:local.text, options:local.options, meal:local.meal, plan:local.plan, fridge: !!(coachFridge && coachFridge.fams.size), fridgeCta: local.fridgeCta };
   chatLog.push(msg);
@@ -3456,6 +3470,77 @@ function exLabel(n){ return LANG==="en" ? (I18N_EN[n] || n) : n; }
 const EX_INDEX = EX_DB.map(([n,g,k,r])=>({ n, g, k, r, key: normTxt(n), hay: normTxt(n+" "+(I18N_EN[n]||"")+" "+g+" "+(EX_GROUP_WORDS[g]||"")) }));
 const EX_BY_KEY = new Map(EX_INDEX.map(e=>[e.key, e]));
 EX_INDEX.forEach(e=>{ const en = I18N_EN[e.n]; if(en){ const k = normTxt(en); if(!EX_BY_KEY.has(k)) EX_BY_KEY.set(k, e); } });
+/* ----- Dessins des exercices (bonhommes bâton faits main, data/exercise-figures.js) ----- */
+const EXF_OK = typeof exFigureHas === "function" && typeof exFigureSVG === "function";
+if(EXF_OK && typeof EX_FIG_CSS === "string"){
+  const st = document.createElement("style");
+  st.textContent = EX_FIG_CSS + ".exfig-card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:10px 10px 8px}"+
+    ".exfig-t{font-weight:700;font-size:14px}.exfig-s{color:var(--sub);font-size:12px;margin:1px 0 4px}"+
+    ".exfig-anim svg{width:100%;max-width:300px;height:auto;display:block;margin:0 auto}"+
+    ".exfig-poses{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.exfig-poses figure{margin:0;text-align:center;color:var(--sub);font-size:11px}"+
+    ".exfig-poses svg{width:100%;height:auto;display:block;background:var(--bg);border-radius:10px}.ex-fig-box{margin:8px 0 4px}";
+  document.head.appendChild(st);
+}
+function exHasFig(n){ return EXF_OK && !!n && exFigureHas(n); }
+function exFigCardHtml(n){
+  if(!exHasFig(n)) return "";
+  const e = EX_BY_KEY.get(normTxt(n)), r = e && e.r ? (/\d$/.test(e.r) ? e.r+" reps" : e.r) : "";
+  return '<div class="exfig-card"><div class="exfig-t" data-notr>'+escapeHtml(exLabel(n))+'</div>'+(e?'<div class="exfig-s">'+escapeHtml(e.g)+(r?' · '+escapeHtml(r):'')+'</div>':'')+
+    '<div class="exfig-anim" data-exanim="'+escapeHtml(n)+'">'+exFigureSVG(n,"a")+'</div>'+
+    '<div class="exfig-poses"><figure>'+exFigureSVG(n,"a")+'Début</figure><figure>'+exFigureSVG(n,"b")+'Fin</figure></div></div>';
+}
+function exFigStart(root){
+  if(!EXF_OK || !root) return;
+  root.querySelectorAll("[data-exanim]").forEach(d=>{ const svg = d.querySelector("svg"); if(svg && !svg.dataset.exf){ svg.dataset.exf = "1"; exFigureAnimate(svg, d.dataset.exanim); } });
+}
+/* Exercices du répertoire cités dans une phrase (« comment faire un développé couché ? »). */
+function exNorm(t){ return normTxt(t).split(" ").filter(Boolean).map(w=>w.length>3 && w.endsWith("s") ? w.slice(0,-1) : w).join(" "); }
+const EX_ALIASES = EX_INDEX.map((e,i)=>{
+  const names = [e.n].concat(I18N_EN[e.n] ? [I18N_EN[e.n]] : []);
+  const al = [];
+  names.forEach(n=>{ const par = exNorm((n.match(/\(([^)]*)\)/)||[])[1]||""); n.replace(/\([^)]*\)/g," ").split("/").forEach(b=>{ const k = exNorm(b); if(k.length>=4) al.push({ k, par }); }); });
+  return { e, i, al };
+});
+function exMentioned(q){
+  const qn = " "+exNorm(q)+" "; const hits = [];
+  EX_ALIASES.forEach(x=>{
+    let best = 0;
+    x.al.forEach(a=>{ if(!qn.includes(" "+a.k+" ")) return;
+      let sc = a.k.length; if(a.par && a.par.split(" ").every(w=>qn.includes(" "+w+" "))) sc += 50; if(sc>best) best = sc; });
+    if(best) hits.push({ n:x.e.n, sc:best, i:x.i });
+  });
+  hits.sort((a,b)=>b.sc-a.sc || a.i-b.i);
+  // on garde les meilleurs : même nom de base, l'exo le plus courant (ordre du répertoire) passe devant
+  return hits.filter(h=>h.sc >= hits[0].sc - 0.5).concat(hits.filter(h=>h.sc < hits[0].sc - 0.5)).map(h=>h.n).filter((n,i,a)=>a.indexOf(n)===i);
+}
+const EX_ASK_RE = /\b(exo|exos|exercice|exercices|exercise|exercises|mouvement|technique|execution|posture)\b/;
+const EX_HOW_RE = /\b(comment|how|faire|fait|montre|schema|dessin|position|placement|forme|bien)\b/;
+function coachIsExQuestion(q){
+  const qn = normTxt(q);
+  if(/\b(kcal|calorie|calories|manger|repas|recette|proteine|proteines|macro|macros)\b/.test(qn) && !EX_ASK_RE.test(qn)) return false;
+  if(EX_ASK_RE.test(qn)) return true;
+  return exMentioned(q).length > 0 && (EX_HOW_RE.test(qn) || qn.split(" ").length <= 4);
+}
+function coachExList(){ return EX_DB.map(([n,g,k,r])=>n+"|"+g+"|"+r).join("\n"); }
+async function coachExAI(q, cands){
+  const prompt =
+    "Tu es le coach sportif de l'utilisateur. Réponds en "+(LANG==="en"?"anglais":"français, en tutoyant")+".\n"+
+    "RÉPERTOIRE D'EXERCICES DE L'APP (nom|groupe|reps) :\n"+coachExList()+"\n\n"+
+    (cands.length ? "Exercices du répertoire reconnus dans la question : "+cands.slice(0,4).join(" ; ")+".\n" : "")+
+    "QUESTION : "+q+"\n\n"+
+    "Réponds avec ce JSON : {\"text\": réponse courte (120 mots max). Si on te demande comment faire un exercice : 3 à 5 étapes courtes, une par ligne "+
+    "(placement, mouvement, respiration, erreur fréquente à éviter). \"exercises\": [1 à 3 noms EXACTS copiés du répertoire, celui dont tu parles en premier]}. "+
+    "Ne cite jamais un exercice absent du répertoire. Pour une douleur ou une blessure, conseille de voir un professionnel de santé.";
+  const data = await sampleFn.json(prompt, { modelTier:"quick", cache:false });
+  const ex = (Array.isArray(data && data.exercises) ? data.exercises : []).map(x=>{ const e = EX_BY_KEY.get(normTxt(String(x||""))); return e ? e.n : null; })
+    .filter((n,i,a)=>n && a.indexOf(n)===i).slice(0,3);
+  return { text: String((data && data.text) || "").trim().slice(0,1400), ex };
+}
+function coachExLocal(cands){
+  if(!cands.length) return "Dis-moi quel exercice tu veux voir, par exemple « comment faire le squat ? ».";
+  const e = EX_BY_KEY.get(normTxt(cands[0]));
+  return "Voici le mouvement : "+exLabel(cands[0])+". Le schéma montre le début, la fin et l'animation entre les deux."+(e && e.r ? " Objectif conseillé : "+e.r+(/\d$/.test(e.r)?" reps":"")+" par série." : "");
+}
 /* muscle tapé -> tous les exos qui le travaillent. [mots reconnus, libellé, groupes, motif sur le nom (optionnel)] */
 const MUSCLES = [
   // { w: mots reconnus, l: libellé, g: groupes ciblés, re: autres exos ciblés, ex: exclus, sec: sollicité en plus }
@@ -4180,6 +4265,7 @@ document.getElementById("sesPill").addEventListener("click", ()=>{
   setTimeout(scrollToCurrentEx, 60);
 });
 setInterval(()=>{ try{ updateSessionProgress(); }catch(e){} }, 30000);
+const exFigOpen = new Set(); // exos dont le schéma est ouvert dans la séance
 function renderExercises(){
   const el = document.getElementById("exerciseList");
   if(!activeSeance.exercises.length){ el.innerHTML = '<div class="empty">Aucun exercice. Ajoute-en un.</div>'; return; }
@@ -4206,12 +4292,19 @@ function renderExercises(){
     }
     return '<div class="ex-card '+(ex.done?"ex-done":"")+'">'+
       '<div class="ex-head"><div class="ex-head-l"><button class="ex-done-check '+(ex.done?"on":"")+'" data-exdone="'+xi+'">'+(ex.done?"✓":"")+'</button><b data-exname="'+xi+'" title="Toucher pour renommer" style="cursor:pointer">'+escapeHtml(ex.name)+' <span style="font-size:11px;color:var(--sub)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></b></div>'+
-      '<button class="set-del" data-exdel="'+xi+'">✕</button></div>'+
+      '<span style="display:flex;gap:6px;align-items:center">'+(exHasFig(ex.name)?'<button type="button" class="rest-btn" data-exfig="'+xi+'" aria-expanded="'+(exFigOpen.has(ex.name)?"true":"false")+'">Mouvement</button>':'')+'<button class="set-del" data-exdel="'+xi+'">✕</button></span></div>'+
+      (exHasFig(ex.name)&&exFigOpen.has(ex.name)?'<div class="ex-fig-box">'+exFigCardHtml(ex.name)+'</div>':'')+
       '<div class="ex-target" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>'+(ex.target?'Objectif : '+escapeHtml(ex.target)+' · ':'')+'Repos '+fmtRest(ex.rest||90)+' entre séries'+(ex.next?' · '+fmtRest(ex.next)+' avant l\'exo suivant':'')+'</span>'+
       '<button class="rest-btn" data-rest="'+(ex.rest||90)+'"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg> '+fmtRest(ex.rest||90)+'</button></div>'+
       prevHtml+sets+'<button class="add-set" data-addset="'+xi+'">+ Série</button></div>';
   }).join("");
   updateSessionProgress();
+  exFigStart(el);
+  el.querySelectorAll("[data-exfig]").forEach(b=>b.addEventListener("click", ()=>{
+    const ex = activeSeance.exercises[Number(b.dataset.exfig)]; if(!ex) return;
+    if(exFigOpen.has(ex.name)) exFigOpen.delete(ex.name); else exFigOpen.add(ex.name);
+    renderExercises();
+  }));
   el.querySelectorAll("[data-w]").forEach(inp=>inp.addEventListener("input", e=>{
     const [xi,si] = e.target.dataset.w.split(":").map(Number);
     activeSeance.exercises[xi].sets[si].weight = parseFloat(e.target.value)||0;
