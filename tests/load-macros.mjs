@@ -1,16 +1,19 @@
 // Charge les formules de calcul (PHASE_FACTOR, ACTIVITY_BY_FREQ, computeGoals)
-// directement depuis index.html, pour tester le vrai code de l'app sans le dupliquer.
-import { readFileSync } from "node:fs";
+// directement depuis le code de l'app (app.js s'il existe, sinon index.html),
+// pour tester le vrai code sans le dupliquer.
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-const html = readFileSync(fileURLToPath(new URL("../index.html", import.meta.url)), "utf8");
+const appJs = fileURLToPath(new URL("../app.js", import.meta.url));
+const source = existsSync(appJs) ? appJs : fileURLToPath(new URL("../index.html", import.meta.url));
+const html = readFileSync(source, "utf8");
 
 const start = html.indexOf("const PHASE_FACTOR");
 const fnStart = html.indexOf("function computeGoals(", start);
 const end = html.indexOf("\n}\n", fnStart);
 if (start < 0 || fnStart < 0 || end < 0) {
-  throw new Error("Bloc de calcul introuvable dans index.html (PHASE_FACTOR / computeGoals) : le test doit être mis à jour.");
+  throw new Error("Bloc de calcul introuvable dans " + source + " (PHASE_FACTOR / computeGoals) : le test doit être mis à jour.");
 }
 const code = html.slice(start, end + 2);
 
