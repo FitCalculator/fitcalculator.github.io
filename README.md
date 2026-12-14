@@ -12,3 +12,13 @@ Pas d'outil de build : les fichiers sont servis tels quels par GitHub Pages.
 - `app.js` : le code de l'application.
 - `ciqual.json` (chargé à l'ouverture) et `off.json` (produits de marque, chargé seulement quand une recherche d'aliment en a besoin).
 - `sw.js` : cache hors ligne. À chaque version, changer `?v=NN` dans `index.html`, `sw.js` et `CACHE`.
+
+## Tests
+
+Les formules de calcul des calories et des macros (`computeGoals`, lu dans `app.js` s'il existe, sinon dans `index.html`) sont testées avec Node 22, sans dépendance :
+
+```
+npm test
+```
+
+Les tests tournent automatiquement sur GitHub Actions à chaque push et pull request.
