@@ -292,9 +292,12 @@
     reportQueue.splice(0).forEach(r => window.fcReportError(r));
     document.body.classList.remove("fc-locked");
     $("authScreen").remove();
-    const s = document.createElement("script");
-    s.textContent = $("appMain").textContent;
-    document.body.appendChild(s);
+    // le code de l'app est dans des fichiers à part (mis en cache) : on les lance dans l'ordre, après la connexion
+    JSON.parse($("appMain").textContent).forEach(src => {
+      const s = document.createElement("script");
+      s.src = src; s.async = false;
+      document.body.appendChild(s);
+    });
   }
 
   if("serviceWorker" in navigator && location.protocol !== "file:"){
