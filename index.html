@@ -765,6 +765,13 @@ body.pill-on .estim-note{margin-bottom:62px}
 .sheet{max-height:88vh;max-height:min(88dvh,calc(100dvh - env(safe-area-inset-top) - 12px));padding-bottom:calc(98px + env(safe-area-inset-bottom));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sheet::before{z-index:4}
 .sheet-head{position:sticky;top:-26px;z-index:3;background:inherit;margin:-26px -18px 12px;padding:26px 18px 10px}
+/* v94 : coach réduit à sa barre sur l'accueil ; fenêtre du coach en plein écran, sans barre d'onglets, fermeture par la croix seulement */
+.coach-bar{margin:0 0 14px}
+body.chat-open nav.tabbar{display:none!important}
+#sheetChat{align-items:stretch;background:var(--bg)}
+#sheetChat .chat-sheet{max-width:560px;height:100vh;height:100dvh;max-height:none;border-radius:0;border-top:none;padding:calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom))}
+#sheetChat .chat-sheet::before{display:none}
+#sheetChat .sheet-head{position:static;margin:0 0 12px;padding:0}
 /* v54 : sports libres, ressenti, programme personnalisable */
 #spSport{width:100%}
 .sp-dur{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -809,11 +816,11 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=93" as="script">
-<link rel="preload" href="data/foods.js?v=93" as="script">
-<link rel="preload" href="data/exercises.js?v=93" as="script">
-<link rel="preload" href="data/exercise-figures.js?v=93" as="script">
-<link rel="preload" href="app.js?v=93" as="script">
+<link rel="preload" href="data/i18n-en.js?v=94" as="script">
+<link rel="preload" href="data/foods.js?v=94" as="script">
+<link rel="preload" href="data/exercises.js?v=94" as="script">
+<link rel="preload" href="data/exercise-figures.js?v=94" as="script">
+<link rel="preload" href="app.js?v=94" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -877,10 +884,7 @@ body.fc-ready #authScreen{opacity:1}
       </div>
     </div>
 
-    <div class="card coach-card" id="coachChatCard">
-      <h3>Coach repas</h3>
-      <div class="cc-left" id="ccLeft"></div>
-      <div class="cc-chips" id="ccChips"></div>
+    <div class="coach-bar" id="coachChatCard">
       <button type="button" class="btn btn-primary btn-block" id="ccOpen">Demander au coach</button>
     </div>
 
@@ -1452,7 +1456,7 @@ body.fc-ready #authScreen{opacity:1}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=93","data/foods.js?v=93","data/exercises.js?v=93","data/exercise-figures.js?v=93","app.js?v=93"]</script>
-<script src="auth.js?v=93"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=94","data/foods.js?v=94","data/exercises.js?v=94","data/exercise-figures.js?v=94","app.js?v=94"]</script>
+<script src="auth.js?v=94"></script>
 </body>
 </html>
