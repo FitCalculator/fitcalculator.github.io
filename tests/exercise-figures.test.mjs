@@ -87,3 +87,23 @@ test("cas précis : menton au-dessus de la barre, barre du soulevé de terre au 
   const dl = exFigJoints(EX_FIGS["Soulevé de terre (barre)"], EX_FIGS["Soulevé de terre (barre)"].a);
   assert.ok(Math.abs(dl.hndN[1] + 18 - G) <= 1, "Soulevé de terre : la barre doit partir du sol");
 });
+
+test("le coude bouge sans à-coup (profil) et les mains suivies restent sur leur ligne", () => {
+  for (const n of names) {
+    const fig = EX_FIGS[n];
+    const ja = exFigJoints(fig, exFigFrame(fig, 0)), jb = exFigJoints(fig, exFigFrame(fig, 1));
+    let prev = null;
+    for (const t of steps(50)) {
+      const j = exFigJoints(fig, exFigFrame(fig, t));
+      if (fig.view !== "face") {
+        const f = norm(ang(j.sho, j.elbN) - ang(j.elbN, j.hndN), -180);
+        if (prev != null) assert.ok(Math.abs(norm(f - prev, -180)) <= 20, `${n} : saut du coude à t=${t}`);
+        prev = f;
+      }
+      for (const k of Object.keys(fig.track || {})) {
+        const x = ja[k][0] + (jb[k][0] - ja[k][0]) * t, y = ja[k][1] + (jb[k][1] - ja[k][1]) * t;
+        assert.ok(Math.hypot(j[k][0] - x, j[k][1] - y) < 1.5, `${n} : ${k} quitte sa trajectoire à t=${t}`);
+      }
+    }
+  }
+});

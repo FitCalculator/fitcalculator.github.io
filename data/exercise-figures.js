@@ -6,7 +6,7 @@
    F = membres du fond (plus clairs ; reprennent N si absents).
    Vue de face (view:"face") : N = membres à droite de l'écran, F = à gauche ; F est par
    défaut le miroir de N.
-   Une pose donne : shr hausse les épaules, sct raccourcit le tronc, sc / scu raccourcissent bras entier / bras seul (membre vu de face), tr tronc (hanche→épaule), hd tête, ua bras, fa avant-bras, th cuisse,
+   Une pose donne : shr hausse les épaules, sct raccourcit le tronc, scN / scF un bras, scfN / scfF un avant-bras, sc / scu raccourcissent bras entier / bras seul (membre vu de face), tr tronc (hanche→épaule), hd tête, ua bras, fa avant-bras, th cuisse,
    sn tibia, ft pied (+ suffixe N/F), et soit "at" [articulation, x, y], soit "hip" [x, y].
    "ik" place des mains / chevilles à des points précis (le coude ou le genou se plie dans
    le sens naturel). Articulations : hip, sho, head, elbN, hndN, fngN (bout de la main si wr), kneN, ankN, toeN (+ F).
@@ -76,8 +76,9 @@ function exFigJoints(fig, p){
     const sgn = s==="N" ? 1 : -1;
     const sho = front ? v(j.sho, p.tr+90, 13*sgn) : j.sho, hip = front ? v(j.hip, p.tr+90, 8*sgn) : j.hip;
     if(front){ j["sho"+s] = sho; j["hip"+s] = hip; }
-    j["elb"+s] = v(sho, g("ua"), L.ua*(p.scu!=null ? p.scu : sc));
-    j["hnd"+s] = v(j["elb"+s], g("fa"), L.fa*sc);
+    const sa = p["sc"+s]!=null ? p["sc"+s] : sc; // scN / scF : un seul bras raccourci (track)
+    j["elb"+s] = v(sho, g("ua"), L.ua*(p["sc"+s]==null && p.scu!=null ? p.scu : sa));
+    j["hnd"+s] = v(j["elb"+s], g("fa"), L.fa*(p["scf"+s]!=null ? p["scf"+s] : sa)); // scf : avant-bras seul (pointe vers le spectateur)
     j["fng"+s] = g("wr")!=null ? v(j["hnd"+s], g("wr"), 7) : j["hnd"+s]; // wr : main (poignet)
     j["kne"+s] = v(hip, g("th"), L.th);
     j["ank"+s] = v(j["kne"+s], g("sn"), L.sn);
@@ -98,6 +99,7 @@ function exFigLerp(fig, A, B, t){
   if(a.scu!=null || b.scu!=null){ const x = a.scu!=null ? a.scu : (a.sc||1), y = b.scu!=null ? b.scu : (b.sc||1); out.scu = x+(y-x)*t; }
   ["tr","hd"].forEach(k=>{ const x = a[k]!=null ? a[k] : a.tr, y = b[k]!=null ? b[k] : b.tr; out[k] = x + (((y-x)%360+540)%360-180)*t; });
   out.pdy = (a.pdy||0)+((b.pdy||0)-(a.pdy||0))*t;
+  ["scN","scF","scfN","scfF"].forEach(k=>{ if(a[k]!=null || b[k]!=null){ const x = a[k]!=null ? a[k] : (k.indexOf("scf")===0 ? 1 : out.sc), y = b[k]!=null ? b[k] : (k.indexOf("scf")===0 ? 1 : out.sc); out[k] = x+(y-x)*t; } });
   ["ua","fa","th","sn","ft","wr"].forEach(k=>["N","F"].forEach(s=>{
     const x = exFigGet(a,k,s,front), y = exFigGet(b,k,s,front); if(x==null || y==null) return;
     out[k+s] = x + (((y-x)%360+540)%360-180)*t;
@@ -107,8 +109,43 @@ function exFigLerp(fig, A, B, t){
 
 /* Pose à l'instant t (0 = début, 1 = fin), avec les appuis "pin" maintenus. */
 function exFigFrame(fig, t){
+  if(fig.track) return exFigTrack(fig, t<=0 ? Object.assign({}, exFigResolve(fig, fig.a)) : t>=1 ? Object.assign({}, exFigResolve(fig, fig.b)) : exFigPins(fig, t), Math.min(1, Math.max(0, t)));
   if(t<=0) return exFigResolve(fig, fig.a);
   if(t>=1) return exFigResolve(fig, fig.b);
+  return exFigPins(fig, t);
+}
+
+/* "track" : la main suit la ligne droite entre ses positions de début et de fin, à chaque image,
+   et le coude reste du côté choisi (side : out / in / down / up / fwd / back).
+   reach : bras presque tendu, coude plié de reach degrés ; si la main est plus près de l'épaule,
+   le bras se raccourcit (il pointe vers le spectateur) au lieu de se plier. */
+function exFigTrack(fig, pose, t){
+  const front = fig.view==="face", L = EX_FIG_LEN, r = Math.PI/180;
+  const ja = exFigJoints(fig, exFigResolve(fig, fig.a)), jb = exFigJoints(fig, exFigResolve(fig, fig.b));
+  Object.keys(fig.track).forEach(key=>{
+    const o = fig.track[key], s = key.slice(-1), j = exFigJoints(fig, pose);
+    const root = front ? j["sho"+s] : j.sho;
+    const tg = [ja[key][0]+(jb[key][0]-ja[key][0])*t, ja[key][1]+(jb[key][1]-ja[key][1])*t];
+    const dx = tg[0]-root[0], dy = tg[1]-root[1], D = Math.max(0.01, Math.hypot(dx,dy)), base = Math.atan2(dy,dx);
+    const L1 = L.ua, L2 = L.fa, b = (o.reach||0)*r;
+    const c = Math.sqrt(L1*L1+L2*L2+2*L1*L2*Math.cos(b));
+    const cand = [1,-1].map(sg=>{
+      let ua, fa, k = 1;
+      if(o.reach!=null && D < c){ const a1 = Math.asin(L2*Math.sin(b)/c); k = D/c; ua = base+sg*a1; fa = ua-sg*b; }
+      else { const d = Math.min(L1+L2-0.01, Math.max(Math.abs(L1-L2)+0.01, D)); const al = Math.acos((L1*L1+d*d-L2*L2)/(2*L1*d));
+        ua = base+sg*al; const m = [root[0]+L1*Math.cos(ua), root[1]+L1*Math.sin(ua)], e = [root[0]+dx*d/D, root[1]+dy*d/D];
+        fa = Math.atan2(e[1]-m[1], e[0]-m[0]); }
+      return { ua, fa, k, mx: Math.cos(ua), my: Math.sin(ua) };
+    });
+    const side = o.side || "out", outX = front ? (s==="N" ? 1 : -1) : 1;
+    const score = q=> side==="out" ? q.mx*outX : side==="in" ? -q.mx*outX : side==="down" ? q.my : side==="up" ? -q.my : side==="fwd" ? q.mx : -q.mx;
+    const q = score(cand[0]) >= score(cand[1]) ? cand[0] : cand[1];
+    pose["ua"+s] = q.ua/r; pose["fa"+s] = q.fa/r; pose["sc"+s] = q.k;
+  });
+  return pose;
+}
+
+function exFigPins(fig, t){
   const pose = exFigLerp(fig, fig.a, fig.b, t), front = fig.view==="face";
   (fig.pin||[]).forEach(pin=>{
     const ja = exFigJoints(fig, exFigResolve(fig, fig.a)), jb = exFigJoints(fig, exFigResolve(fig, fig.b)), j = exFigJoints(fig, pose);
@@ -278,23 +315,25 @@ Object.assign(EX_FIGS, {
   const incBench = [{ t:"bench", x:108, y:158, ang:-145, w:66, legs:[0.08,0.7] }, { t:"seat", x:104, y:158, w:28 }];
   // Banc décliné : hanches plus hautes que la tête, pieds calés sous un boudin.
   const dec = o=> Object.assign({ hip:[125,140], tr:160, hd:162, th:-25, sn:95, ft:0 }, o);
-  const decA = dec({ ua:-90, fa:-90 }), decB = dec({ ik:{ hndN:[83,136] } });
+  const decA = dec({ ua:-90, fa:-90 }), decB = dec({ ik:{ hndN:[96,142] } }); // barre sur le bas des pecs, avant-bras presque vertical
   const decBench = [{ t:"bench", x:128, y:147, ang:160, w:72, legs:[0.1,0.85] }, { t:"padOn", on:"ankN", dx:6, dy:-2 }, { t:"pad", p:[164,160,164,200] }];
   // Presse assise (machine) : dos au dossier, on pousse vers l'avant.
   const sit = o=> Object.assign({ hip:[70,159], tr:-98, ik:{ ankN:[112,197] } }, o);
   const seatPress = { t:"seat", x:52, y:165, w:34, back:[60,160,53,104] };
-  const sitA = sit({ ik:{ ankN:[112,197], hndN:[81,114] } }), sitB = sit({ ik:{ ankN:[112,197], hndN:[115,115] } });
+  const sitA = sit({ ik:{ ankN:[112,197], hndN:[74,128] } }), sitB = sit({ ik:{ ankN:[112,197], hndN:[114,124] } });
   // Presse inclinée assise (machine).
   const sitI = o=> Object.assign({ hip:[70,159], tr:-118, ik:{ ankN:[112,197] } }, o);
   const sitIA = sitI({ ik:{ ankN:[112,197], hndN:[62,110] } }), sitIB = sitI({ ik:{ ankN:[112,197], hndN:[90,72] } });
   const seatInc = { t:"seat", x:52, y:165, w:34, back:[62,162,38,118] };
   // Presse déclinée assise (machine).
-  const sitDA = sit({ ik:{ ankN:[112,197], hndN:[80,120] } }), sitDB = sit({ ik:{ ankN:[112,197], hndN:[112,136] } });
+  const sitDA = sit({ ik:{ ankN:[112,197], hndN:[72,134] } }), sitDB = sit({ ik:{ ankN:[112,197], hndN:[108,140] } });
 
   // Vue de face, allongé, vu du dessus (écartés couchés) : le banc passe sous le dos.
   const top = o=> Object.assign({ hip:[100,128], tr:-90, th:75, sn:100 }, o);
   const benchTop = { t:"pad", p:[100,50,100,150] };
   const flyA = top({ ik:{ hndN:[160,90] } }), flyB = top({ sc:0.55, ik:{ hndN:[106,78] } });
+  // Écartés : coude légèrement plié et fixe, mains en ligne droite (le bras se raccourcit en montant vers le spectateur).
+  const fly = (side)=> ({ hndN:{ reach:18, side }, hndF:{ reach:18, side } });
   // Debout de face (poulies).
   const fc = EXF.face;
   const pull = (hi)=> [{ t:"cable", on:"hndN", from:[188, hi] }, { t:"cable", on:"hndF", from:[12, hi] }];
@@ -311,35 +350,35 @@ Object.assign(EX_FIGS, {
     "Développé incliné (Smith)": { props:[{ t:"rail", x:80 }].concat(incBench, { t:"plate", on:"hndN" }), pin:["hndN"],
       a:inc({ ik:{ ankN:[150,197], hndN:[80,72] } }), b:inc({ ik:{ ankN:[150,197], hndN:[80,110] } }) },
     "Développé incliné (machine convergente)": { props:[seatInc, { t:"lever", on:"hndN", pivot:[40,40] }], a:sitIA, b:sitIB },
-    "Développé décliné (barre)": { props:decBench.concat({ t:"plate", on:"hndN" }), support:true, a:decA, b:decB },
-    "Développé décliné (haltères)": { props:decBench.concat({ t:"db", on:"hndN", long:true }), support:true, a:decA, b:decB },
+    "Développé décliné (barre)": { props:decBench.concat({ t:"plate", on:"hndN" }), support:true, track:{ hndN:{ side:"fwd" }, hndF:{ side:"fwd" } }, a:decA, b:decB },
+    "Développé décliné (haltères)": { props:decBench.concat({ t:"db", on:"hndN", long:true }), support:true, track:{ hndN:{ side:"fwd" }, hndF:{ side:"fwd" } }, a:decA, b:decB },
     "Chest press (machine convergente)": { props:[seatPress, { t:"lever", on:"hndN", pivot:[60,30] }], a:sitA, b:sitB },
     "Pompes déclinées (pieds surélevés)": { props:[{ t:"box", x:8, y:160, w:42 }], pin:["hndN","hndF"], support:true,
-      a:{ at:["toeN",30,160], tr:-2, th:178, sn:178, ft:95, ik:{ hndN:[154,197] } },
-      b:{ at:["toeN",30,160], tr:9, th:189, sn:189, ft:95, ik:{ hndN:[154,197] } } },
+      a:{ at:["toeN",30,160], tr:-2, th:178, sn:178, ft:95, ik:{ hndN:[140,197] } },
+      b:{ at:["toeN",30,160], tr:9, th:189, sn:189, ft:95, ik:{ hndN:[140,197] } } },
     "Pompes lestées": { props:[{ t:"disc", on:"sho", dx:-21, dy:-6, r:12 }], pin:["hndN","hndF"], touch:["hndN"],
       a:EX_FIGS["Pompes"].a, b:EX_FIGS["Pompes"].b },
     "Dips pecs (buste penché)": { ground:false, props:[{ t:"bars", x:100, y:110 }], pin:["hndN"],
       a:{ at:["hndN",100,110], tr:-62, hd:-70, ua:90, fa:90, th:108, sn:160, ft:100 },
-      b:{ at:["hndN",100,110], tr:-50, hd:-60, ua:166.6, fa:42.3, th:118, sn:170, ft:100 } },
+      b:{ at:["hndN",100,110], tr:-50, hd:-60, ua:178, fa:70, th:118, sn:170, ft:100 } },
     "Dips assistés (machine)": { props:[{ t:"bars", x:100, y:100 }, { t:"padOn", on:"kneN", dy:6, r:7 }], pin:["hndN"], support:true,
       a:{ at:["hndN",100,100], tr:-80, ua:90, fa:90, th:95, sn:180, ft:150 },
-      b:{ at:["hndN",100,100], tr:-72, ua:166.6, fa:42.3, th:100, sn:185, ft:155 } },
+      b:{ at:["hndN",100,100], tr:-72, ua:172, fa:70, th:100, sn:185, ft:155 } },
     "Pec deck (écarté machine)": { view:"face", props:[{ t:"seat", x:72, y:132, w:56 }], support:true,
       a:fc({ hip:[100,126], th:60, sn:95, ua:0, fa:-90 }),
       b:fc({ hip:[100,126], th:60, sn:95, scu:-0.35, ua:0, fa:-90 }) },
-    "Écarté couché (haltères)": { view:"face", ground:false, props:[benchTop, { t:"db", on:"hndN" }, { t:"db", on:"hndF" }], a:flyA, b:flyB },
-    "Écarté incliné (haltères)": { view:"face", ground:false, props:[benchTop, { t:"db", on:"hndN" }, { t:"db", on:"hndF" }],
+    "Écarté couché (haltères)": { view:"face", ground:false, track:fly("down"), props:[benchTop, { t:"db", on:"hndN" }, { t:"db", on:"hndF" }], a:flyA, b:flyB },
+    "Écarté incliné (haltères)": { view:"face", ground:false, track:fly("down"), props:[benchTop, { t:"db", on:"hndN" }, { t:"db", on:"hndF" }],
       a:top({ ik:{ hndN:[158,80] } }), b:top({ sc:0.55, ik:{ hndN:[106,70] } }) },
-    "Écarté poulie vis-à-vis (poulies hautes)": { view:"face", props:pull(22), a:fc({ ik:{ hndN:[166,62] } }), b:fc({ sc:0.85, ik:{ hndN:[106,118] } }) },
-    "Écarté poulie vis-à-vis (poulies basses)": { view:"face", props:pull(192), a:fc({ ik:{ hndN:[158,140] } }), b:fc({ sc:0.8, ik:{ hndN:[106,72] } }) },
-    "Écarté poulie vis-à-vis (mi-hauteur)": { view:"face", props:pull(88), a:fc({ ik:{ hndN:[164,86] } }), b:fc({ sc:0.7, ik:{ hndN:[106,92] } }) },
-    "Crossover à la poulie": { view:"face", props:pull(22), a:fc({ ik:{ hndN:[166,62] } }), b:fc({ sc:0.95, ik:{ hndN:[104,134] } }) },
-    "Écarté unilatéral à la poulie": { view:"face", props:[{ t:"cable", on:"hndN", from:[188,88] }],
+    "Écarté poulie vis-à-vis (poulies hautes)": { view:"face", track:fly("down"), props:pull(22), a:fc({ ik:{ hndN:[166,62] } }), b:fc({ sc:0.85, ik:{ hndN:[106,118] } }) },
+    "Écarté poulie vis-à-vis (poulies basses)": { view:"face", track:fly("down"), props:pull(192), a:fc({ ik:{ hndN:[158,140] } }), b:fc({ sc:0.8, ik:{ hndN:[106,72] } }) },
+    "Écarté poulie vis-à-vis (mi-hauteur)": { view:"face", track:fly("down"), props:pull(88), a:fc({ ik:{ hndN:[164,86] } }), b:fc({ sc:0.7, ik:{ hndN:[106,92] } }) },
+    "Crossover à la poulie": { view:"face", track:fly("down"), props:pull(22), a:fc({ ik:{ hndN:[166,62] } }), b:fc({ sc:0.95, ik:{ hndN:[104,134] } }) },
+    "Écarté unilatéral à la poulie": { view:"face", track:{ hndN:{ reach:18, side:"down" } }, props:[{ t:"cable", on:"hndN", from:[188,88] }],
       a:fc({ uaF:95, faF:92, ik:{ hndN:[164,86] } }), b:fc({ uaF:95, faF:92, sc:0.75, ik:{ hndN:[96,92] } }) },
-    "Écarté incliné entre deux poulies (banc)": { view:"face", ground:false, props:[benchTop, { t:"cable", on:"hndN", from:[192,150] }, { t:"cable", on:"hndF", from:[8,150] }],
+    "Écarté incliné entre deux poulies (banc)": { view:"face", ground:false, track:fly("down"), props:[benchTop, { t:"cable", on:"hndN", from:[192,150] }, { t:"cable", on:"hndF", from:[8,150] }],
       a:top({ ik:{ hndN:[158,92] } }), b:top({ sc:0.55, ik:{ hndN:[106,74] } }) },
-    "Écarté couché (machine)": { view:"face", ground:false, props:[benchTop, { t:"padOn", on:"hndN", r:4 }, { t:"padOn", on:"hndF", r:4 }], a:flyA, b:flyB },
+    "Écarté couché (machine)": { view:"face", ground:false, track:fly("down"), props:[benchTop, { t:"padOn", on:"hndN", r:4 }, { t:"padOn", on:"hndF", r:4 }], a:flyA, b:flyB },
     "Pull-over (haltère)": { props:[flatBench, { t:"db", on:"hndN", long:true }], a:lie({ ua:-88, fa:-84 }), b:lie({ ua:-176, fa:-172 }) },
     "Squeeze press (haltères)": { props:[flatBench, { t:"db", on:"hndN", long:true }], a:flatA, b:lie({ ua:16, fa:-100 }) },
     "Développé couché à la poulie (banc)": { props:[flatBench, { t:"cable", on:"hndN", from:[60,196] }], a:flatA, b:flatB },
@@ -482,6 +521,8 @@ Object.assign(EX_FIGS, {
   // À genoux au sol.
   const kn = o=> Object.assign({ hip:[96,157], tr:-88, th:90, sn:180, ft:165 }, o);
 
+  // Rowing menton : bras tendus au départ, coudes hauts et écartés à l'arrivée (mains sous le menton).
+  const rmA = fc({ ua:98, fa:98 }), rmB = fc({ ua:-20, fa:172, scu:0.8 });
   Object.assign(EX_FIGS, {
     "Développé militaire (Smith)": { props:[{ t:"rail", x:105 }, { t:"plate", on:"hndN" }], pin:["hndN"],
       a:EXF.stand({ ik:{ hndN:[106,70] } }, 92), b:EXF.stand({ ik:{ hndN:[105,18] } }, 92) },
@@ -518,13 +559,13 @@ Object.assign(EX_FIGS, {
     "Y-raise (haltères, banc incliné)": { props:[{ t:"bench", x:74, y:155, ang:-40, w:62, legs:[0.2] }, { t:"db", on:"hndN" }],
       a:{ hip:[70,150], tr:-40, hd:-30, ua:90, fa:90, ft:80, ik:{ ankN:[26,188] } },
       b:{ hip:[70,150], tr:-40, hd:-36, ua:-34, fa:-34, ft:80, ik:{ ankN:[26,188] } } },
-    "Rowing menton (barre)": { view:"face", props:[{ t:"barF" }], a:fc({ ik:{ hndN:[106,126] } }), b:fc({ ik:{ hndN:[106,70] } }) },
+    "Rowing menton (barre)": { view:"face", props:[{ t:"barF" }], a:rmA, b:rmB },
     "Rowing menton (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[103,196] }, { t:"cable", on:"hndF", from:[97,196] }],
-      a:fc({ ik:{ hndN:[106,126] } }), b:fc({ ik:{ hndN:[106,70] } }) },
+      a:rmA, b:rmB },
     "Rotations externes (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[12,102] }],
-      a:fc({ ua:90, fa:180, uaF:96, faF:92 }), b:fc({ ua:90, fa:4, uaF:96, faF:92 }) },
+      a:fc({ ua:90, fa:0, scfN:-0.85, uaF:96, faF:92 }), b:fc({ ua:90, fa:0, scfN:0.85, uaF:96, faF:92 }) },
     "Rotations internes (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[190,102] }],
-      a:fc({ ua:90, fa:4, uaF:96, faF:92 }), b:fc({ ua:90, fa:180, uaF:96, faF:92 }) },
+      a:fc({ ua:90, fa:0, scfN:0.85, uaF:96, faF:92 }), b:fc({ ua:90, fa:0, scfN:-0.85, uaF:96, faF:92 }) },
     "Élévation latérale derrière le dos (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[24,196] }],
       a:fc({ ua:100, fa:110, uaF:96, faF:92 }), b:fc({ ua:-4, fa:4, uaF:96, faF:92 }) },
     "Élévation en Y à la poulie": { view:"face", props:[{ t:"cable", on:"hndN", from:[24,196] }, { t:"cable", on:"hndF", from:[176,196] }],
@@ -566,7 +607,7 @@ Object.assign(EX_FIGS, {
   const wc = (wr)=> ({ hip:[70,159], tr:-60, hd:-30, th:0, sn:90, ft:0, wr, ik:{ hndN:[114,152] } });
   // Dips (barres parallèles), buste droit.
   const dipsA = { at:["hndN",100,110], tr:-84, hd:-88, ua:90, fa:90, th:100, sn:150, ft:100 };
-  const dipsB = { at:["hndN",100,110], tr:-78, hd:-84, ua:166.6, fa:42.3, th:106, sn:156, ft:100 };
+  const dipsB = { at:["hndN",100,110], tr:-66, hd:-74, ua:178, fa:72, th:106, sn:156, ft:100 };
   // Dips entre deux bancs (mains sur le banc derrière, talons au sol).
   const bd = (hip)=> ({ hip, tr:-95, hd:-90, ft:-60, ik:{ hndN:[40,160], ankN:[112,197] } });
 
@@ -626,7 +667,7 @@ Object.assign(EX_FIGS, {
       a:Object.assign({}, ohA, { uaF:92, faF:90 }), b:Object.assign({}, ohB, { uaF:92, faF:90 }) },
     "Triceps poulie haute prise inversée": { props:[cabH], a:pdA, b:pdB },
     "Extension triceps croisée (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[12,24] }, { t:"cable", on:"hndF", from:[188,24] }],
-      a:fc({ ik:{ hndN:[90,84] } }), b:fc({ ik:{ hndN:[150,134] } }) },
+      a:fc({ scu:0.85, ua:96, fa:-128 }), b:fc({ scu:0.85, ua:96, fa:68 }) }, // coude fixe au flanc
     "Triceps poulie haute unilatéral (sans poignée)": { props:[cabH], a:Object.assign({}, pdA, { uaF:92, faF:90 }), b:Object.assign({}, pdB, { uaF:92, faF:90 }) },
     "Dips (machine assise)": { support:true, props:[{ t:"seat", x:62, y:165, w:36, back:[72,160,70,100] }, { t:"lever", on:"hndN", pivot:[24,150] }],
       a:sm({ hip:[80,159], tr:-92, ik:{ hndN:[88,126] } }), b:sm({ hip:[80,159], tr:-92, ik:{ hndN:[84,162] } }) },
@@ -859,7 +900,7 @@ Object.assign(EX_FIGS, {
     "Roue abdominale / ab wheel": { props:[{ t:"wheel", on:"hndN", dy:1 }],
       a:{ at:["kneN",56,195], tr:-25, hd:-10, th:70, sn:180, ft:165, ik:{ hndN:[92,189] } },
       b:{ at:["kneN",56,195], tr:-15, hd:-12, th:165, sn:180, ft:165, ik:{ hndN:[190,189] } } },
-    "Russian twist": { view:"face", support:true, props:[{ t:"ball", on:"hndN", dx:-5, r:8 }], a:tw(78), b:tw(140) },
+    "Russian twist": { view:"face", track:{ hndN:{ reach:30, side:"down" }, hndF:{ reach:30, side:"down" } }, support:true, props:[{ t:"ball", on:"hndN", dx:-5, r:8 }], a:tw(78), b:tw(140) },
     "Mountain climbers": { touch:["hndN"], pin:["ankN","ankF"], a:{ at:["hndN",136,196], tr:-20, ua:103.4, fa:103.4, th:12, sn:150, ft:130, thF:160, snF:160, ftF:95 },
       b:{ at:["hndN",136,196], tr:-20, ua:103.4, fa:103.4, thF:12, snF:150, ftF:130, th:160, sn:160, ft:95 } },
     "Hollow hold": { support:true, a:sup({ tr:192, hd:196, ua:188, fa:188, th:-10, sn:-10, ft:-80 }), b:sup({ tr:198, hd:204, ua:195, fa:195, th:-16, sn:-16, ft:-80 }) },
@@ -867,7 +908,7 @@ Object.assign(EX_FIGS, {
     "Toes to bar": { ground:false, props:bar, skip:["epaule"], a:hang({ th:90, sn:90 }), b:hang({ tr:-140, ua:-62, fa:-62, th:-74, sn:-74, ft:-150 }) },
     "Sit-up": { a:C.a, b:Object.assign({}, C.a, { tr:262, hd:270, ua:-30, fa:-30 }) },
     "V-up": { support:true, a:sup({ ua:180, fa:180, th:0, sn:0, ft:-80 }), b:sup({ tr:228, hd:230, ua:-48, fa:-48, th:-52, sn:-52, ft:-130 }) },
-    "Woodchopper (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[192,24] }], a:fc({ ik:{ hndN:[150,44], hndF:[142,44] } }), b:fc({ ik:{ hndN:[68,140], hndF:[60,140] } }) },
+    "Woodchopper (poulie)": { view:"face", track:{ hndN:{ reach:10, side:"down" }, hndF:{ reach:10, side:"down" } }, props:[{ t:"cable", on:"hndN", from:[192,24] }], a:fc({ ik:{ hndN:[150,44], hndF:[142,44] } }), b:fc({ ik:{ hndN:[68,140], hndF:[60,140] } }) },
     "Pallof press (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[194,100] }], a:fc({ ik:{ hndN:[106,104], hndF:[98,104] } }), b:fc({ sc:0.3, ik:{ hndN:[106,92], hndF:[98,92] } }) },
     "Dragon flag": { props:[{ t:"bench", x:30, y:178, w:100 }], support:true,
       a:{ at:["sho",64,172], tr:140, hd:180, ua:192, fa:150, th:-40, sn:-40, ft:-130 }, b:{ at:["sho",64,172], tr:172, hd:180, ua:192, fa:150, th:-8, sn:-8, ft:-98 } },
@@ -875,8 +916,8 @@ Object.assign(EX_FIGS, {
       a:{ hip:[95,119], tr:-86, hd:-80, ft:0, ik:{ ankN:[95,197], hndN:[108,62] } }, b:{ hip:[90,121], tr:-40, hd:-10, ft:0, ik:{ ankN:[95,197], hndN:[136,102] } } },
     "Crunch oblique à la poulie": { props:[{ t:"cable", on:"hndN", from:[96,6] }],
       a:{ hip:[95,119], tr:-86, hd:-80, ft:0, ik:{ ankN:[95,197], hndN:[108,62] } }, b:{ hip:[90,121], tr:-44, hd:-14, ft:0, ik:{ ankN:[95,197], hndN:[132,100] } } },
-    "Woodchopper haut vers bas (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[192,24] }], a:fc({ ik:{ hndN:[150,44], hndF:[142,44] } }), b:fc({ ik:{ hndN:[68,140], hndF:[60,140] } }) },
-    "Woodchopper bas vers haut (poulie)": { view:"face", props:[{ t:"cable", on:"hndN", from:[192,196] }], a:fc({ ik:{ hndN:[150,142], hndF:[142,142] } }), b:fc({ ik:{ hndN:[68,44], hndF:[60,44] } }) },
+    "Woodchopper haut vers bas (poulie)": { view:"face", track:{ hndN:{ reach:10, side:"down" }, hndF:{ reach:10, side:"down" } }, props:[{ t:"cable", on:"hndN", from:[192,24] }], a:fc({ ik:{ hndN:[150,44], hndF:[142,44] } }), b:fc({ ik:{ hndN:[68,140], hndF:[60,140] } }) },
+    "Woodchopper bas vers haut (poulie)": { view:"face", track:{ hndN:{ reach:10, side:"down" }, hndF:{ reach:10, side:"down" } }, props:[{ t:"cable", on:"hndN", from:[192,196] }], a:fc({ ik:{ hndN:[150,142], hndF:[142,142] } }), b:fc({ ik:{ hndN:[68,44], hndF:[60,44] } }) },
     "Relevé de genoux à la poulie (couché)": { props:[{ t:"cable", on:"ankN", from:[196,196] }],
       a:{ at:["sho",64,191], tr:180, hd:180, ua:0, fa:0, th:-20, sn:0, ft:-90 }, b:{ at:["sho",64,191], tr:170, hd:180, ua:0, fa:0, th:-130, sn:-30, ft:-120 } },
     "Crunch (machine abdos)": { support:true, props:[{ t:"seat", x:52, y:165, w:36 }, { t:"padOn", on:"sho", dx:10, dy:4, r:6 }, { t:"lever", on:"sho", pivot:[80,40] }],
@@ -884,7 +925,7 @@ Object.assign(EX_FIGS, {
     "Rotation du buste (machine obliques)": { view:"face", support:true, props:[{ t:"seat", x:72, y:132, w:56 }],
       a:fc({ hip:[100,126], th:60, sn:95, ik:{ hndN:[80,96], hndF:[72,96] } }), b:fc({ hip:[100,126], th:60, sn:95, ik:{ hndN:[136,96], hndF:[128,96] } }) },
     "Chaise romaine / dips-abdos (station)": { support:true, props:rcProps, a:rc({ th:90, sn:90 }), b:rc({ th:-4, sn:92, ft:10 }) },
-    "Rotation médecine-ball (lancer contre le mur)": { view:"face", props:[{ t:"ball", on:"hndN", dx:-6 }], a:fc({ ik:{ hndN:[72,132], hndF:[64,132] } }), b:fc({ ik:{ hndN:[146,64], hndF:[138,64] } }) }
+    "Rotation médecine-ball (lancer contre le mur)": { view:"face", track:{ hndN:{ reach:10, side:"down" }, hndF:{ reach:10, side:"down" } }, props:[{ t:"ball", on:"hndN", dx:-6 }], a:fc({ ik:{ hndN:[72,132], hndF:[64,132] } }), b:fc({ ik:{ hndN:[146,64], hndF:[138,64] } }) }
   });
 })();
 
