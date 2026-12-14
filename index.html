@@ -769,9 +769,15 @@ body.pill-on .estim-note{margin-bottom:62px}
 .coach-bar{margin:0 0 14px}
 body.chat-open nav.tabbar{display:none!important}
 #sheetChat{align-items:stretch;background:var(--bg)}
-#sheetChat .chat-sheet{max-width:560px;height:100vh;height:100dvh;max-height:none;border-radius:0;border-top:none;padding:calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom))}
+#sheetChat .chat-sheet{max-width:560px;height:100%;max-height:none;border-radius:0;border-top:none;padding:calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom))}
 #sheetChat .chat-sheet::before{display:none}
 #sheetChat .sheet-head{position:static;margin:0 0 12px;padding:0}
+/* v95 : iPhone, clavier ouvert — le coach suit la zone visible (visualViewport) et la page derrière ne défile plus */
+html.chat-open,body.chat-open{overflow:hidden;overscroll-behavior:none}
+#sheetChat{bottom:auto;height:100vh;height:100dvh}
+#sheetChat.kb .chat-sheet{padding-bottom:8px}
+#sheetChat.kb .chat-note{display:none}
+#sheetChat.kb .chat-left{display:none}
 /* v54 : sports libres, ressenti, programme personnalisable */
 #spSport{width:100%}
 .sp-dur{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -816,11 +822,11 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=94" as="script">
-<link rel="preload" href="data/foods.js?v=94" as="script">
-<link rel="preload" href="data/exercises.js?v=94" as="script">
-<link rel="preload" href="data/exercise-figures.js?v=94" as="script">
-<link rel="preload" href="app.js?v=94" as="script">
+<link rel="preload" href="data/i18n-en.js?v=95" as="script">
+<link rel="preload" href="data/foods.js?v=95" as="script">
+<link rel="preload" href="data/exercises.js?v=95" as="script">
+<link rel="preload" href="data/exercise-figures.js?v=95" as="script">
+<link rel="preload" href="app.js?v=95" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -1456,7 +1462,7 @@ body.fc-ready #authScreen{opacity:1}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=94","data/foods.js?v=94","data/exercises.js?v=94","data/exercise-figures.js?v=94","app.js?v=94"]</script>
-<script src="auth.js?v=94"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=95","data/foods.js?v=95","data/exercises.js?v=95","data/exercise-figures.js?v=95","app.js?v=95"]</script>
+<script src="auth.js?v=95"></script>
 </body>
 </html>

@@ -386,8 +386,22 @@ window.addEventListener("hashchange", ()=>{
 
 /* ---------- sheets ---------- */
 const OFF_SHEETS = ["sheetMeal","sheetFood","sheetEdit","sheetChat"];
-function openSheet(id){ document.getElementById(id).classList.add("open"); if(id==="sheetChat") document.body.classList.add("chat-open"); if(OFF_SHEETS.includes(id)) ensureOff(); if(id==="sheetFood") setTimeout(()=>{ try{ updateShareRow(); }catch(e){} }, 0); }
-function closeSheet(id){ document.getElementById(id).classList.remove("open"); if(id==="sheetChat") document.body.classList.remove("chat-open"); if(id==="sheetScan") try{ stopScan(); }catch(e){} }
+/* iPhone : avec le clavier, Safari réduit la zone visible et fait défiler la page ; le coach plein écran se cale sur cette zone */
+function fitChat(){
+  const ov = document.getElementById("sheetChat");
+  if(!document.body.classList.contains("chat-open")){ ov.style.top = ov.style.height = ""; ov.classList.remove("kb"); return; }
+  const vv = window.visualViewport;
+  if(!vv){ ov.style.top = "0px"; ov.style.height = window.innerHeight+"px"; return; }
+  ov.style.top = vv.offsetTop+"px"; ov.style.height = vv.height+"px";
+  const kb = vv.height < window.innerHeight*0.8;
+  if(kb && !ov.classList.contains("kb")){ const m = document.getElementById("chatMsgs"); setTimeout(()=>{ m.scrollTop = m.scrollHeight; }, 0); }
+  ov.classList.toggle("kb", kb);
+}
+if(window.visualViewport){ visualViewport.addEventListener("resize", fitChat); visualViewport.addEventListener("scroll", fitChat); }
+window.addEventListener("resize", fitChat);
+function setChatOpen(on){ document.documentElement.classList.toggle("chat-open", on); document.body.classList.toggle("chat-open", on); fitChat(); }
+function openSheet(id){ document.getElementById(id).classList.add("open"); if(id==="sheetChat") setChatOpen(true); if(OFF_SHEETS.includes(id)) ensureOff(); if(id==="sheetFood") setTimeout(()=>{ try{ updateShareRow(); }catch(e){} }, 0); }
+function closeSheet(id){ document.getElementById(id).classList.remove("open"); if(id==="sheetChat") setChatOpen(false); if(id==="sheetScan") try{ stopScan(); }catch(e){} }
 document.querySelectorAll("[data-close]").forEach(b=>{
   b.addEventListener("click", ()=>closeSheet(b.dataset.close));
 });
