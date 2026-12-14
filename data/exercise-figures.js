@@ -885,3 +885,48 @@ Object.assign(EX_FIGS, {
     "Rotation médecine-ball (lancer contre le mur)": { view:"face", props:[{ t:"ball", on:"hndN", dx:-6 }], a:fc({ ik:{ hndN:[72,132], hndF:[64,132] } }), b:fc({ ik:{ hndN:[146,64], hndF:[138,64] } }) }
   });
 })();
+
+/* ----- Polyarticulaires ----- */
+(function(){
+  const D = EX_FIGS["Soulevé de terre (barre)"], M = EX_FIGS["Développé militaire (barre)"], T = EX_FIGS["Tractions (pronation)"];
+  const st = EXF.stand;
+  const rack = { ua:-8, fa:-160 }; // barre sur l'avant des épaules
+  const plate = { t:"plate", on:"hndN" };
+  const sq = (o)=> Object.assign({ at:["ankN",95,197], ft:0 }, o);
+  const fsqB = sq({ tr:-66, hd:-80, th:12, sn:107 });
+  const overhead = { ua:-92, fa:-94 };
+
+  Object.assign(EX_FIGS, {
+    "Soulevé de terre (trap bar)": D,
+    "Épaulé / power clean (barre)": { noElbowCheck:true, props:[plate], a:D.a, b:st(rack, 94) },
+    "Arraché / snatch (barre)": { props:[plate], a:D.a, b:st({ ua:-84, fa:-86 }, 94) },
+    "Épaulé-jeté / clean & jerk (barre)": { noElbowCheck:true, pin:["ankN","ankF"], props:[{ t:"plate", on:"hndN" }],
+      a:{ hip:[95,119], tr:-90, ft:0, ua:-8, fa:-160, ik:{ ankN:[95,197], ankF:[95,197] } },
+      b:{ hip:[95,128], tr:-90, ft:0, ftF:60, ua:-92, fa:-94, ik:{ ankN:[128,197], ankF:[58,190] } } },
+    "Push press (barre)": { noElbowCheck:true, props:[plate], a:st(rack), b:st(overhead) },
+    "Thruster (barre)": { noElbowCheck:true, props:[plate], a:Object.assign({}, fsqB, rack), b:st(overhead) },
+    "Thruster (haltères)": { props:[{ t:"db", on:"hndN" }], a:Object.assign({}, fsqB, { ua:62, fa:-88 }), b:st(overhead) },
+    "Kettlebell clean & press": { props:[{ t:"kb", on:"hndN", dy:-8 }], a:st({ ua:62, fa:-88 }), b:st(overhead) },
+    "Man maker (haltères)": { props:[{ t:"db", on:"hndN" }], a:Object.assign({}, D.a, { ua:88, fa:88 }), b:st({ ua:-88, fa:-90 }) },
+    "Turkish get-up (kettlebell)": { props:[{ t:"kb", on:"hndN", dy:-16 }], support:true,
+      a:{ hip:[110,191], tr:180, hd:180, ua:-90, fa:-90, uaF:4, faF:4, th:-48, sn:82, ft:0, thF:0, snF:0, ftF:-80 },
+      b:{ hip:[110,191], tr:-148, hd:-130, ua:-90, fa:-90, uaF:92, faF:2, th:-48, sn:82, ft:0, thF:0, snF:0, ftF:-80 } },
+    "Burpees": { air:true, a:{ at:["ankN",95,197], tr:-40, hd:-20, th:-5, sn:106, ft:0, ik:{ hndN:[128,197] } },
+      b:{ at:["ankN",95,181], tr:-88, th:88, sn:92, ft:60, ua:-70, fa:-72 } },
+    "Box jump": { air:true, props:[{ t:"box", x:116, y:160, w:62 }],
+      a:Object.assign({}, EX_FIGS["Squat sauté"].a, { at:["ankN",60,197] }), b:{ at:["ankN",140,157], tr:-70, hd:-80, th:30, sn:104, ft:0, ua:-10, fa:-10 } },
+    "Wall ball": { props:[{ t:"wall", x:186 }, { t:"ball", on:"hndN", dy:-6 }], a:Object.assign({}, fsqB, { ua:62, fa:-88 }), b:st({ ua:-70, fa:-80 }) },
+    "Muscle-up": { ground:false, props:[{ t:"pullbar", x:100, y:96 }], pin:["hndN"],
+      a:{ at:["hndN",100,96], tr:-100, ua:57, fa:-88, th:40, sn:130, ft:40 },
+      b:{ at:["hndN",100,96], tr:-88, hd:-88, ua:92, fa:90, th:40, sn:130, ft:40 } },
+    "Poussée de traîneau / sled push": { props:[{ t:"box", x:162, y:160, w:34 }, { t:"lever", on:"hndN", pivot:[168,160] }], pin:["ankN","ankF"],
+      a:{ hip:[84,140], tr:-38, hd:-30, ft:20, ftF:35, ik:{ hndN:[150,112], ankN:[112,194], ankF:[48,192] } },
+      b:{ hip:[90,140], tr:-38, hd:-30, ft:35, ftF:20, ik:{ hndN:[156,112], ankN:[60,192], ankF:[112,194] } } },
+    "Battle rope (cordes ondulatoires)": { props:[{ t:"strap", on:"hndN", from:[196,192] }],
+      a:sq({ tr:-80, th:40, sn:104, ua:-20, fa:-30 }), b:sq({ tr:-80, th:40, sn:104, ua:40, fa:30 }) },
+    "Slam ball (médecine-ball)": { props:[{ t:"ball", on:"hndN", dy:-4 }],
+      a:st({ ua:-84, fa:-88 }), b:{ hip:[72,126], tr:-20, hd:0, ft:0, ik:{ ankN:[95,197], hndN:[126,183] } } },
+    "Tirage traîneau / sled pull": { props:[{ t:"strap", on:"hndN", from:[196,190] }],
+      a:sq({ at:["ankN",110,197], tr:-108, hd:-96, th:40, sn:100, ua:-10, fa:-10 }), b:sq({ at:["ankN",110,197], tr:-112, hd:-98, th:40, sn:100, ua:100, fa:-30 }) }
+  });
+})();
