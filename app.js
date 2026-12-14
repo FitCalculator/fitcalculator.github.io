@@ -1660,11 +1660,16 @@ async function onScanCode(code){
     const pr = j && j.product, n = (pr && pr.nutriments) || {};
     let k = n["energy-kcal_100g"];
     if(k==null && n["energy_100g"]!=null) k = n["energy_100g"]/4.184;
-    if(!pr || k==null){ scanBusy = false; setScanMsg("Produit "+code+" introuvable sur Open Food Facts (ou sans valeurs nutritionnelles). Saisis-le à la main.", true); return; }
+    const has = x=>x!=null && x!=="" && isFinite(Number(x));
+    const miss = [[k,"k"],[n.proteins_100g,"p"],[n.carbohydrates_100g,"c"],[n.fat_100g,"f"]].filter(([x])=>!has(x)).map(([,m])=>m);
+    // kcal absentes : l'IA peut les compléter si le produit a un nom et au moins une autre valeur
+    if(!pr || (!has(k) && !(sampleFn && miss.length < 4 && (pr.product_name || pr.product_name_fr)))){ scanBusy = false; setScanMsg("Produit "+code+" introuvable sur Open Food Facts (ou sans valeurs nutritionnelles). Saisis-le à la main.", true); return; }
     const name = scanProductName(pr, code);
     const r1 = x=>Math.round((Number(x)||0)*10)/10;
-    const food = { name:name.slice(0,70), k:Math.round(k), p:r1(n.proteins_100g), c:r1(n.carbohydrates_100g), f:r1(n.fat_100g), fb:(n.fiber_100g!=null && n.fiber_100g!=="" && isFinite(Number(n.fiber_100g))) ? r1(n.fiber_100g) : null, barcode:code, serving:Math.round(Number(pr.serving_quantity)||0) };
-    saveCustomFood(Object.assign({ source:"user" }, food));
+    const food = { name:name.slice(0,70), k:Math.round(Number(k)||0), p:r1(n.proteins_100g), c:r1(n.carbohydrates_100g), f:r1(n.fat_100g), fb:(n.fiber_100g!=null && n.fiber_100g!=="" && isFinite(Number(n.fiber_100g))) ? r1(n.fiber_100g) : null, barcode:code, serving:Math.round(Number(pr.serving_quantity)||0) };
+    if(miss.length) food.miss = miss;
+    // étiquette incomplète ou incohérente : l'IA la corrige (et l'enregistre) ; sinon on garde l'étiquette telle quelle
+    if(!(sampleFn && needsMacroFix(Object.assign({ source:"user" }, food)))) saveCustomFood(Object.assign({ source:"user" }, food));
     closeSheet("sheetScan");
     useScannedFood(Object.assign({ custom:true, source:"user" }, food));
   }catch(e){ scanBusy = false; setScanMsg("Impossible de joindre Open Food Facts (connexion ?). Réessaie ou saisis le produit à la main.", true); }
@@ -2650,7 +2655,11 @@ function itemFromFood(f, parsed){
     else grams = DEFAULT_PORTION[f.name] || FOOD_UNITS[f.name] || unit || 100;
     est = parsed.count==null || !unit;
   }
-  return { name: f.name, grams: Math.max(1, Math.round(grams)), k:f.k, p:f.p, c:f.c, f:f.f, src: f.custom ? "perso" : f.ciq ? "ciqual" : f.off ? "off" : "base", est, note };
+  const num = x=>typeof x==="number" && isFinite(x) && x>=0 ? x : null, miss = f.miss||[];
+  const it = { name: f.name, grams: Math.max(1, Math.round(grams)), k: miss.includes("k") ? null : num(f.k), p:num(f.p)||0, c:num(f.c)||0, f:num(f.f)||0, src: f.custom ? (f.source==="iafix" ? "iafix" : "perso") : f.ciq ? "ciqual" : f.off ? "off" : "base", est, note };
+  if(f.fixedFrom) it.fixedFrom = f.fixedFrom;
+  if(needsMacroFix(f)){ it.fixFood = f; it.doubt = macroIssue(f).type; }
+  return it;
 }
 function mItemKcal(it){ return it.k!=null ? it.k*it.grams/100 : 0; }
 function renderMealTypeRow(){
@@ -2661,8 +2670,10 @@ function renderMealItems(){
   const box = document.getElementById("mItems");
   box.innerHTML = mItems.map((it,i)=>{
     const unknown = it.k==null;
-    const src = unknown ? '<span class="mi-src warn">valeurs inconnues</span>'
-      : '<span class="mi-src'+(it.est?' warn':'')+'">'+(it.src==="ia"?"estimé IA":it.src==="perso"?"✓ ta base":it.src==="ciqual"?"✓ Ciqual":it.src==="off"?"✓ Open Food Facts":"✓ base")+(it.est?" · quantité estimée":"")+(it.note?" · "+escapeHtml(it.note):"")+'</span>';
+    const src = it.fixing ? '<span class="mi-src warn">'+(it.doubt==="missing"?"macros manquantes":"macros incohérentes")+' : correction par l\'IA…</span>'
+      : unknown ? '<span class="mi-src warn">valeurs inconnues</span>'
+      : it.src==="iafix" ? '<span class="mi-src warn">macros corrigées par l\'IA'+(it.fixedFrom?" ("+escapeHtml(fixedFromTxt(it.fixedFrom))+")":"")+(it.est?" · quantité estimée":"")+(it.note?" · "+escapeHtml(it.note):"")+'</span>'
+      : '<span class="mi-src'+(it.est||it.doubt?' warn':'')+'">'+(it.doubt?(it.doubt==="missing"?"⚠ macros manquantes · ":"⚠ macros douteuses · "):"")+(it.src==="ia"?"estimé IA":it.src==="perso"?"✓ ta base":it.src==="ciqual"?"✓ Ciqual":it.src==="off"?"✓ Open Food Facts":"✓ base")+(it.est?" · quantité estimée":"")+(it.note?" · "+escapeHtml(it.note):"")+'</span>';
     return '<div class="mi-row'+(unknown?' unknown':'')+'"><div class="mi-n">'+escapeHtml(it.name)+src+'</div>'+
       '<input type="number" inputmode="decimal" value="'+it.grams+'" data-mig="'+i+'" aria-label="grammes">'+
       '<div class="mi-kc" id="mik'+i+'">'+(unknown?"?":fmt(mItemKcal(it)))+'</div>'+
@@ -2744,6 +2755,106 @@ function fixMacros(k, p, c, f){
   if(atw > 20 && Math.abs(k-atw)/atw > 0.2) k = atw;
   return { k:Math.round(k), p:Math.round(p*10)/10, c:Math.round(c*10)/10, f:Math.round(f*10)/10 };
 }
+/* ===== Contrôle des macros d'un aliment (valeurs /100 g) — testé par tests/macro-check.test.mjs =====
+   Une valeur manquante, ou des kcal qui ne collent pas avec les macros, déclenchent une correction par l'IA.
+   Les fibres comptent 2 kcal/g et certaines tables les incluent dans les glucides : on accepte les deux façons.
+   L'alcool (7 kcal/g) et les polyols (« sans sucres ») faussent le calcul : pas de contrôle des kcal pour eux. */
+const MACRO_KEYS = ["k","p","c","f"];
+const MACRO_NO_ATWATER = /\b(alcool|alcools|alcoolise|alcoolique|petillant|creme de cassis|biere|bieres|vin|vins|cidre|poire|whisky|vodka|rhum|gin|pastis|liqueur|champagne|cocktail|sake|aperitif|porto|martini|cognac|armagnac|calvados|eau de vie|sangria|kir|marsala|spritz|vermouth|mousseux|vinaigre|sans sucre|sans sucres|sugar free|edulcore|edulcorant|polyol|polyols|maltitol|erythritol|xylitol|chewing gum|beer|wine|cider|rum|brandy|liquor)\b/;
+function macroIssue(f){
+  if(!f) return null;
+  const miss = MACRO_KEYS.filter(x=>(f.miss||[]).includes(x) || typeof f[x]!=="number" || !isFinite(f[x]) || f[x]<0);
+  if(miss.length) return { type:"missing", miss };
+  const k = f.k, p = f.p, c = f.c, l = f.f, fb = typeof f.fb==="number" && f.fb>0 ? f.fb : 0;
+  if(k>900 || p>100 || c>100 || l>100 || p+c+l>102) return { type:"incoherent", why:"range" };
+  if(MACRO_NO_ATWATER.test(normTxt(f.name))) return null;
+  const hi = 4*p + 4*c + 9*l + 2*fb, lo = Math.max(4*p + 9*l, 4*p + 4*c + 9*l - 2*fb);
+  if(k < lo*0.75 - 15 || k > hi*1.25 + 15) return { type:"incoherent", why:"kcal", expected:Math.round((lo+hi)/2) };
+  return null;
+}
+/* on ne corrige ni ce que l'IA a déjà donné, ni ce que la personne a tapé elle-même */
+function needsMacroFix(f){
+  if(!f || (f.custom && (f.source==="ia" || f.source==="iafix" || (f.source==="user" && !f.barcode)))) return false;
+  return !!macroIssue(f);
+}
+function macroFixPrompt(foods){
+  const v = (f,x,u)=>(f.miss||[]).includes(x) || typeof f[x]!=="number" || !isFinite(f[x]) ? "?"+u : f[x]+u;
+  return "Ces aliments viennent d'une base nutritionnelle mais leurs valeurs pour 100 g sont manquantes (?) ou incohérentes "+
+    "(les kcal doivent valoir à peu près 4×protéines + 4×glucides + 9×lipides + 2×fibres, sauf alcool). "+
+    "Pour chacun, donne les valeurs correctes pour 100 g de ce produit tel qu'il est vendu ou décrit : complète ce qui manque, "+
+    "corrige ce qui est faux, garde les valeurs qui sont justes. Base-toi sur l'étiquette du produit si tu la connais, sinon sur les tables CIQUAL/USDA.\n"+
+    foods.map((f,i)=>(i+1)+". "+f.name+" : "+v(f,"k"," kcal")+", protéines "+v(f,"p"," g")+", glucides "+v(f,"c"," g")+", lipides "+v(f,"f"," g")+
+      (typeof f.fb==="number" ? ", fibres "+f.fb+" g" : "")).join("\n")+
+    "\nRéponds UNIQUEMENT avec un JSON {\"items\":[{\"kcal\":nombre,\"protein\":nombre,\"carbs\":nombre,\"fat\":nombre}]} dans le même ordre, sans texte autour.";
+}
+/* réponse de l'IA pour un aliment : retenue seulement si elle est complète et cohérente */
+function readMacroFix(f, a){
+  if(!a) return null;
+  const n = x=>typeof x==="string" ? Number(x.replace(",", ".")) : Number(x);
+  const k = n(a.kcal), p = n(a.protein), c = n(a.carbs), l = n(a.fat);
+  if(![k,p,c,l].every(x=>isFinite(x) && x>=0) || k>900 || (k===0 && p+c+l>0)) return null;
+  const r = x=>Math.round(x*10)/10, out = { name:f.name, k:Math.round(k), p:r(p), c:r(c), f:r(l) };
+  if(typeof f.fb==="number") out.fb = f.fb;
+  return macroIssue(out) ? null : { k:out.k, p:out.p, c:out.c, f:out.f };
+}
+/* ===== fin du contrôle des macros ===== */
+/* Correction par l'IA, une seule demande pour toute la liste. Résultat gardé dans le compte (aliments perso, synchronisés) :
+   l'aliment n'est plus jamais redemandé. Un échec de lecture est retenu 7 jours pour ne pas gaspiller le quota IA. */
+const MACROFIX_TRIED = "fc_macrofix_tried";
+function macroFixTried(){ try{ return JSON.parse(localStorage.getItem(MACROFIX_TRIED)||"{}")||{}; }catch(e){ return {}; } }
+function macroFixMark(names){ try{ const t = macroFixTried(), now = Date.now(); Object.keys(t).forEach(x=>{ if(now-t[x] > 7*864e5) delete t[x]; }); names.forEach(x=>{ t[normTxt(x)] = now; }); localStorage.setItem(MACROFIX_TRIED, JSON.stringify(t)); }catch(e){} }
+const macroFixByName = new Map(); // une seule demande par aliment et par ouverture de l'appli (les demandes en cours sont partagées)
+async function aiFixFoods(foods){
+  const out = new Map();
+  if(!sampleFn) return out;
+  const tried = macroFixTried(), now = Date.now(), todo = [];
+  foods.forEach(f=>{ const key = normTxt(f.name); if(!macroFixByName.has(key) && needsMacroFix(f) && !(tried[key] && now-tried[key] < 7*864e5) && todo.length < 8 && !todo.some(t=>normTxt(t.name)===key)) todo.push(f); });
+  if(todo.length){
+    const batch = sampleFn.json(macroFixPrompt(todo), { modelTier:"quick", cache:false }).then(data=>{
+      const arr = data && Array.isArray(data.items) ? data.items : [], res = new Map(), bad = [];
+      todo.forEach((f,i)=>{
+        const fix = readMacroFix(f, arr[i]);
+        if(!fix){ bad.push(f.name); return; }
+        const from = {}; MACRO_KEYS.forEach(x=>{ from[x] = (f.miss||[]).includes(x) || typeof f[x]!=="number" ? null : f[x]; });
+        const saved = Object.assign({ name:f.name, state:f.state, fb:f.fb, source:"iafix", fixedFrom:from }, fix);
+        if(f.barcode){ saved.barcode = f.barcode; if(f.serving) saved.serving = f.serving; }
+        try{ saveCustomFood(saved); }catch(e){}
+        res.set(normTxt(f.name), Object.assign({ fixedFrom:from }, fix));
+      });
+      if(bad.length) macroFixMark(bad);
+      return res;
+    }, ()=>{ todo.forEach(f=>macroFixByName.delete(normTxt(f.name))); return new Map(); }); // quota, réseau : on réessaiera plus tard
+    todo.forEach(f=>{ const key = normTxt(f.name); macroFixByName.set(key, batch.then(m=>m.get(key)||null)); });
+  }
+  await Promise.all(foods.map(async f=>{ const p = macroFixByName.get(normTxt(f.name)); const fix = p ? await p : null; if(fix) out.set(f.name, fix); }));
+  return out;
+}
+function fixedFromTxt(from){
+  if(!from) return "";
+  const v = x=>from[x]==null ? "?" : fmt(from[x]);
+  return "avant : "+v("k")+" kcal, P "+v("p")+" G "+v("c")+" L "+v("f");
+}
+/* repas en cours : les aliments douteux sont corrigés pendant que la personne vérifie sa liste */
+let mFixPending = null;
+function fixMealItems(items){
+  const list = items.filter(it=>it.fixFood);
+  if(!list.length || !sampleFn) return;
+  const status = document.getElementById("mStatus");
+  list.forEach(it=>{ it.fixing = true; });
+  renderMealItems();
+  const run = aiFixFoods(list.map(it=>it.fixFood)).then(res=>{
+    let n = 0;
+    list.forEach(it=>{
+      it.fixing = false;
+      const fix = res.get(it.fixFood.name);
+      if(fix){ Object.assign(it, { k:fix.k, p:fix.p, c:fix.c, f:fix.f, src:"iafix", fixedFrom:fix.fixedFrom }); n++; }
+      delete it.fixFood;
+    });
+    renderMealItems();
+    if(n && status) status.textContent = (status.textContent ? status.textContent.replace(/\s*$/, " ") : "")+"· "+n+" aliment(s) aux macros manquantes ou incohérentes corrigé(s) par l'IA.";
+  }).finally(()=>{ if(mFixPending===run) mFixPending = null; });
+  mFixPending = run;
+}
 function nearestFallback(list){
   list.forEach(u=>{ if(u.k!=null) return; const f = aiRefsFor(u.raw, 1)[0]; if(f){ const it = itemFromFood(f, {grams: u.est ? null : u.grams, count: u.count}); Object.assign(u, it, { name: it.name+" (≈ "+u.name+")" }); } });
 }
@@ -2809,7 +2920,7 @@ async function analyzeMealText(){
   await offReady();
   const parts = txt.split(/\n|,|;|\s\+\s|\s+et\s+(?=\d|un |une |du |de la |des )/i).map(x=>x.trim()).filter(Boolean);
   const status = document.getElementById("mStatus");
-  const unknown = [];
+  const unknown = [], first = mItems.length;
   parts.forEach(part=>{
     const pr = parsePart(part);
     let f = bestFoodMatch(pr.name);
@@ -2821,7 +2932,9 @@ async function analyzeMealText(){
   });
   document.getElementById("mText").value = "";
   renderMealItems();
-  if(!unknown.length){ status.textContent = "✓ Tout trouvé dans la base. Ajuste les grammes si besoin."; return; }
+  if(!unknown.length) status.textContent = "✓ Tout trouvé dans la base. Ajuste les grammes si besoin.";
+  fixMealItems(mItems.slice(first));
+  if(!unknown.length) return;
   if(!sampleFn){
     // sans IA : l'aliment le plus proche de la base, signalé comme approximation
     nearestFallback(unknown);
@@ -2884,7 +2997,7 @@ function addOneFromRow(f){
   const name = nameEl.value.trim(); if(!name && !f) return;
   const grams = parseFloat(gEl.value)||null;
   const food = f || bestFoodMatch(name);
-  if(food) mItems.push(itemFromFood(food, {grams, count:null}));
+  if(food){ const it = itemFromFood(food, {grams, count:null}); mItems.push(it); setTimeout(()=>fixMealItems([it]), 0); }
   else { document.getElementById("mText").value = (grams?grams+"g ":"")+name; nameEl.value=""; gEl.value=""; document.getElementById("mAddSuggest").classList.remove("open"); analyzeMealText(); return; }
   nameEl.value = ""; gEl.value = "";
   document.getElementById("mAddSuggest").classList.remove("open");
@@ -2902,7 +3015,8 @@ document.getElementById("mAddName").addEventListener("input", e=>{
   box.classList.add("open");
   box.querySelectorAll("[data-msg]").forEach(b=>b.addEventListener("click", ()=>addOneFromRow(list[+b.dataset.msg])));
 });
-document.getElementById("mSave").addEventListener("click", ()=>{
+document.getElementById("mSave").addEventListener("click", async ()=>{
+  if(mFixPending){ const b = document.getElementById("mSave"); b.disabled = true; try{ await mFixPending; }catch(e){} b.disabled = false; }
   const known = mItems.filter(it=>it.k!=null && it.grams>0);
   if(!known.length) return;
   const t = nowTime();
@@ -2937,10 +3051,11 @@ document.getElementById("fStateCru").addEventListener("click", ()=>setStateToggl
 document.getElementById("fStateCuit").addEventListener("click", ()=>setStateToggle("cuit"));
 
 function applyFoodMatch(f){
-  document.getElementById("fKcal100").value = f.k;
-  document.getElementById("fProt100").value = f.p;
-  document.getElementById("fCarb100").value = f.c;
-  document.getElementById("fFat100").value = f.f;
+  const val = x=>(f.miss||[]).includes(x) || typeof f[x]!=="number" || !isFinite(f[x]) ? "" : f[x];
+  document.getElementById("fKcal100").value = val("k");
+  document.getElementById("fProt100").value = val("p");
+  document.getElementById("fCarb100").value = val("c");
+  document.getElementById("fFat100").value = val("f");
   if(FOOD_UNITS[f.name] && !document.getElementById("fGrams").dataset.touched){
     document.getElementById("fGrams").value = FOOD_UNITS[f.name];
   }
@@ -2949,6 +3064,28 @@ function applyFoodMatch(f){
   document.getElementById("btnAiEstimate").style.display = "none";
   document.getElementById("fStateRow").style.display = "none";
   updateFoodPreview();
+  if(needsMacroFix(f)) setTimeout(()=>fixFoodSheet(f), 0);
+}
+/* feuille « un aliment » : macros manquantes ou incohérentes corrigées par l'IA (les champs restent modifiables) */
+let fFixPending = null;
+function fixFoodSheet(f){
+  const hint = document.getElementById("fMatchHint"), issue = macroIssue(f);
+  const what = issue && issue.type==="missing" ? "Valeurs manquantes" : "Valeurs incohérentes (les kcal ne collent pas avec les macros)";
+  if(!sampleFn){ hint.style.display = ""; hint.textContent = "⚠ "+what+" dans cette source : vérifie sur le paquet."; return; }
+  hint.style.display = ""; hint.textContent = "⚠ "+what+" : correction par l'IA…";
+  const run = aiFixFoods([f]).then(res=>{
+    if(document.getElementById("fName").value.trim()!==foodLabel(f) && document.getElementById("fName").value.trim()!==f.name) return; // la personne est passée à autre chose
+    const fix = res.get(f.name);
+    if(!fix){ hint.textContent = "⚠ "+what+" et l'IA n'a pas pu corriger : vérifie sur le paquet."; return; }
+    document.getElementById("fKcal100").value = fix.k;
+    document.getElementById("fProt100").value = fix.p;
+    document.getElementById("fCarb100").value = fix.c;
+    document.getElementById("fFat100").value = fix.f;
+    hint.textContent = "Macros corrigées par l'IA ("+fixedFromTxt(fix.fixedFrom)+") — enregistrées dans ta base, vérifie si besoin.";
+    if(scannedFood && scannedFood.name===f.name) Object.assign(scannedFood, { k:fix.k, p:fix.p, c:fix.c, f:fix.f, source:"iafix" });
+    updateFoodPreview();
+  }).finally(()=>{ if(fFixPending===run) fFixPending = null; });
+  fFixPending = run;
 }
 function renderSuggest(matches){
   const box = document.getElementById("fSuggest");
@@ -3066,6 +3203,7 @@ function saveCustomFood(f){
   const aliases = [...new Set([].concat(prev && prev.aliases || [], f.aliases || []).map(a=>normTxt(String(a)).slice(0,80)).filter(a=>a && a!==normTxt(f.name)))].slice(0,20);
   const entry = { id, name:f.name, k:f.k, p:f.p, c:f.c, f:f.f, state:f.state, source:f.source||"ia", custom:true, savedAt: new Date().toISOString() };
   if(typeof f.fb==="number" && isFinite(f.fb)) entry.fb = f.fb;
+  if(f.fixedFrom) entry.fixedFrom = f.fixedFrom;
   fibIdx = null; microIdx = null;
   if(aliases.length) entry.aliases = aliases;
   if(f.barcode){ entry.barcode = f.barcode; if(f.serving) entry.serving = f.serving; }
@@ -3081,7 +3219,7 @@ function saveCustomFood(f){
   cloudTry(()=>db.doc("data/users/"+userId+"/lists/custom-foods/"+id).set(entry));
   // base commune : l'aliment devient disponible pour tous les comptes (le premier qui l'ajoute fixe les valeurs)
   // seuls les produits scannés rejoignent la base commune ; un aliment saisi à la main ou estimé reste dans ce compte
-  if(window.fcShared && entry.barcode && !baseFoods.some(b=>b.barcode===entry.barcode)){
+  if(window.fcShared && entry.barcode && entry.source!=="iafix" && !baseFoods.some(b=>b.barcode===entry.barcode)){
     window.fcShared.add({ name:entry.name, key:normTxt(entry.name), k:entry.k, p:entry.p, c:entry.c, f:entry.f, state:entry.state, barcode:entry.barcode }).catch(()=>{});
   }
 }
@@ -3126,7 +3264,8 @@ function updateShareRow(){
   document.getElementById("fShareTxt").textContent = "Mémoriser cet aliment pour les prochaines fois (valeurs pour 100 g)";
 }
 ["fName","fKcal100","fProt100","fCarb100","fFat100"].forEach(id=>document.getElementById(id).addEventListener("input", updateShareRow));
-document.getElementById("btnSaveFood").addEventListener("click", ()=>{
+document.getElementById("btnSaveFood").addEventListener("click", async ()=>{
+  if(fFixPending){ const b = document.getElementById("btnSaveFood"); b.disabled = true; try{ await fFixPending; }catch(e){} b.disabled = false; }
   const name = document.getElementById("fName").value.trim();
   if(!name){ document.getElementById("fName").focus(); return; }
   const r = foodCalc();
