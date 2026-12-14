@@ -6,14 +6,14 @@
    F = membres du fond (plus clairs ; reprennent N si absents).
    Vue de face (view:"face") : N = membres à droite de l'écran, F = à gauche ; F est par
    défaut le miroir de N.
-   Une pose donne : sc / scu raccourcissent bras entier / bras seul (membre vu de face), tr tronc (hanche→épaule), hd tête, ua bras, fa avant-bras, th cuisse,
+   Une pose donne : shr hausse les épaules, sc / scu raccourcissent bras entier / bras seul (membre vu de face), tr tronc (hanche→épaule), hd tête, ua bras, fa avant-bras, th cuisse,
    sn tibia, ft pied (+ suffixe N/F), et soit "at" [articulation, x, y], soit "hip" [x, y].
    "ik" place des mains / chevilles à des points précis (le coude ou le genou se plie dans
    le sens naturel). Articulations : hip, sho, head, elbN, hndN, kneN, ankN, toeN (+ F).
    "pin" garde une main ou une cheville sur sa trajectoire pendant l'animation.
    Accessoires (props) : plate (barre vue de bout), db (haltère), kb (kettlebell), disc,
    ball, cable (poulie → main), strap (sangle ou élastique), lever (bras de machine),
-   rail (Smith), bench, seat, pad, box, wall, pullbar, bars (barres de dips), wheel. */
+   rail (Smith), barF (barre vue de face), bench, seat, pad, box, wall, pullbar, bars (barres de dips), wheel. */
 const EX_FIG_LEN = { tr:48, neck:7, head:10, ua:28, fa:26, th:40, sn:38, ft:12 };
 const EX_FIG_GROUND = 200;
 
@@ -65,8 +65,10 @@ function exFigJoints(fig, p){
   const L = EX_FIG_LEN, r = Math.PI/180, front = fig.view==="face", sc = p.sc || 1;
   const v = (o,a,l)=>[o[0]+l*Math.cos(a*r), o[1]+l*Math.sin(a*r)];
   const j = { hip:[0,0] };
-  j.sho = v(j.hip, p.tr, L.tr);
-  j.head = v(j.sho, p.hd!=null ? p.hd : p.tr, L.neck+L.head);
+  const neck = v(j.hip, p.tr, L.tr);
+  j.head = v(neck, p.hd!=null ? p.hd : p.tr, L.neck+L.head);
+  j.sho = v(j.hip, p.tr, L.tr + (p.shr||0)); // shr : haussement d'épaules
+
   ["N","F"].forEach(s=>{
     const g = k=> exFigGet(p, k, s, front);
     const sgn = s==="N" ? 1 : -1;
@@ -89,7 +91,7 @@ function exFigLerp(fig, A, B, t){
   const front = fig.view==="face";
   const a = exFigResolve(fig, A), b = exFigResolve(fig, B);
   const pa = a.hip ? ["hip",a.hip[0],a.hip[1]] : a.at, pb = b.hip ? ["hip",b.hip[0],b.hip[1]] : b.at;
-  const out = { at:[pa[0], pa[1]+(pb[1]-pa[1])*t, pa[2]+(pb[2]-pa[2])*t], sc:(a.sc||1)+((b.sc||1)-(a.sc||1))*t };
+  const out = { at:[pa[0], pa[1]+(pb[1]-pa[1])*t, pa[2]+(pb[2]-pa[2])*t], sc:(a.sc||1)+((b.sc||1)-(a.sc||1))*t, shr:(a.shr||0)+((b.shr||0)-(a.shr||0))*t };
   if(a.scu!=null || b.scu!=null){ const x = a.scu!=null ? a.scu : (a.sc||1), y = b.scu!=null ? b.scu : (b.sc||1); out.scu = x+(y-x)*t; }
   ["tr","hd"].forEach(k=>{ const x = a[k]!=null ? a[k] : a.tr, y = b[k]!=null ? b[k] : b.tr; out[k] = x + (((y-x)%360+540)%360-180)*t; });
   ["ua","fa","th","sn","ft"].forEach(k=>["N","F"].forEach(s=>{
@@ -146,6 +148,7 @@ function exFigDraw(fig, pose){
       case "box": back += eq('<rect x="'+pr.x+'" y="'+pr.y+'" width="'+pr.w+'" height="'+(EX_FIG_GROUND-pr.y)+'" rx="3" class="exf-box"/>'); break;
       case "wall": back += eq('<line class="exf-rail" x1="'+pr.x+'" y1="'+(pr.y1||10)+'" x2="'+pr.x+'" y2="'+EX_FIG_GROUND+'"/>'); break;
       case "pullbar": back += eq('<line x1="'+pr.x+'" y1="'+pr.y+'" x2="'+(pr.x+70)+'" y2="'+pr.y+'"/><line x1="'+(pr.x+70)+'" y1="'+(pr.y-25)+'" x2="'+(pr.x+70)+'" y2="'+(pr.y+25)+'"/><circle cx="'+pr.x+'" cy="'+pr.y+'" r="4"/>'); break;
+      case "barF": { const a = j.hndF, b = j.hndN; back += '<line class="exf-dbl" x1="'+f(a[0]-22)+'" y1="'+f(a[1])+'" x2="'+f(b[0]+22)+'" y2="'+f(b[1])+'"/>' + [a[0]-22,b[0]+22].map((x,i)=>'<rect class="exf-plate" x="'+f(x-(i?0:5))+'" y="'+f((i?b:a)[1]-14)+'" width="5" height="28" rx="2"/>').join(""); break; }
       case "hbar": back += eq('<line x1="'+(pr.x1)+'" y1="'+pr.y+'" x2="'+(pr.x2)+'" y2="'+pr.y+'"/>'); break;
       case "bars": back += eq('<line class="exf-rail" x1="'+pr.x+'" y1="'+pr.y+'" x2="'+pr.x+'" y2="'+EX_FIG_GROUND+'"/><circle cx="'+pr.x+'" cy="'+pr.y+'" r="4.5"/>'); break;
     }
@@ -348,5 +351,110 @@ Object.assign(EX_FIGS, {
     "Pompes sur banc (mains surélevées)": { props:[{ t:"box", x:104, y:160, w:44 }], pin:["hndN","hndF"],
       a:{ at:["toeN",24,198], tr:-38, th:142, sn:142, ft:80, ik:{ hndN:[118,160] } },
       b:{ at:["toeN",24,198], tr:-26, th:154, sn:154, ft:80, ik:{ hndN:[118,160] } } }
+  });
+})();
+
+/* ----- Dos ----- */
+(function(){
+  const T = EX_FIGS["Tractions (pronation)"], R = EX_FIGS["Rowing barre (buste penché)"];
+  // Tirage vertical assis : cuisses calées sous le boudin.
+  const pd = o=> Object.assign({ hip:[90,159], tr:-96, th:0, sn:90, ft:0 }, o);
+  const pdA = pd({ ik:{ hndN:[91,58] } }), pdB = pd({ tr:-102, ik:{ hndN:[99,104] } });
+  const pdProps = (eq)=> [{ t:"seat", x:72, y:165, w:34 }, { t:"padOn", on:"kneN", dx:-6, dy:-8, r:6 }].concat(eq);
+  const pdCable = pdProps({ t:"cable", on:"hndN", from:[92,6] });
+  const pdOne = o=> Object.assign({ uaF:95, faF:40 }, o);
+  // À genoux au sol.
+  const kn = o=> Object.assign({ hip:[96,157], tr:-88, th:90, sn:180, ft:165 }, o);
+  // Rowing assis à la poulie basse : assis sur un banc bas, pieds sur la plateforme.
+  const sr = o=> Object.assign({ hip:[62,165], ft:-70, ik:{ ankN:[128,186] } }, o);
+  const srA = sr({ tr:-80, ik:{ ankN:[128,186], hndN:[122,126] } }), srB = sr({ tr:-95, ik:{ ankN:[128,186], hndN:[78,142] } });
+  const srSupport = true;
+  const srProps = [{ t:"seat", x:38, y:171, w:44 }, { t:"pad", p:[142,166,142,200] }, { t:"cable", on:"hndN", from:[154,176] }];
+  // Rowing machine, buste appuyé sur le coussin.
+  const mr = o=> Object.assign({ hip:[66,159], tr:-84, th:2, sn:90, ft:0 }, o);
+  const mrA = mr({ ik:{ hndN:[124,126] } }), mrB = mr({ ik:{ hndN:[84,138] } });
+  const mrProps = (plate)=> [{ t:"seat", x:48, y:165, w:36 }, { t:"pad", p:[88,104,94,150] }, { t:"lever", on:"hndN", pivot:[150,196], plate }];
+  // Pull-over à la poulie, bras tendus.
+  const po = { props:[{ t:"cable", on:"hndN", from:[178,18] }],
+    a:EXF.stand({ tr:-76, th:84, sn:96, ua:-38, fa:-38 }), b:EXF.stand({ tr:-76, th:84, sn:96, ua:78, fa:80 }) };
+  // Face pull (debout, poulie à hauteur du visage).
+  const fp = (from)=> ({ props:[{ t:"cable", on:"hndN", from }], skip:["coude","epaule"],
+    a:EXF.stand({ ik:{ hndN:[148,64] } }), b:EXF.stand({ ua:180, fa:-38 }) });
+  // Haussements d'épaules, vue de face.
+  const fc = EXF.face, shA = fc({ ua:96, fa:92 }), shB = fc({ ua:96, fa:92, shr:8 });
+  // Rowing haltère / kettlebell, genou et main sur le banc.
+  const ob = o=> Object.assign({ hip:[70,128], tr:-6, hd:4, thF:90, snF:180, ftF:165, ik:{ ankN:[102,197], hndF:[116,166] } }, o);
+  const obA = ob({ ua:90, fa:90 }), obB = ob({ ik:{ ankN:[102,197], hndF:[116,166], hndN:[98,142] } });
+  const obBench = { t:"bench", x:20, y:172, w:110 };
+  // Rowing inversé (allongé sous la barre, tête à gauche, talons au sol).
+  const ir = { a:{ at:["ankN",170,196], tr:-164, hd:-164, th:16, sn:16, ft:-74, ik:{ hndN:[49,107] } },
+               b:{ at:["ankN",170,196], tr:-142, hd:-150, th:38, sn:38, ft:-52, ik:{ hndN:[49,107] } }, pin:["hndN","hndF"] };
+  // T-bar / landmine.
+  const tb = o=> Object.assign({ at:["ankN",95,197], tr:-20, hd:-10, th:50, sn:95, ft:0 }, o);
+  const tbA = tb({ ua:90, fa:90 }), tbB = tb({ ik:{ hndN:[107,133] } });
+  // Extension lombaire (banc à 45°), bras croisés sur la poitrine.
+  const ex = (tr, hd)=> ({ hip:[100,128], tr, hd, ua:tr+140, fa:tr-10, th:135, sn:135, ft:45 });
+  const exProps = [{ t:"padOn", on:"hip", dx:6, dy:6, r:7 }, { t:"padOn", on:"ankN", dx:-5, dy:-6, r:5 }, { t:"pad", p:[30,200,58,172] }];
+  const exm = (tr)=> ({ hip:[80,159], tr, ua:tr+140, fa:tr-10, th:0, sn:90, ft:0 });
+
+  Object.assign(EX_FIGS, {
+    "Tractions (supination / chin-up)": { ground:false, props:T.props, a:T.a, b:T.b },
+    "Tractions assistées (machine)": { ground:false, props:[{ t:"pullbar", x:100, y:30 }, { t:"padOn", on:"kneN", dy:6, r:7 }],
+      a:Object.assign({}, T.a, { th:92, sn:178, ft:150 }), b:Object.assign({}, T.b, { th:85, sn:172, ft:150 }) },
+    "Tractions lestées": { ground:false, props:[{ t:"pullbar", x:100, y:30 }, { t:"disc", on:"hip", dx:6, dy:16, r:11 }], a:T.a, b:T.b },
+    "Tirage vertical / lat pulldown (machine)": { props:pdProps({ t:"lever", on:"hndN", pivot:[40,24] }), a:pdA, b:pdB },
+    "Tirage vertical prise serrée (poulie)": { props:pdCable, a:pdA, b:pdB },
+    "Tirage vertical prise inversée (poulie)": { props:pdCable, a:pdA, b:pdB },
+    "Tirage vertical unilatéral (poulie)": { props:pdCable, a:pdOne(pdA), b:pdOne(pdB) },
+    "Tirage vertical prise large (poulie)": { props:pdCable, a:pdA, b:pdB },
+    "Tirage vertical prise neutre (poulie)": { props:pdCable, a:pdA, b:pdB },
+    "Tirage vertical à genoux unilatéral (poulie)": { props:[{ t:"cable", on:"hndN", from:[104,6] }],
+      a:kn({ uaF:95, faF:40, ik:{ hndN:[102,54] } }), b:kn({ uaF:95, faF:40, tr:-94, ik:{ hndN:[108,100] } }) },
+    "Tirage vertical (machine à disques)": { props:pdProps({ t:"lever", on:"hndN", pivot:[40,24], plate:true }), a:pdA, b:pdB },
+    "Tirage vertical unilatéral (machine à disques)": { props:pdProps({ t:"lever", on:"hndN", pivot:[40,24], plate:true }), a:pdOne(pdA), b:pdOne(pdB) },
+    "Tirage horizontal (machine)": { props:mrProps(false), a:mrA, b:mrB },
+    "Tirage horizontal unilatéral (poulie)": { support:true, props:srProps, a:Object.assign({ uaF:92, faF:60 }, srA), b:Object.assign({ uaF:92, faF:60 }, srB) },
+    "Rowing assis (machine)": { props:mrProps(false), a:mrA, b:mrB },
+    "Rowing assis poulie basse (prise serrée)": { support:true, props:srProps, a:srA, b:srB },
+    "Rowing poulie basse prise large": { support:true, props:srProps, a:srA, b:srB },
+    "Rowing unilatéral à la poulie": { support:true, props:srProps, a:Object.assign({ uaF:92, faF:60 }, srA), b:Object.assign({ uaF:92, faF:60 }, srB) },
+    "Rowing barre Yates (supination)": { props:R.props, a:EXF.stand({ at:["ankN",85,197], tr:-45, th:61, sn:93, ua:92, fa:92 }),
+      b:EXF.stand({ at:["ankN",85,197], tr:-45, th:61, sn:93, ik:{ hndN:[91,124] } }) },
+    "Rowing haltère unilatéral": { props:[obBench, { t:"db", on:"hndN" }], a:obA, b:obB },
+    "Rowing (kettlebell)": { props:[obBench, { t:"kb", on:"hndN" }], a:obA, b:obB },
+    "Rowing T-bar": { props:[{ t:"lever", on:"hndN", pivot:[14,196], plate:true }], a:tbA, b:tbB },
+    "Rowing Meadows (landmine)": { props:[{ t:"lever", on:"hndN", pivot:[186,196], plate:true }],
+      a:tb({ uaF:100, faF:40, ua:90, fa:90 }), b:tb({ uaF:100, faF:40, ik:{ hndN:[107,133] } }) },
+    "Rowing Pendlay (barre)": { props:R.props, a:{ at:["ankN",85,197], tr:-8, hd:0, th:35, sn:100, ft:0, ik:{ hndN:[106,182] } },
+      b:{ at:["ankN",85,197], tr:-8, hd:0, th:35, sn:100, ft:0, ik:{ hndN:[95,150] } } },
+    "Rowing poitrine appuyée (haltères)": { props:[{ t:"bench", x:74, y:155, ang:-40, w:62, legs:[0.2] }, { t:"db", on:"hndN" }],
+      a:{ hip:[70,150], tr:-40, hd:-30, ua:90, fa:90, ft:80, ik:{ ankN:[26,188] } },
+      b:{ hip:[70,150], tr:-40, hd:-30, ft:80, ik:{ ankN:[26,188], hndN:[104,142] } } },
+    "Rowing Seal (banc)": { support:true, props:[{ t:"bench", x:20, y:129, w:122 }, { t:"plate", on:"hndN" }],
+      a:{ hip:[95,118], tr:0, hd:10, ua:90, fa:90, th:180, sn:180, ft:90 },
+      b:{ hip:[95,118], tr:0, hd:10, th:180, sn:180, ft:90, ik:{ hndN:[128,150] } } },
+    "Rowing machine (Hammer Strength)": { props:mrProps(true), a:mrA, b:mrB },
+    "Rowing iso-latéral (machine à disques)": { props:mrProps(true), a:mrA, b:mrB },
+    "Rowing unilatéral (machine)": { props:mrProps(false), a:Object.assign({ uaF:92, faF:60 }, mrA), b:Object.assign({ uaF:92, faF:60 }, mrB) },
+    "Rowing haut / high row (machine)": { props:[{ t:"seat", x:48, y:165, w:36 }, { t:"pad", p:[88,104,94,150] }, { t:"lever", on:"hndN", pivot:[160,20] }],
+      a:mr({ ik:{ hndN:[118,72] } }), b:mr({ ik:{ hndN:[84,112] } }) },
+    "Pull-over à la poulie (bras tendus)": po,
+    "Tirage bras tendus à la corde (poulie)": po,
+    "Face pull (poulie)": fp([186,62]),
+    "Rowing poulie haute (vers le visage)": fp([186,40]),
+    "Shrug (barre)": { view:"face", props:[{ t:"barF" }], a:shA, b:shB },
+    "Shrug (haltères)": { view:"face", props:[{ t:"db", on:"hndN" }, { t:"db", on:"hndF" }], a:shA, b:shB },
+    "Shrug à la poulie": { view:"face", props:[{ t:"cable", on:"hndN", from:[176,196] }, { t:"cable", on:"hndF", from:[24,196] }], a:shA, b:shB },
+    "Shrug (machine)": { view:"face", props:[{ t:"padOn", on:"hndN", r:4 }, { t:"padOn", on:"hndF", r:4 }, { t:"padOn", on:"shoN", dy:-5, r:5 }, { t:"padOn", on:"shoF", dy:-5, r:5 }], a:shA, b:shB },
+    "Extension lombaire (banc à 45°)": { support:true, props:exProps, a:ex(60,70), b:ex(-45,-45) },
+    "Extension lombaire (machine)": { props:[{ t:"seat", x:62, y:165, w:36 }, { t:"padOn", on:"sho", dx:-9, dy:4, r:7 }], a:exm(-40), b:exm(-100) },
+    "Superman (lombaires)": { support:true, a:{ hip:[92,190], tr:0, hd:4, ua:-10, fa:-10, th:180, sn:180, ft:135 },
+      b:{ hip:[92,190], tr:-9, hd:-14, ua:-16, fa:-16, th:189, sn:189, ft:144 } },
+    "Rowing inversé (sangles / TRX)": Object.assign({ props:[{ t:"strap", on:"hndN", from:[49,4] }] }, ir),
+    "Rowing inversé (barre basse)": Object.assign({ props:[{ t:"bars", x:49, y:107 }] }, ir),
+    "Rowing (élastique)": { props:[{ t:"strap", on:"hndN", from:[136,184] }],
+      a:{ hip:[55,196], tr:-80, th:0, sn:0, ft:-80, ik:{ hndN:[110,152] } }, b:{ hip:[55,196], tr:-94, th:0, sn:0, ft:-80, ik:{ hndN:[68,168] } } },
+    "Tirage horizontal (élastique)": { props:[{ t:"strap", on:"hndN", from:[192,96] }],
+      a:EXF.stand({ ik:{ hndN:[146,92] } }), b:EXF.stand({ ik:{ hndN:[106,108] } }) }
   });
 })();
