@@ -27,3 +27,18 @@ export function loadFoodData() {
   const off = JSON.parse(read("../off.json")).map(([n, b, k, p, c, f, fb]) => ({ name: b ? n + " – " + b : n, k, p, c, f, fb: fb == null ? undefined : fb }));
   return { FOOD_DB, ciqual, off };
 }
+
+// Coach repas (coach-repas.js) : chargé après nutrition.js, comme dans l'app.
+const COACH = ["MEAL_TEMPLATES", "itemOf", "totalOf", "coachErr", "fitPortions", "starchOf", "dietOf",
+  "MEAL_W", "MAIN_MAX", "SIDE_MAX", "capT", "nonNeg", "remainingMeals", "mealTarget"];
+export function loadCoach() {
+  const ctx = vm.createContext({});
+  vm.runInContext(read("../nutrition.js") + "\n" + read("../coach-repas.js") + "\n;globalThis.__m = { " + COACH.join(", ") + " };", ctx);
+  const plain = (o) => (o == null || typeof o !== "object" ? o : JSON.parse(JSON.stringify(o)));
+  const out = {};
+  for (const n of COACH) {
+    const v = ctx.__m[n];
+    out[n] = typeof v === "function" ? (...args) => plain(v(...args)) : plain(v);
+  }
+  return out;
+}
