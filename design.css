@@ -107,3 +107,36 @@ nav.tabbar button.active::after{content:"";width:18px;height:3px;border-radius:2
 #macroBars .val small{font-family:Archivo,Inter,sans-serif;font-stretch:100%;font-weight:400;font-size:13px;color:var(--sub)}
 .meal-item .mi-del{background:transparent;color:var(--sub);width:36px;height:36px}
 #macroBars .macro-row{align-items:flex-start;text-align:left}
+
+/* v99 : Séances */
+.other-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px}
+.other-btn{min-height:72px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);color:var(--ink);text-align:left;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px;font:inherit;cursor:pointer}
+.other-btn b{font-size:16px}
+.other-btn small{font-size:14px;color:var(--sub)}
+.program-card{background:var(--bg2);border:1px solid var(--line);border-radius:20px}
+.program-card.pg-next{background:var(--strong)!important;color:var(--on-strong);border-color:var(--strong)!important}
+.program-card.pg-next .pg-t{color:var(--on-strong);font-size:28px;font-weight:700;font-stretch:80%}
+.program-card.pg-next :is(.pg-n,.pg-s,.pg-meta,small,.hint){color:color-mix(in srgb,var(--on-strong) 72%,transparent)}
+.program-card.pg-next .btn-ghost,.program-card.pg-next button:not(.btn-primary){background:transparent;color:var(--on-strong);border:1px solid color-mix(in srgb,var(--on-strong) 30%,transparent)}
+.pg-next-tag{background:var(--ember);color:var(--on-ember);border-radius:6px}
+#sportCard label{display:block;margin-top:12px}
+/* v99 : Profil */
+#profSummary{margin-bottom:6px}
+.ps-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:12px}
+.ps-macros div{display:flex;flex-direction:column}
+.ps-macros .num{font-size:26px}
+.ps-macros small{font-size:14px;color:var(--sub)}
+.list-card{padding:0!important;overflow:hidden}
+.list-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0 16px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer}
+.list-row:last-child{border-bottom:0}
+.lr-v{color:var(--sub);font-size:15px;text-align:right}
+.sheet .card{padding:0;margin-bottom:16px;background:transparent!important}
+.sheet{max-height:92dvh;overflow:auto}
+:root{--hero-bg:#151816;--hero-ink:#FFFFFF}
+:root[data-theme=dark]{--hero-bg:#2A2E2B;--hero-ink:#F1F2EF}
+.program-card.pg-next{background:var(--hero-bg)!important;color:var(--hero-ink);border-color:var(--hero-bg)!important}
+.program-card.pg-next .pg-t{color:var(--hero-ink)}
+.program-card.pg-next :is(.pg-n,.pg-s,.pg-meta,small,.hint){color:color-mix(in srgb,var(--hero-ink) 72%,transparent)}
+.program-card.pg-next .btn-ghost,.program-card.pg-next button:not(.btn-primary){color:var(--hero-ink);border-color:color-mix(in srgb,var(--hero-ink) 30%,transparent)}
+.cc-pill{background:var(--bg2);border:1px solid var(--line);color:var(--sub)}
+.settings-link .sl-chev{flex:none;box-sizing:content-box;transform:rotate(-45deg)!important}
