@@ -38,7 +38,9 @@ test("même version partout : index.html, sw.js (CACHE et fichiers gardés hors 
   const all = [...html.matchAll(/\?v=(\d+)/g), ...sw.matchAll(/\?v=(\d+)/g)].map((m) => m[1]);
   assert.ok(all.length > 0);
   assert.deepEqual([...new Set(all)], [version]);
-  for (const u of [...appMain, html.match(/src="(auth\.js\?v=\d+)"/)[1]]) {
+  const pageScripts = [...html.matchAll(/<script src="([^"]+\?v=\d+)"/g)].map((m) => m[1]);   // sync.js, auth.js
+  assert.ok(pageScripts.length >= 2);
+  for (const u of [...appMain, ...pageScripts]) {
     assert.ok(sw.includes('"' + u + '"'), u + " manque dans la liste hors ligne de sw.js");
   }
 });
