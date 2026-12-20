@@ -140,14 +140,11 @@ function loadSharedFoods(){
 }
 /* ===== Fibres : objectif 30 g/jour (repère Anses adulte). Valeur par aliment retrouvée par son nom ;
    inconnue -> N/A (jamais comptée comme 0). ===== */
-const FIBER_GOAL = 30;
 let fibIdx = null, fibIdxSig = "";
 function fiberIndex(){
   const sig = customFoods.length+"|"+baseFoods.length+"|"+ciqualFoods.length+"|"+offFoods.length;
   if(fibIdx && sig===fibIdxSig) return fibIdx;
-  const m = new Map(), add = (key, v)=>{ const k = normTxt(key||""); if(k && !m.has(k)) m.set(k, v); };
-  [customFoods, baseFoods, ciqualFoods, offFoods].forEach(list=>list.forEach(f=>{ if(typeof f.fb==="number"){ add(f.name, f.fb); if(f.en) add(f.en, f.fb); } }));
-  fibIdx = m; fibIdxSig = sig; return m;
+  fibIdx = nameIndex([customFoods, baseFoods, ciqualFoods, offFoods], f=>typeof f.fb==="number" ? f.fb : undefined); fibIdxSig = sig; return fibIdx;
 }
 /* Fibres des produits Open Food Facts mémorisées sur l'appareil (nom -> g/100 g, null = absent / sans fibres connues),
    pour ne pas recharger off.json (4 Mo) à chaque ouverture juste pour afficher les fibres du journal. */
@@ -179,36 +176,19 @@ function offFibOf(k){
   if(!offFibIdx){ offFibIdx = new Map(); offFoods.forEach(f=>{ const n = normTxt(f.name); if(!offFibIdx.has(n)) offFibIdx.set(n, f.fb); }); }
   return offFibIdx.get(k);
 }
-function dayFiber(entries){
-  let sum = 0, na = 0;
-  (entries||[]).forEach(e=>{ if(e.fromSupplement) return; const v = entryFiber(e); if(v==null) na++; else sum += v; });
-  return { sum, na };
-}
-function fibNum(v){ const r = v < 10 ? Math.round(v*10)/10 : Math.round(v); return LANG==="en" ? String(r) : String(r).replace(".", ","); }
+function fibNum(v){ return decimalTxt(v, LANG); }
 /* ===== Fer et oméga-3 (ALA) : simples repères pour les régimes végétariens et vegan ===== */
 let microIdx = null, microIdxSig = "";
 function microIndex(){
   const sig = customFoods.length+"|"+baseFoods.length+"|"+ciqualFoods.length;
   if(microIdx && sig===microIdxSig) return microIdx;
-  const m = new Map(), add = (key, v)=>{ const k = normTxt(key||""); if(k && !m.has(k)) m.set(k, v); };
-  [customFoods, baseFoods, ciqualFoods].forEach(list=>list.forEach(f=>{ if(typeof f.fe==="number" || typeof f.o3==="number"){ const v = { fe:f.fe, o3:f.o3 }; add(f.name, v); if(f.en) add(f.en, v); } }));
-  microIdx = m; microIdxSig = sig; return m;
-}
-function dayMicro(entries){
-  const r = { fe:0, o3:0, feNa:0, o3Na:0 };
-  (entries||[]).forEach(e=>{
-    if(e.fromSupplement) return;
-    const g = Number(e.grams)||0, v = g ? microIndex().get(normTxt(e.name||"")) : null;
-    if(v && typeof v.fe==="number") r.fe += v.fe*g/100; else r.feNa++;
-    if(v && typeof v.o3==="number") r.o3 += v.o3*g/100; else r.o3Na++;
-  });
-  return r;
+  microIdx = nameIndex([customFoods, baseFoods, ciqualFoods], f=>typeof f.fe==="number" || typeof f.o3==="number" ? { fe:f.fe, o3:f.o3 } : undefined); microIdxSig = sig; return microIdx;
 }
 function microGoals(){ return { fe: profile.gender==="femme" ? 16 : 11, o3: Math.round(goalsFor(LOGKEY).kcal*0.01/9*10)/10 }; }
 function microHtml(entries){
   if(userDiet()==="omni") return "";
-  const M = dayMicro(entries), G = microGoals();
-  const num = v=>{ const r = v < 10 ? Math.round(v*10)/10 : Math.round(v); return LANG==="en" ? String(r) : String(r).replace(".", ","); };
+  const M = dayMicro(entries, e=>microIndex().get(normTxt(e.name||""))), G = microGoals();
+  const num = v=>decimalTxt(v, LANG);
   const row = (l, v, g, u, cls)=>'<div class="macro-row"><div class="lbl">'+l+'</div><div class="bar-track"><div class="bar-fill '+cls+'" style="width:'+(clamp(v/Math.max(g,0.1),0,1)*100)+'%"></div></div><div class="val">'+num(v)+'/'+num(g)+u+'</div></div>';
   const en = LANG==="en";
   let tip = "";
@@ -648,9 +628,8 @@ function coachFood(key){ return allFoods().find(f=>normTxt(f.name)===key) || nul
 function coachRecentSet(){ const s = new Set(); try{ recentFoods().forEach(e=>s.add(normTxt(e.name))); }catch(e){} return s; }
 function dayKeyOf(x){ const d = new Date(x); if(isNaN(d)) return ""; return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function coachContext(){
-  const sum = k=>todayLog.entries.reduce((a,e)=>a+(e[k]||0),0);
   const act = activityKcal(todayLog);
-  const eaten = {kcal:sum("kcal"), protein:sum("protein"), carbs:sum("carbs"), fat:sum("fat")};
+  const eaten = dayTotals(todayLog.entries);
   const TG = goalsFor(LOGKEY);
   const goal = {kcal:TG.kcal+act.bonus, protein:profile.protGoal, carbs:TG.carb+Math.round(act.bonus/4), fat:profile.fatGoal};
   const left = {kcal:goal.kcal-eaten.kcal, protein:goal.protein-eaten.protein, carbs:goal.carbs-eaten.carbs, fat:goal.fat-eaten.fat};
@@ -970,7 +949,7 @@ async function coachAI(q, local){
     (userDiet()==="vegan" ? "Régime : VEGAN. Ne propose jamais de viande, poisson, œufs, produits laitiers, miel ni whey (protéines : tofu, tempeh, seitan, légumineuses, protéine végétale).\n" :
      userDiet()==="vegetarien" ? "Régime : VÉGÉTARIEN. Ne propose jamais de viande ni de poisson (œufs et laitiers autorisés).\n" : "")+
     "Objectif du jour : "+r0(ctx.goal.kcal)+" kcal, P "+r0(ctx.goal.protein)+" g, G "+r0(ctx.goal.carbs)+" g, L "+r0(ctx.goal.fat)+" g.\n"+
-    "Déjà mangé : "+r0(ctx.eaten.kcal)+" kcal, P "+r0(ctx.eaten.protein)+", G "+r0(ctx.eaten.carbs)+", L "+r0(ctx.eaten.fat)+", fibres "+r0(dayFiber(todayLog.entries).sum)+" g sur "+FIBER_GOAL+" g conseillés"+(ctx.eatenToday.length?" ("+ctx.eatenToday.map(e=>e.name+" "+e.grams+" g").join(", ").slice(0,600)+")":"")+".\n"+
+    "Déjà mangé : "+r0(ctx.eaten.kcal)+" kcal, P "+r0(ctx.eaten.protein)+", G "+r0(ctx.eaten.carbs)+", L "+r0(ctx.eaten.fat)+", fibres "+r0(dayFiber(todayLog.entries, entryFiber).sum)+" g sur "+FIBER_GOAL+" g conseillés"+(ctx.eatenToday.length?" ("+ctx.eatenToday.map(e=>e.name+" "+e.grams+" g").join(", ").slice(0,600)+")":"")+".\n"+
     "Reste : "+r0(ctx.left.kcal)+" kcal, P "+r0(ctx.left.protein)+", G "+r0(ctx.left.carbs)+", L "+r0(ctx.left.fat)+".\n"+
     (fr ? "Aliments que l'utilisateur veut utiliser : "+fr+".\n" : "")+
     (local.options && local.options.length ? "Propositions déjà calculées par l'app : "+local.options.map(o=>(o.title||"")+" = "+o.items.map(i=>i.name+" "+Math.round(i.grams)+" g").join(" + ")+" ("+r0(o.total.kcal)+" kcal)").join(" ; ")+".\n" : "")+
@@ -1217,7 +1196,7 @@ document.getElementById("chatForm").addEventListener("submit", e=>{ e.preventDef
 function renderToday(){
   try{ renderDayEditBar(); }catch(e){}
   const TG = goalsFor(LOGKEY);
-  const eaten = todayLog.entries.reduce((s,e)=>s+e.kcal,0);
+  const DT = dayTotals(todayLog.entries), eaten = DT.kcal;
   const act = activityKcal(todayLog);
   const left = Math.max(0, TG.kcal + act.bonus - eaten);
   const pct = clamp(eaten/Math.max(1,TG.kcal),0,1);
@@ -1233,15 +1212,13 @@ function renderToday(){
   try{ renderHero(eaten, act); }catch(e){}
   try{ renderCoachCard(); }catch(e){}
 
-  const prot = todayLog.entries.reduce((s,e)=>s+e.protein,0);
-  const carb = todayLog.entries.reduce((s,e)=>s+e.carbs,0);
-  const fat  = todayLog.entries.reduce((s,e)=>s+e.fat,0);
+  const prot = DT.protein, carb = DT.carbs, fat = DT.fat;
   const macros = [
     {l:"Protéines", v:prot, g:profile.protGoal, cls:"p-fill"},
     {l:"Glucides", v:carb, g:TG.carb, cls:"c-fill"},
     {l:"Lipides", v:fat, g:profile.fatGoal, cls:"f-fill"}
   ];
-  const FB = dayFiber(todayLog.entries);
+  const FB = dayFiber(todayLog.entries, entryFiber);
   macros.push({l:"Fibres", v:FB.sum, g:FIBER_GOAL, cls:"fb-fill"});
   document.getElementById("macroBars").innerHTML = macros.map(m=>{
     const p = clamp(m.v/Math.max(1,m.g),0,1)*100;
@@ -4661,7 +4638,7 @@ function showDayDetail(ds){
   document.getElementById("dayTitle").textContent = d.toLocaleDateString(LOCALE(),{weekday:"long",day:"numeric",month:"long"});
   const goal = goalsFor(ds).kcal;
   const entries = (det.entries||[]).slice().sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
-  const tot = entries.reduce((t,e)=>({k:t.k+(e.kcal||0), p:t.p+(e.protein||0), c:t.c+(e.carbs||0), f:t.f+(e.fat||0)}), {k:0,p:0,c:0,f:0});
+  const T0 = dayTotals(entries), tot = { k:T0.kcal, p:T0.protein, c:T0.carbs, f:T0.fat };
   let html = "";
   if(entries.length){
     const diff = Math.round(tot.k - goal);
@@ -4670,8 +4647,8 @@ function showDayDetail(ds){
       '<span class="day-kcal">'+fmt(tot.k)+' <span style="font-size:13px;font-weight:500;color:var(--sub)">/ '+fmt(goal)+' kcal</span></span>'+
       '<span class="badge '+(ok?"ok":"")+'">'+(ok?"✓ objectif":(diff>0?"+"+fmt(diff):fmt(diff))+" kcal")+'</span></div>'+
       '<div class="day-bar"><i style="width:'+clamp(tot.k/goal*100,0,100)+'%"></i></div>'+
-      '<div class="dm-sub">Protéines '+fmt(tot.p)+'g · Glucides '+fmt(tot.c)+'g · Lipides '+fmt(tot.f)+'g · Fibres '+fmt(dayFiber(entries).sum)+'/'+FIBER_GOAL+'g</div>'+
-      (dayFiber(entries).na ? '<div class="fib-na" data-notr>'+fiberNaNote(dayFiber(entries).na)+'</div>' : '')+'</div>';
+      '<div class="dm-sub">Protéines '+fmt(tot.p)+'g · Glucides '+fmt(tot.c)+'g · Lipides '+fmt(tot.f)+'g · Fibres '+fmt(dayFiber(entries, entryFiber).sum)+'/'+FIBER_GOAL+'g</div>'+
+      (dayFiber(entries, entryFiber).na ? '<div class="fib-na" data-notr>'+fiberNaNote(dayFiber(entries, entryFiber).na)+'</div>' : '')+'</div>';
     let cum = 0;
     html += '<h3 style="font-size:14px;margin:4px 0 4px">Ce que j\'ai mangé</h3><div class="card" style="margin:0 0 12px;padding-top:4px;padding-bottom:4px">'+
       entries.map(e=>{

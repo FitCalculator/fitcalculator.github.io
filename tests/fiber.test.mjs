@@ -1,4 +1,4 @@
-// Fibres du journal (Fib N/A) : le vrai code de app.js (de FIBER_GOAL à dayFiber) est exécuté dans un bac à sable,
+// Fibres du journal (Fib N/A) : le vrai code de app.js (bloc « Fibres », jusqu'à fibNum) est exécuté dans un bac à sable,
 // avec une fausse base off.json et un faux localStorage.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -6,9 +6,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-const src = readFileSync(fileURLToPath(new URL("../app.js", import.meta.url)), "utf8");
-const start = src.indexOf("const FIBER_GOAL");
-const end = src.indexOf("function dayFiber(", start);
+const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
+const src = read("../app.js");
+const start = src.indexOf("/* ===== Fibres");
+const end = src.indexOf("function fibNum(", start);
 if (start < 0 || end < 0) throw new Error("Bloc des fibres introuvable dans app.js : le test doit être mis à jour.");
 const code = src.slice(start, end);
 
@@ -19,9 +20,9 @@ function setup(stored = {}) {
     setTimeout: (fn, ms) => { if (ms) ctx.__pending.push(fn); else fn(); return 1; },
     ensureOff: () => { ctx.__offCalls++; },
     clearTimeout: () => {},
-    normTxt: (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim(),
     __offCalls: 0, __pending: [],
   });
+  vm.runInContext(read("../nutrition.js") + "\n" + read("../journal.js"), ctx);
   vm.runInContext(`var customFoods = [], baseFoods = [{ name:"Pomme", fb:2 }], ciqualFoods = [{ name:"Lentilles cuites", en:"Lentils", fb:8 }], offFoods = [], offLoaded = false;
     ${code}
     globalThis.api = { entryFiber, load(rows){ offFoods = rows; offLoaded = true; fibIdx = null; offFibIdx = null; } };`, ctx);
