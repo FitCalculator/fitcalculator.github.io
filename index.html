@@ -822,18 +822,18 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=98" as="script">
-<link rel="preload" href="data/foods.js?v=98" as="script">
-<link rel="preload" href="data/exercises.js?v=98" as="script">
-<link rel="preload" href="data/exercise-figures.js?v=98" as="script">
-<link rel="preload" href="nutrition.js?v=98" as="script">
-<link rel="preload" href="journal.js?v=98" as="script">
-<link rel="preload" href="recherche-aliments.js?v=98" as="script">
-<link rel="preload" href="coach-repas.js?v=98" as="script">
-<link rel="preload" href="app.js?v=98" as="script">
+<link rel="preload" href="data/i18n-en.js?v=99" as="script">
+<link rel="preload" href="data/foods.js?v=99" as="script">
+<link rel="preload" href="data/exercises.js?v=99" as="script">
+<link rel="preload" href="data/exercise-figures.js?v=99" as="script">
+<link rel="preload" href="nutrition.js?v=99" as="script">
+<link rel="preload" href="journal.js?v=99" as="script">
+<link rel="preload" href="recherche-aliments.js?v=99" as="script">
+<link rel="preload" href="coach-repas.js?v=99" as="script">
+<link rel="preload" href="app.js?v=99" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="design.css?v=98">
+<link rel="stylesheet" href="design.css?v=99">
 </head>
 <body class="fc-locked">
 <div id="authScreen">
@@ -972,24 +972,11 @@ body.fc-ready #authScreen{opacity:1}
     <div class="card deload" id="deloadCard" style="display:none"></div>
     <div class="prog-head" id="progHead"></div>
     <div id="programGrid" class="program-grid"></div>
-    <button class="btn btn-ghost btn-block" id="btnNewSeance" style="margin-top:10px">+ Séance libre</button>
     </div>
-    <div class="card" id="sportCard" style="margin-top:14px">
-      <h3>Sport libre · séance annexe</h3>
-      <p class="hint" style="margin:-4px 0 10px">Compte comme une séance entière. Natation, JJB, MMA, boxe, foot, course… Les calories sont calculées avec les valeurs du Compendium des activités physiques (2024) (non rajoutées à tes repas : elles creusent ton déficit).</p>
-      <label>Sport</label>
-      <select id="spSport"></select>
-      <label style="margin-top:10px;display:block">Intensité</label>
-      <div class="chip-row" id="spLevels"></div>
-      <div class="hint" id="spLvDesc"></div>
-      <label style="margin-top:10px;display:block">Durée (min)</label>
-      <div class="hint" id="spDurHint" style="margin:-2px 0 6px"></div>
-      <div class="sp-dur"><input type="number" id="spMin" inputmode="numeric" placeholder="60"><div class="chip-row" id="spQuick"></div></div>
-      <div class="sp-est" id="spEst"></div>
-      <label style="margin-top:12px;display:block">Ton ressenti</label>
-      <div class="feel-row" id="spFeel"></div>
-      <textarea id="spNote" class="ses-note" maxlength="1000" placeholder="Comment s'est passée ta séance ? Ce que tu as ressenti, ce qui a marché ou pas…"></textarea>
-      <button class="btn btn-primary btn-block" id="spSave" style="margin-top:10px">Enregistrer la séance</button>
+    <h3 class="group-title">Autre chose aujourd'hui ?</h3>
+    <div class="other-grid">
+      <button type="button" class="other-btn" id="btnNewSeance"><b>Séance libre</b><small>Tes propres exercices</small></button>
+      <button type="button" class="other-btn" id="btnSportOpen"><b>Sport ou cardio</b><small>Course, natation, boxe…</small></button>
     </div>
     <div class="card" id="sesHistCard" style="margin-top:14px">
       <h3>Historique</h3>
@@ -1014,60 +1001,20 @@ body.fc-ready #authScreen{opacity:1}
 
   <!-- ================= PROFIL ================= -->
   <section class="view" id="view-profil">
-    <h2 class="section-title">Profil &amp; objectifs</h2>
-    <div class="card" id="profMeasures">
-      <h3>Mes mesures</h3>
-      <label>Sexe</label>
-      <div class="chip-row" style="overflow:visible">
-        <button type="button" class="chip" id="pGenderH">Homme</button>
-        <button type="button" class="chip" id="pGenderF">Femme</button>
-      </div>
-      <div class="row3" style="margin-top:4px">
-        <div><label>Poids (kg)</label><input type="number" id="pWeight" step="0.1"></div>
-        <div><label>Taille (cm)</label><input type="number" id="pHeight"></div>
-        <div><label>Âge</label><input type="number" id="pAge"></div>
-      </div>
-      <label>Séances par semaine</label>
-      <div class="chip-row" style="overflow:visible" id="pFreqRow">
-        <button type="button" class="chip" data-freq="2">2</button>
-        <button type="button" class="chip" data-freq="3">3</button>
-        <button type="button" class="chip" data-freq="4">4</button>
-        <button type="button" class="chip" data-freq="5">5+</button>
-      </div>
-      <div class="hint">Ton programme (onglet Séances) et tes calories s'adaptent au sexe et au nombre de séances.</div>
+    <h2 class="section-title">Profil</h2>
+    <section class="label-card" id="profSummary" aria-labelledby="psTitle">
+      <div class="lc-head"><span id="psTitle">Mon objectif par jour</span><span id="psMode">calculé pour toi</span></div>
+      <div class="lc-big"><span class="num" id="psKcal">—</span><span class="lc-unit">kcal</span></div>
+      <div class="ps-macros"><div><span class="num" id="psP">—</span><small>protéines</small></div><div><span class="num" id="psC">—</span><small>glucides</small></div><div><span class="num" id="psF">—</span><small>lipides</small></div></div>
+      <button type="button" class="btn btn-ghost btn-block" id="btnOpenGoals">Modifier mes objectifs</button>
+    </section>
+    <h3 class="group-title">Mes informations</h3>
+    <div class="card list-card">
+      <button type="button" class="list-row" data-opensheet="sheetMeasures"><span>Poids, taille, âge</span><span class="lr-v" id="psMeas"></span></button>
+      <button type="button" class="list-row" data-opensheet="sheetGoals"><span>Objectif</span><span class="lr-v" id="psPhase"></span></button>
+      <button type="button" class="list-row" data-opensheet="sheetGoals"><span>Entraînement</span><span class="lr-v" id="psTrain"></span></button>
     </div>
-    <div class="card goal-card" id="profGoal">
-      <h3 style="margin-bottom:6px">Mon objectif d'entraînement</h3>
-      <div class="chip-row" style="overflow:visible">
-        <button type="button" class="chip" data-goal="physique">Physique</button>
-        <button type="button" class="chip" data-goal="force">Force</button>
-      </div>
-      <div class="goal-desc" id="goalDesc"></div>
-    </div>
-    <div class="card panel-orange" id="profTargets">
-      <h3>Objectifs quotidiens <span id="pAutoTag" class="badge ok" style="text-transform:none">auto</span></h3>
-      <label>Objectif</label>
-      <div class="chip-row" style="overflow:visible">
-        <button type="button" class="chip" id="pPhase_cut">Sèche</button>
-        <button type="button" class="chip" id="pPhase_maintien">Maintien</button>
-        <button type="button" class="chip" id="pPhase_bulk">Prise de masse</button>
-      </div>
-      <label>Régime alimentaire</label>
-      <div class="chip-row" style="overflow:visible">
-        <button type="button" class="chip" id="pDiet_omni">Omnivore</button>
-        <button type="button" class="chip" id="pDiet_vegetarien">Végétarien</button>
-        <button type="button" class="chip" id="pDiet_vegan">Vegan</button>
-      </div>
-      <div class="diet-hint" id="dietHint"></div>
-      <label>Calories (kcal)</label><input type="number" id="pKcal">
-      <div class="row3">
-        <div><label>Protéines (g)</label><input type="number" id="pProt"></div>
-        <div><label>Glucides (g)</label><input type="number" id="pCarb"></div>
-        <div><label>Lipides (g)</label><input type="number" id="pFat"></div>
-      </div>
-      <div class="hint">Modifie un champ à la main si tu préfères tes propres chiffres ; sinon ils suivent tes mesures.</div>
-      <button class="btn btn-primary btn-block" id="btnSaveProfile" style="margin-top:12px">Enregistrer</button>
-    </div>
+    <h3 class="group-title">Plus</h3>
     <div class="card" id="profHow">
       <h3>Comment on calcule</h3>
       <p style="font-size:13px;color:var(--sub);margin:0">
@@ -1116,6 +1063,97 @@ body.fc-ready #authScreen{opacity:1}
     </button>
   </div>
 </nav>
+
+<!-- ===== Sheet: sport ou cardio (v99) ===== -->
+<div class="sheet-overlay" id="sheetSport">
+  <div class="sheet" role="dialog" aria-labelledby="sportTitle">
+    <div class="sheet-head"><h3 id="sportTitle">Sport ou cardio</h3><button class="sheet-close" data-close="sheetSport" aria-label="Fermer">✕</button></div>
+    <div id="sportCard">
+      <p class="hint" style="margin:-4px 0 10px">Compte comme une séance de la semaine. Calories estimées avec le Compendium des activités physiques (2024).</p>
+      <label>Sport</label>
+      <select id="spSport"></select>
+      <label style="margin-top:10px;display:block">Intensité</label>
+      <div class="chip-row" id="spLevels"></div>
+      <div class="hint" id="spLvDesc"></div>
+      <label style="margin-top:10px;display:block">Durée (min)</label>
+      <div class="hint" id="spDurHint" style="margin:-2px 0 6px"></div>
+      <div class="sp-dur"><input type="number" id="spMin" inputmode="numeric" placeholder="60"><div class="chip-row" id="spQuick"></div></div>
+      <div class="sp-est" id="spEst"></div>
+      <label style="margin-top:12px;display:block">Ton ressenti</label>
+      <div class="feel-row" id="spFeel"></div>
+      <textarea id="spNote" class="ses-note" maxlength="1000" placeholder="Comment s'est passée ta séance ? Ce que tu as ressenti, ce qui a marché ou pas…"></textarea>
+      <button class="btn btn-primary btn-block" id="spSave" style="margin-top:10px">Enregistrer la séance</button>
+        </div>
+  </div>
+</div>
+
+<!-- ===== Sheet: mes objectifs (v99) ===== -->
+<div class="sheet-overlay" id="sheetGoals">
+  <div class="sheet" role="dialog" aria-labelledby="goalsTitle">
+    <div class="sheet-head"><h3 id="goalsTitle">Mes objectifs</h3><button class="sheet-close" data-close="sheetGoals" aria-label="Fermer">✕</button></div>
+    <div class="card goal-card" id="profGoal">
+      <h3 style="margin-bottom:6px">Mon objectif d'entraînement</h3>
+      <div class="chip-row" style="overflow:visible">
+        <button type="button" class="chip" data-goal="physique">Physique</button>
+        <button type="button" class="chip" data-goal="force">Force</button>
+      </div>
+      <div class="goal-desc" id="goalDesc"></div>
+    </div>
+    <div class="card" id="profTargets">
+      <h3>Objectifs quotidiens <span id="pAutoTag" class="badge ok" style="text-transform:none">auto</span></h3>
+      <label>Objectif</label>
+      <div class="chip-row" style="overflow:visible">
+        <button type="button" class="chip" id="pPhase_cut">Sèche</button>
+        <button type="button" class="chip" id="pPhase_maintien">Maintien</button>
+        <button type="button" class="chip" id="pPhase_bulk">Prise de masse</button>
+      </div>
+      <label>Régime alimentaire</label>
+      <div class="chip-row" style="overflow:visible">
+        <button type="button" class="chip" id="pDiet_omni">Omnivore</button>
+        <button type="button" class="chip" id="pDiet_vegetarien">Végétarien</button>
+        <button type="button" class="chip" id="pDiet_vegan">Vegan</button>
+      </div>
+      <div class="diet-hint" id="dietHint"></div>
+      <label>Calories (kcal)</label><input type="number" id="pKcal">
+      <div class="row3">
+        <div><label>Protéines (g)</label><input type="number" id="pProt"></div>
+        <div><label>Glucides (g)</label><input type="number" id="pCarb"></div>
+        <div><label>Lipides (g)</label><input type="number" id="pFat"></div>
+      </div>
+      <div class="hint">Modifie un champ à la main si tu préfères tes propres chiffres ; sinon ils suivent tes mesures.</div>
+      <button class="btn btn-primary btn-block" id="btnSaveProfile" style="margin-top:12px">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Sheet: mes mesures (v99) ===== -->
+<div class="sheet-overlay" id="sheetMeasures">
+  <div class="sheet" role="dialog" aria-labelledby="measTitle">
+    <div class="sheet-head"><h3 id="measTitle">Mes informations</h3><button class="sheet-close" data-close="sheetMeasures" aria-label="Fermer">✕</button></div>
+    <div class="card" id="profMeasures">
+      
+      <label>Sexe</label>
+      <div class="chip-row" style="overflow:visible">
+        <button type="button" class="chip" id="pGenderH">Homme</button>
+        <button type="button" class="chip" id="pGenderF">Femme</button>
+      </div>
+      <div class="row3" style="margin-top:4px">
+        <div><label>Poids (kg)</label><input type="number" id="pWeight" step="0.1"></div>
+        <div><label>Taille (cm)</label><input type="number" id="pHeight"></div>
+        <div><label>Âge</label><input type="number" id="pAge"></div>
+      </div>
+      <label>Séances par semaine</label>
+      <div class="chip-row" style="overflow:visible" id="pFreqRow">
+        <button type="button" class="chip" data-freq="2">2</button>
+        <button type="button" class="chip" data-freq="3">3</button>
+        <button type="button" class="chip" data-freq="4">4</button>
+        <button type="button" class="chip" data-freq="5">5+</button>
+      </div>
+      <div class="hint">Ton programme (onglet Séances) et tes calories s'adaptent au sexe et au nombre de séances.</div>
+    </div>
+    <button type="button" class="btn btn-primary btn-block" id="btnSaveMeasures">Enregistrer</button>
+  </div>
+</div>
 
 <!-- ===== Sheet: add food ===== -->
 <div class="sheet-overlay" id="sheetFood">
@@ -1453,8 +1491,8 @@ body.fc-ready #authScreen{opacity:1}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=98","data/foods.js?v=98","data/exercises.js?v=98","data/exercise-figures.js?v=98","nutrition.js?v=98","journal.js?v=98","recherche-aliments.js?v=98","coach-repas.js?v=98","app.js?v=98"]</script>
-<script src="sync.js?v=98"></script>
-<script src="auth.js?v=98"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=99","data/foods.js?v=99","data/exercises.js?v=99","data/exercise-figures.js?v=99","nutrition.js?v=99","journal.js?v=99","recherche-aliments.js?v=99","coach-repas.js?v=99","app.js?v=99"]</script>
+<script src="sync.js?v=99"></script>
+<script src="auth.js?v=99"></script>
 </body>
 </html>
