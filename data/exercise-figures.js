@@ -160,6 +160,24 @@ function exFigPins(fig, t){
   return pose;
 }
 
+/* Trajectoire du point qui bouge le plus (main, cheville ou tête), échantillonnée une fois par dessin. */
+const exFigTrailCache = new WeakMap();
+function exFigTrail(fig){
+  if(exFigTrailCache.has(fig)) return exFigTrailCache.get(fig);
+  const ja = exFigJoints(fig, exFigFrame(fig, 0)), jb = exFigJoints(fig, exFigFrame(fig, 1));
+  const mv = k=> ja[k] && jb[k] ? Math.hypot(jb[k][0]-ja[k][0], jb[k][1]-ja[k][1]) : 0;
+  // priorité à la charge (barre, haltère, kettlebell…), puis à la tête si tout le corps bouge, sinon main ou cheville
+  const load = (fig.props||[]).find(pr=>/^(plate|db|kb|ball|disc|wheel)$/.test(pr.t) && pr.on && !pr.move && mv(pr.on) > 14);
+  let key = load ? load.on : mv("head") > 20 ? "head" : null;
+  const off = load ? [load.dx||0, (load.dy||0) + (load.t==="kb" ? 9 : 0)] : [0,0];
+  if(!key){ let best = 14; ["hndN","ankN"].forEach(k=>{ const d = mv(k); if(d > best){ best = d; key = k; } }); }
+  let d = "";
+  if(key){ const pts = []; for(let i=0;i<=20;i++){ const q = exFigJoints(fig, exFigFrame(fig, i/20))[key]; pts.push((q[0]+off[0]).toFixed(1)+" "+(q[1]+off[1]).toFixed(1)); } d = "M"+pts.join(" L"); }
+  const out = { key, d };
+  exFigTrailCache.set(fig, out);
+  return out;
+}
+
 function exFigDraw(fig, pose){
   const j = exFigJoints(fig, pose), f = n=> (+n).toFixed(1), front = fig.view==="face";
   const ln = (p,q)=>'<line x1="'+f(p[0])+'" y1="'+f(p[1])+'" x2="'+f(q[0])+'" y2="'+f(q[1])+'"/>';
@@ -172,7 +190,7 @@ function exFigDraw(fig, pose){
     const eq = s=> '<g class="exf-eq">'+s+'</g>';
     switch(pr.t){
       case "plate": if(pr.rope) back += '<line class="exf-cable" x1="'+f(j[pr.on][0])+'" y1="'+f(j[pr.on][1])+'" x2="'+cx+'" y2="'+cy+'"/>';
-        back += '<circle class="exf-plate" cx="'+cx+'" cy="'+cy+'" r="'+(pr.r||18)+'"/><circle class="exf-hub" cx="'+cx+'" cy="'+cy+'" r="2.5"/>'; break;
+        back += '<circle class="exf-plate" cx="'+cx+'" cy="'+cy+'" r="'+(pr.r||18)+'"/><circle class="exf-ring" cx="'+cx+'" cy="'+cy+'" r="'+((pr.r||18)*0.62).toFixed(1)+'"/><circle class="exf-hub" cx="'+cx+'" cy="'+cy+'" r="2.5"/>'; break;
       case "disc": front_ += '<circle class="exf-plate" cx="'+cx+'" cy="'+cy+'" r="'+(pr.r||11)+'"/><circle class="exf-hub" cx="'+cx+'" cy="'+cy+'" r="2.5"/>'; break;
       case "db": front_ += pr.long ? '<line class="exf-dbl" x1="'+f(c[0]-9)+'" y1="'+cy+'" x2="'+f(c[0]+9)+'" y2="'+cy+'"/>' : '<circle class="exf-plate" cx="'+cx+'" cy="'+cy+'" r="6"/>'; break;
       case "kb": front_ += '<circle class="exf-plate" cx="'+cx+'" cy="'+f(c[1]+9)+'" r="8"/><circle class="exf-kbh" cx="'+cx+'" cy="'+f(c[1]+1)+'" r="4"/>'; break;
@@ -195,17 +213,29 @@ function exFigDraw(fig, pose){
       case "bars": back += eq('<line class="exf-rail" x1="'+pr.x+'" y1="'+pr.y+'" x2="'+pr.x+'" y2="'+EX_FIG_GROUND+'"/><circle cx="'+pr.x+'" cy="'+pr.y+'" r="4.5"/>'); break;
     }
   });
-  const head = '<circle cx="'+f(j.head[0])+'" cy="'+f(j.head[1])+'" r="'+EX_FIG_LEN.head+'"/>';
+  // Style pictogramme : tête pleine détachée du tronc, tronc plus épais, articulations arrondies.
+  const pth = (cls, pts)=> '<path class="'+cls+'" d="M'+pts.map(q=>f(q[0])+' '+f(q[1])).join(' L')+'"/>';
+  const armP = s=> pth("exf-arm", [front ? j["sho"+s] : j.sho, j["elb"+s], j["hnd"+s]].concat(j["fng"+s]!==j["hnd"+s] ? [j["fng"+s]] : []));
+  const legP = s=> pth("exf-leg", [front ? j["hip"+s] : j.hip, j["kne"+s], j["ank"+s]]) + pth("exf-foot", [j["ank"+s], j["toe"+s]]);
+  const head = '<circle class="exf-head" cx="'+f(j.head[0])+'" cy="'+f(j.head[1])+'" r="'+(EX_FIG_LEN.head+0.5)+'"/>';
+  const torso = pth("exf-torso", [j.hip, j.sho]);
   let body;
   if(front){
-    body = '<g class="exf-body">'+ln(j.shoF,j.shoN)+ln(j.hipF,j.hipN)+ln(j.hip,j.sho)+leg("F")+leg("N")+head+arm("F")+arm("N")+'</g>';
+    body = '<g class="exf-body">'+pth("exf-girdle", [j.shoF, j.shoN])+pth("exf-girdle", [j.hipF, j.hipN])+torso+legP("F")+legP("N")+head+armP("F")+armP("N")+'</g>';
   } else {
-    body = '<g class="exf-far">'+arm("F")+leg("F")+'</g><g class="exf-body">'+ln(j.hip,j.sho)+leg("N")+head+arm("N")+'</g>';
+    body = '<g class="exf-far">'+armP("F")+legP("F")+'</g><g class="exf-body">'+torso+legP("N")+head+armP("N")+'</g>';
   }
-  return (fig.ground===false ? "" : '<line class="exf-ground" x1="8" y1="'+EX_FIG_GROUND+'" x2="192" y2="'+EX_FIG_GROUND+'"/>') + back + body + front_;
+  // Ombre douce sous les appuis au sol.
+  let shadow = "";
+  if(fig.ground!==false){
+    const xs = Object.keys(j).filter(k=>j[k][1] >= EX_FIG_GROUND-6).map(k=>j[k][0]);
+    if(xs.length){ const a = Math.min(...xs), b = Math.max(...xs); shadow = '<ellipse class="exf-shadow" cx="'+f((a+b)/2)+'" cy="'+(EX_FIG_GROUND+1)+'" rx="'+f((b-a)/2+12)+'" ry="3.5"/>'; }
+  }
+  const tr = exFigTrail(fig), trail = tr.d ? '<path class="exf-trail" d="'+tr.d+'"/>' : "";
+  return (fig.ground===false ? "" : '<line class="exf-ground" x1="8" y1="'+EX_FIG_GROUND+'" x2="192" y2="'+EX_FIG_GROUND+'"/>') + shadow + trail + back + body + front_;
 }
 
-const EX_FIG_CSS = '.exf{color:var(--ink,#19160f)}.exf line{stroke-linecap:round}.exf-body,.exf-far{stroke:currentColor;stroke-width:5;fill:none}.exf-body circle{fill:var(--bg2,#fff);stroke-width:4.5}.exf-far{opacity:.32}.exf-eq{stroke:var(--sub,#6b6558);stroke-width:4;fill:var(--sub,#6b6558)}.exf-pad{stroke-width:7}.exf-lever{stroke-width:4;opacity:.6}.exf-rail{stroke-width:3;opacity:.55}.exf-box{fill:none;stroke-width:3}.exf-cable{stroke:var(--sub,#6b6558);stroke-width:2;stroke-dasharray:4 3}.exf-grip{fill:var(--sub,#6b6558)}.exf-plate{fill:var(--ember,#ff6a39);stroke:none}.exf-dbl{stroke:var(--ember,#ff6a39);stroke-width:7}.exf-kbh{fill:none;stroke:var(--ember,#ff6a39);stroke-width:3}.exf-hub{fill:var(--bg2,#fff)}.exf-ground{stroke:var(--line,#e3ddcf);stroke-width:3}';
+const EX_FIG_CSS = '.exf{color:var(--ink,#19160f)}.exf line,.exf path{stroke-linecap:round;stroke-linejoin:round;fill:none}.exf-body,.exf-far{stroke:currentColor}.exf-far{opacity:.38}.exf-torso{stroke-width:8.5}.exf-girdle{stroke-width:7}.exf-arm{stroke-width:5.5}.exf-leg{stroke-width:6.5}.exf-foot{stroke-width:5}.exf .exf-head{fill:currentColor;stroke:none}.exf-eq{stroke:var(--sub,#6b6558);stroke-width:4;fill:var(--sub,#6b6558)}.exf-pad{stroke-width:7}.exf-lever{stroke-width:4;opacity:.6}.exf-rail{stroke-width:3;opacity:.55}.exf-box{fill:none;stroke-width:3}.exf-cable{stroke:var(--sub,#6b6558);stroke-width:2;stroke-dasharray:4 3}.exf-grip{fill:var(--sub,#6b6558)}.exf-plate{fill:var(--ember,#ff6a39);stroke:none}.exf-ring{fill:none;stroke:rgba(0,0,0,.18);stroke-width:2}.exf-dbl{stroke:var(--ember,#ff6a39);stroke-width:7}.exf-kbh{fill:none;stroke:var(--ember,#ff6a39);stroke-width:3}.exf-hub{fill:var(--bg2,#fff)}.exf-ground{stroke:var(--line,#e3ddcf);stroke-width:2}.exf-shadow{fill:var(--line,#e3ddcf);opacity:.7}.exf .exf-trail{stroke:var(--ember,#ff6a39);stroke-width:2.2;stroke-dasharray:1 5;opacity:.85}';
 
 function exFigureHas(name){ return !!EX_FIGS[name]; }
 
