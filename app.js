@@ -336,9 +336,11 @@ function showView(name){
   setTimeout(()=>{ try{ updateSessionPill(); }catch(e){} }, 0);
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
   document.getElementById("view-"+name).classList.add("active");
-  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active", b.dataset.view===name));
+  const tabOf = name==="complements" ? "profil" : name;
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active", b.dataset.view===tabOf));
   if(location.hash.slice(1) !== name) history.replaceState(null,"","#"+name);
 }
+document.addEventListener("click", e=>{ const g = e.target.closest("[data-goview]"); if(g){ showView(g.dataset.goview); window.scrollTo(0,0); } });
 document.querySelectorAll(".tab-btn").forEach(b=>{
   b.addEventListener("click", ()=>{
     document.querySelectorAll(".sheet-overlay.open").forEach(o=>closeSheet(o.id));
@@ -426,34 +428,36 @@ function foodLabel(x){
 function cleanName(n){ return String(n||"").replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?\s*/u,""); }
 /* ========== RÉGLAGES : couleurs ========== */
 const ACCENTS = [
-  {id:"orange", name:"Orange", c:"#ff6b1a"}, {id:"red", name:"Rouge", c:"#ff3d4f"}, {id:"pink", name:"Rose", c:"#ff4f9a"},
-  {id:"violet", name:"Violet", c:"#8b5cf6"}, {id:"blue", name:"Bleu", c:"#3b82f6"}, {id:"teal", name:"Turquoise", c:"#14b8a6"},
-  {id:"green", name:"Vert", c:"#22c55e"}, {id:"gold", name:"Or", c:"#e0a526"}
+  {id:"orange", name:"Orange", c:"#ff6a39"}, {id:"red", name:"Rouge", c:"#ff5a5f"}, {id:"pink", name:"Rose", c:"#ff5fa2"},
+  {id:"violet", name:"Violet", c:"#a78bfa"}, {id:"blue", name:"Bleu", c:"#5b9dff"}, {id:"teal", name:"Turquoise", c:"#2ec4b6"},
+  {id:"green", name:"Vert", c:"#3ccf72"}, {id:"gold", name:"Or", c:"#f2b632"}
 ];
-const BGS = [
-  {id:"black", name:"Noir", bg:"#0a0a0b", bg2:"#161618", bg3:"#232326"},
-  {id:"graphite", name:"Graphite", bg:"#141518", bg2:"#1f2024", bg3:"#2c2d33"},
-  {id:"night", name:"Bleu nuit", bg:"#0a0e1a", bg2:"#141a2b", bg3:"#202842"}
-];
-function themeOf(){ return Object.assign({accent:"orange", bg:"black", panels:"gradient"}, profile.theme||{}); }
-function applyTheme(){
-  const t = themeOf(), r = document.documentElement.style;
-  const a = ACCENTS.find(x=>x.id===t.accent) || ACCENTS[0];
-  const b = BGS.find(x=>x.id===t.bg) || BGS[0];
-  r.setProperty("--ember", a.c);
-  r.setProperty("--bg", b.bg); r.setProperty("--bg2", b.bg2); r.setProperty("--bg3", b.bg3);
-  document.documentElement.classList.toggle("flat-panels", t.panels==="flat");
-  const meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute("content", b.bg);
+/* v98 : apparence claire, sombre ou comme le téléphone (les anciens fonds sombres passent en « sombre ») */
+const MODES = [{id:"auto", name:"Comme le téléphone"}, {id:"light", name:"Clair"}, {id:"dark", name:"Sombre"}];
+function themeOf(){
+  const t = Object.assign({accent:"orange"}, profile.theme||{});
+  if(!t.mode) t.mode = profile.theme && profile.theme.bg ? "dark" : "auto";
+  return t;
 }
+const DARK_MQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+function applyTheme(){
+  const t = themeOf(), root = document.documentElement;
+  const a = ACCENTS.find(x=>x.id===t.accent) || ACCENTS[0];
+  const dark = t.mode==="dark" || (t.mode==="auto" && DARK_MQ && DARK_MQ.matches);
+  root.dataset.theme = dark ? "dark" : "light";
+  root.style.setProperty("--ember", a.c);
+  ["--bg","--bg2","--bg3"].forEach(k=>root.style.removeProperty(k));
+  root.classList.remove("flat-panels");
+  const meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute("content", dark ? "#121413" : "#F3F4F1");
+}
+if(DARK_MQ && DARK_MQ.addEventListener) DARK_MQ.addEventListener("change", ()=>{ try{ applyTheme(); }catch(e){} });
 function renderSettings(){
   const t = themeOf();
   document.getElementById("swAccent").innerHTML = ACCENTS.map(a=>'<button type="button" class="sw'+(a.id===t.accent?' on':'')+'" data-acc="'+a.id+'" style="--c:'+a.c+'" aria-label="'+a.name+'" title="'+a.name+'"></button>').join("");
-  document.getElementById("swBg").innerHTML = BGS.map(b=>'<button type="button" class="chip'+(b.id===t.bg?' active':'')+'" data-bgid="'+b.id+'">'+b.name+'</button>').join("");
-  document.getElementById("swPanel").innerHTML = [["gradient","Dégradé"],["flat","Sobre"]].map(x=>'<button type="button" class="chip'+(x[0]===t.panels?' active':'')+'" data-pan="'+x[0]+'">'+x[1]+'</button>').join("");
+  document.getElementById("swBg").innerHTML = MODES.map(m=>'<button type="button" class="chip'+(m.id===t.mode?' active':'')+'" data-mode="'+m.id+'">'+m.name+'</button>').join("");
   const set = (k,v)=>{ profile.theme = Object.assign(themeOf(), {[k]:v}); applyTheme(); renderSettings(); saveProfile(); };
   document.querySelectorAll("#swAccent [data-acc]").forEach(b=>b.addEventListener("click", ()=>set("accent", b.dataset.acc)));
-  document.querySelectorAll("#swBg [data-bgid]").forEach(b=>b.addEventListener("click", ()=>set("bg", b.dataset.bgid)));
-  document.querySelectorAll("#swPanel [data-pan]").forEach(b=>b.addEventListener("click", ()=>set("panels", b.dataset.pan)));
+  document.querySelectorAll("#swBg [data-mode]").forEach(b=>b.addEventListener("click", ()=>set("mode", b.dataset.mode)));
 }
 
 /* ---- petits chiffres animés ---- */
@@ -471,8 +475,10 @@ function animateNum(el, to){
 const COLLAPSE_KEY = "fitcalc_collapsed";
 let collapsedCards = {};
 try{ collapsedCards = JSON.parse(localStorage.getItem(COLLAPSE_KEY)||"{}") || {}; }catch(e){ collapsedCards = {}; }
+const COLLAPSED_DEFAULT = { activityCard:1, sportCard:1, profHow:1, sesProgCard:1 }; // v98 : repliées tant qu'on ne les a pas ouvertes
+function isCollapsed(id){ return id in collapsedCards ? !!collapsedCards[id] : !!COLLAPSED_DEFAULT[id]; }
 function applyCollapsed(){
-  document.querySelectorAll("#view-today .card[id], #view-profil .card[id], #sesHistCard, #sesProgCard").forEach(c=>c.classList.toggle("collapsed", !!collapsedCards[c.id]));
+  document.querySelectorAll("#view-today .card[id], #view-profil .card[id], #sesHistCard, #sesProgCard, #sportCard").forEach(c=>c.classList.toggle("collapsed", isCollapsed(c.id)));
 }
 ["view-today","view-profil","view-seances"].forEach(v=>document.getElementById(v).addEventListener("click", e=>{
   const h = e.target.closest("h3");
@@ -482,7 +488,7 @@ function applyCollapsed(){
   if(h.parentElement!==card && !(h.parentElement.classList.contains("panel-head") && h.parentElement.parentElement===card)) return;
   const on = !card.classList.contains("collapsed");
   card.classList.toggle("collapsed", on);
-  if(on) collapsedCards[card.id] = 1; else delete collapsedCards[card.id];
+  collapsedCards[card.id] = on ? 1 : 0;
   try{ localStorage.setItem(COLLAPSE_KEY, JSON.stringify(collapsedCards)); }catch(err){}
 }));
 document.querySelectorAll(":is(#view-today,#view-profil,#view-seances) .card[id] > h3, :is(#view-today,#view-profil,#view-seances) .card[id] > .panel-head > h3").forEach(h=>{ h.setAttribute("role","button"); });
@@ -518,7 +524,7 @@ function renderHero(eaten, act){
   const kb = document.getElementById("tKbar");
   kb.style.width = clamp(pct, 0, 100)+"%"; kb.classList.toggle("over", pct>100);
   document.getElementById("tKpct").textContent = pct+" % de l'objectif";
-  document.getElementById("tKleft").textContent = eaten<=goal ? "reste "+fmt(goal-eaten) : "+"+fmt(eaten-goal);
+  document.getElementById("tKleft").textContent = act.total>0 ? "+ "+fmt(act.total)+" brûlées" : (eaten>goal ? fmt(eaten-goal)+" au-dessus" : "");
   // tuile poids : valeur du jour (ou dernière), tendance, curseur dans la plage des 30 derniers jours
   const keys = Object.keys(weights).sort();
   const last = keys.length ? keys[keys.length-1] : null;
@@ -535,6 +541,7 @@ function renderHero(eaten, act){
 document.getElementById("tileW").addEventListener("click", ()=>{ if(LOGKEY!==DKEY) return; const i = document.getElementById("wInput"); i.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(()=>i.focus(), 300); });
 document.getElementById("tileK").addEventListener("click", ()=>openMealSheet());
 document.getElementById("btnAddMealTop").addEventListener("click", ()=>openMealSheet());
+document.getElementById("btnAddFoodMain").addEventListener("click", ()=>openMealSheet());
 
 
 /* ========== COACH REPAS ==========
@@ -1210,7 +1217,7 @@ function renderToday(){
   macros.push({l:"Fibres", v:FB.sum, g:FIBER_GOAL, cls:"fb-fill"});
   document.getElementById("macroBars").innerHTML = macros.map(m=>{
     const p = clamp(m.v/Math.max(1,m.g),0,1)*100;
-    return '<div class="macro-row"><div class="lbl">'+m.l+'</div><div class="bar-track"><div class="bar-fill '+m.cls+'" style="width:'+p+'%"></div></div><div class="val">'+fmt(m.v)+'/'+fmt(m.g)+'g</div></div>';
+    return '<div class="macro-row"><div class="lbl">'+m.l+'</div><div class="bar-track"><div class="bar-fill '+m.cls+'" style="width:'+p+'%"></div></div><div class="val"><b>'+fmt(m.v)+'</b><small> / '+fmt(m.g)+' g</small></div></div>';
   }).join("") + (FB.na ? '<div class="fib-na" data-notr>'+fiberNaNote(FB.na)+'</div>' : '') + microHtml(todayLog.entries);
 
   const list = document.getElementById("mealList");
@@ -1525,7 +1532,7 @@ async function renderCoach(){
   const card = document.getElementById("coachCard");
   const cur = avgWeight(addDays(DKEY,-6), DKEY), prev = avgWeight(addDays(DKEY,-13), addDays(DKEY,-7));
   const phase = profile.phase || "cut";
-  card.className = "card coach"+(collapsedCards.coachCard?" collapsed":""); card.style.display = "";
+  card.className = "card coach"+(isCollapsed("coachCard")?" collapsed":""); card.style.display = "";
   if(cur.n<3 || prev.n<3){
     card.innerHTML = '<h3>Coach calories</h3><p>Pèse-toi à jeun au moins <b>3 fois par semaine</b> pendant 2 semaines : je compare les moyennes et j\'ajuste tes calories.<br>Cette semaine : '+Math.min(cur.n,3)+'/3 · semaine d\'avant : '+Math.min(prev.n,3)+'/3</p>';
     return;
@@ -1577,7 +1584,7 @@ async function renderCoach(){
   if(la && la.auto && !la.undone && la.date > addDays(DKEY,-7)){
     html += '<p><b>Ajusté automatiquement</b> le '+new Date(la.date+"T12:00:00").toLocaleDateString(LOCALE(),{day:"numeric",month:"short"})+' : '+(la.delta>0?"+":"−")+Math.abs(la.delta)+' kcal/jour → '+fmt(profile.kcalGoal)+' kcal. <button type="button" class="coach-undo" id="coachUndo">Annuler</button></p>';
   }
-  card.className = "card coach"+(good?" good":"")+(collapsedCards.coachCard?" collapsed":"");
+  card.className = "card coach"+(good?" good":"")+(isCollapsed("coachCard")?" collapsed":"");
   card.innerHTML = html;
   const ub = document.getElementById("coachUndo");
   if(ub) ub.addEventListener("click", ()=>{
@@ -4490,6 +4497,7 @@ document.getElementById("calNext").addEventListener("click", ()=>{
 
 /* ========== DATE DISPLAY ========== */
 document.getElementById("topDate").textContent = new Date().toLocaleDateString(LOCALE(),{weekday:"long",day:"numeric",month:"long"});
+{ const dd = document.getElementById("dayDate"); if(dd){ const t = new Date().toLocaleDateString(LOCALE(),{weekday:"long",day:"numeric",month:"long"}); dd.textContent = t.charAt(0).toUpperCase()+t.slice(1); } }
 
 /* ========== PERSISTENCE ========== */
 const LS_KEY = "fitcalc_" + (window.__fcUid || "local");
@@ -4808,7 +4816,7 @@ if(/[?&]tuto=1\b/.test(location.search)) setTimeout(()=>{ if(!document.getElemen
 
 
 /* ========== TUTO GUIDÉ (nouveaux utilisateurs, ou Paramètres → Revoir le tuto) ========== */
-const TOUR_STEPS = [[null, null, "Bienvenue sur Fitcalculator 👋", "En une minute, je te montre chaque partie de l'appli. Tu peux passer à tout moment et revoir ce tuto dans Paramètres.", "", "Les chiffres (kcal, macros, dépense) sont des estimations et les conseils sont des repères de coach, pas des avis médicaux ou de diététicien. Si tu as un souci de santé, demande à un professionnel.", ""], ["today", "#view-today .hero", "Ton budget du jour", "Les kcal qu'il te reste à manger aujourd'hui. Le cercle se remplit à chaque repas noté.", "Les jours d'entraînement ont un peu plus de glucides, les jours de repos un peu moins : ta moyenne de la semaine reste la même.", "", ""], ["today", "#weightCard", "Ta pesée", "Pèse-toi le matin, à jeun, après les toilettes. L'appli suit la tendance sur plusieurs jours et ajuste tes kcal si tu ne progresses pas.", "Le poids peut varier de 1 à 2 kg d'un jour à l'autre (eau, sel, repas) : c'est normal, regarde la moyenne.", "", "#wSave"], ["today", "#coachChatCard", "Le coach repas", "Il te propose des repas qui rentrent dans ce qu'il te reste, avec les portions déjà calculées.", "", "Ce sont des idées, pas un plan imposé. Quand une valeur vient d'une estimation IA, elle est marquée « estimé IA » : vérifie-la si besoin.", "#ccOpen"], ["today", "#macrosCard", "Tes macros", "Protéines, glucides, lipides et fibres de la journée.", "Priorité : atteindre tes protéines et rester dans tes kcal. Le reste peut varier d'un jour à l'autre.", "", ""], ["today", "#mealsPanel", "Tes repas", "Ajoute ce que tu manges : cherche un aliment, écris librement (« 200 g riz, 150 g poulet ») ou scanne un code-barres.", "Regarde si l'aliment est indiqué cru ou cuit : 100 g de riz cru font environ 250 à 300 g une fois cuit.", "", "#btnAddMealTop, #mealList .mg-add"], ["today", "#activityCard", "Ton activité", "Tes pas et le cardio sur machine. Ces kcal ne s'ajoutent pas à ton budget repas : elles creusent ton déficit.", "", "Les dépenses sont des estimations, comme celles affichées par les machines.", "#aAdd"], ["agenda", "#weekCard", "Ta semaine", "Le résumé de ta semaine : séances faites, kcal moyennes, jours dans l'objectif.", "Juge tes progrès sur une semaine ou plus, jamais sur une seule journée.", "", "#wkPrev, #wkNext"], ["agenda", "#progCard", "Tes courbes", "L'évolution de ton poids et de tes charges sur les exercices.", "", "", "#pgTabs button, #pgTabs .chip"], ["agenda", "#calGrid", "Le calendrier", "Touche un jour pour revoir ou corriger ce que tu as mangé et fait ce jour-là.", "", "", "#calPrev, #calNext"], ["seances", "#programsWrap", "Ton programme", "Des séances prêtes selon ton nombre de séances par semaine. Touche une séance pour la lancer : l'appli te propose des charges d'après tes dernières fois.", "Échauffe-toi et privilégie une bonne exécution plutôt que la charge.", "En cas de douleur, arrête l'exercice : l'appli ne remplace pas un coach sur place ou un professionnel de santé.", "#programGrid .pg-next, #btnNewSeance"], ["seances", "#sportCard", "Sport libre", "Foot, course, boxe, vélo… Choisis le sport, l'intensité et la durée : ça compte comme une séance de la semaine.", "", "", "#spSport, #spSave"], ["complements", "#btnAddSupp", "Tes compléments", "Créatine, whey, vitamines… Ajoute-les avec une heure de rappel. Ceux qui ont des calories s'ajoutent à tes repas quand tu les coches.", "", "L'appli ne conseille aucune dose : suis l'étiquette ou l'avis d'un professionnel.", "#btnAddSupp"], ["profil", "#profTargets", "Tes objectifs", "Calculés automatiquement à partir de ton profil : objectif (sèche, maintien, prise de masse), kcal, macros et régime alimentaire.", "Tu peux les modifier à la main ; ils restent alors fixes jusqu'à ce que tu repasses en automatique.", "", "#pPhase_cut, #pPhase_maintien, #pPhase_bulk, #pDiet_omni, #pDiet_vegetarien, #pDiet_vegan"], [null, null, "C'est parti !", "Commence par noter ton premier repas ou ta pesée de demain matin. Tu peux revoir ce tuto à tout moment dans Paramètres.", "", "", ""]];
+const TOUR_STEPS = [[null, null, "Bienvenue sur Fitcalculator 👋", "En une minute, je te montre chaque partie de l'appli. Tu peux passer à tout moment et revoir ce tuto dans Paramètres.", "", "Les chiffres (kcal, macros, dépense) sont des estimations et les conseils sont des repères de coach, pas des avis médicaux ou de diététicien. Si tu as un souci de santé, demande à un professionnel.", ""], ["today", "#view-today .label-card", "Ton budget du jour", "Les kcal qu'il te reste à manger aujourd'hui. La barre se remplit à chaque repas noté.", "Les jours d'entraînement ont un peu plus de glucides, les jours de repos un peu moins : ta moyenne de la semaine reste la même.", "", ""], ["today", "#weightCard", "Ta pesée", "Pèse-toi le matin, à jeun, après les toilettes. L'appli suit la tendance sur plusieurs jours et ajuste tes kcal si tu ne progresses pas.", "Le poids peut varier de 1 à 2 kg d'un jour à l'autre (eau, sel, repas) : c'est normal, regarde la moyenne.", "", "#wSave"], ["today", "#coachChatCard", "Le coach repas", "Il te propose des repas qui rentrent dans ce qu'il te reste, avec les portions déjà calculées.", "", "Ce sont des idées, pas un plan imposé. Quand une valeur vient d'une estimation IA, elle est marquée « estimé IA » : vérifie-la si besoin.", "#ccOpen"], ["today", "#macroBars", "Tes macros", "Protéines, glucides, lipides et fibres de la journée.", "Priorité : atteindre tes protéines et rester dans tes kcal. Le reste peut varier d'un jour à l'autre.", "", ""], ["today", "#mealsPanel", "Tes repas", "Ajoute ce que tu manges : cherche un aliment, écris librement (« 200 g riz, 150 g poulet ») ou scanne un code-barres.", "Regarde si l'aliment est indiqué cru ou cuit : 100 g de riz cru font environ 250 à 300 g une fois cuit.", "", "#btnAddMealTop, #mealList .mg-add"], ["today", "#activityCard", "Ton activité", "Tes pas et le cardio sur machine. Ces kcal ne s'ajoutent pas à ton budget repas : elles creusent ton déficit.", "", "Les dépenses sont des estimations, comme celles affichées par les machines.", "#aAdd"], ["agenda", "#weekCard", "Ta semaine", "Le résumé de ta semaine : séances faites, kcal moyennes, jours dans l'objectif.", "Juge tes progrès sur une semaine ou plus, jamais sur une seule journée.", "", "#wkPrev, #wkNext"], ["agenda", "#progCard", "Tes courbes", "L'évolution de ton poids et de tes charges sur les exercices.", "", "", "#pgTabs button, #pgTabs .chip"], ["agenda", "#calGrid", "Le calendrier", "Touche un jour pour revoir ou corriger ce que tu as mangé et fait ce jour-là.", "", "", "#calPrev, #calNext"], ["seances", "#programsWrap", "Ton programme", "Des séances prêtes selon ton nombre de séances par semaine. Touche une séance pour la lancer : l'appli te propose des charges d'après tes dernières fois.", "Échauffe-toi et privilégie une bonne exécution plutôt que la charge.", "En cas de douleur, arrête l'exercice : l'appli ne remplace pas un coach sur place ou un professionnel de santé.", "#programGrid .pg-next, #btnNewSeance"], ["seances", "#sportCard", "Sport libre", "Foot, course, boxe, vélo… Choisis le sport, l'intensité et la durée : ça compte comme une séance de la semaine.", "", "", "#spSport, #spSave"], ["complements", "#btnAddSupp", "Tes compléments", "Créatine, whey, vitamines… Ajoute-les avec une heure de rappel. Ceux qui ont des calories s'ajoutent à tes repas quand tu les coches.", "", "L'appli ne conseille aucune dose : suis l'étiquette ou l'avis d'un professionnel.", "#btnAddSupp"], ["profil", "#profTargets", "Tes objectifs", "Calculés automatiquement à partir de ton profil : objectif (sèche, maintien, prise de masse), kcal, macros et régime alimentaire.", "Tu peux les modifier à la main ; ils restent alors fixes jusqu'à ce que tu repasses en automatique.", "", "#pPhase_cut, #pPhase_maintien, #pPhase_bulk, #pDiet_omni, #pDiet_vegetarien, #pDiet_vegan"], [null, null, "C'est parti !", "Commence par noter ton premier repas ou ta pesée de demain matin. Tu peux revoir ce tuto à tout moment dans Paramètres.", "", "", ""]];
 let tourI = 0, tourEl = null;
 function startTour(){
   closeAllSheetsForTour();

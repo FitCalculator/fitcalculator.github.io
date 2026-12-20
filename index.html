@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#F3F4F1">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fitcalculator</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -822,17 +822,18 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=97" as="script">
-<link rel="preload" href="data/foods.js?v=97" as="script">
-<link rel="preload" href="data/exercises.js?v=97" as="script">
-<link rel="preload" href="data/exercise-figures.js?v=97" as="script">
-<link rel="preload" href="nutrition.js?v=97" as="script">
-<link rel="preload" href="journal.js?v=97" as="script">
-<link rel="preload" href="recherche-aliments.js?v=97" as="script">
-<link rel="preload" href="coach-repas.js?v=97" as="script">
-<link rel="preload" href="app.js?v=97" as="script">
+<link rel="preload" href="data/i18n-en.js?v=98" as="script">
+<link rel="preload" href="data/foods.js?v=98" as="script">
+<link rel="preload" href="data/exercises.js?v=98" as="script">
+<link rel="preload" href="data/exercise-figures.js?v=98" as="script">
+<link rel="preload" href="nutrition.js?v=98" as="script">
+<link rel="preload" href="journal.js?v=98" as="script">
+<link rel="preload" href="recherche-aliments.js?v=98" as="script">
+<link rel="preload" href="coach-repas.js?v=98" as="script">
+<link rel="preload" href="app.js?v=98" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="design.css?v=98">
 </head>
 <body class="fc-locked">
 <div id="authScreen">
@@ -853,71 +854,53 @@ body.fc-ready #authScreen{opacity:1}
   </div>
 </div>
 
-<div class="topbar">
-  <div class="brand"><span class="dot"></span><h1>Fitcalculator</h1></div>
-  <div class="top-r"><div class="date" id="topDate">—</div><button type="button" class="avatar-btn" id="btnSettings" aria-label="Paramètres"><img id="avatarTop" alt="" hidden><span class="av-ini" id="avatarTopIni"></span></button></div>
-</div>
+<div class="topbar" hidden><div class="date" id="topDate"></div></div>
+
 
 <div class="app">
 
   <!-- ================= TODAY ================= -->
   <section class="view active" id="view-today">
     <div class="day-edit-bar" id="dayEditBar" style="display:none"></div>
-    <div class="hero">
-      <div class="ring-wrap">
-        <svg viewBox="0 0 120 120">
-          <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ember) 55%,#fff)"/><stop offset="1" style="stop-color:var(--ember)"/></linearGradient></defs>
-          <circle class="ring-bg" cx="60" cy="60" r="54"></circle>
-          <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="54" stroke-dasharray="339"></circle>
-        </svg>
-        <div class="ring-mid">
-          <div class="kc num" id="kcalLeft">—</div>
-          <div class="kl">kcal restantes</div>
-        </div>
-      </div>
-      <div class="hero-title" id="heroDay">Aujourd'hui</div>
-      <div class="hero-sub" id="heroSub">Ta journée en un coup d'œil</div>
-      <div class="tags" id="heroTags"></div>
-    </div>
-    <div class="tiles">
-      <div class="tile light" id="tileW">
-        <div class="t-l">Poids à jeun</div>
-        <div class="t-v" id="tWv">— <small>kg</small></div>
-        <div class="t-s" id="tWs">Pèse-toi ce matin</div>
-        <div class="tfoot"><span id="tWmin"></span><span id="tWmax"></span></div>
-      </div>
-      <div class="tile" id="tileK">
-        <div class="t-l">Consommé</div>
-        <div class="t-v"><span id="kcalEaten">0</span> <small>kcal</small></div>
-        <div class="t-s">sur <span id="kcalGoalTxt">—</span> kcal<span id="kcalBurned" hidden></span></div>
-        <div class="kbar"><i id="tKbar"></i></div><div class="tfoot"><span id="tKpct">0 %</span><span id="tKleft"></span></div>
-      </div>
-    </div>
-
-    <div class="coach-bar" id="coachChatCard">
-      <button type="button" class="btn btn-primary btn-block" id="ccOpen">Demander au coach</button>
-    </div>
-
-    <div class="card" id="weightCard">
-      <h3>Poids à jeun ce matin</h3>
-      <div class="w-row"><input type="number" id="wInput" step="0.1" inputmode="decimal" placeholder="ex : 72,4"><button class="btn btn-primary btn-sm" id="wSave">Enregistrer</button></div>
-      <div class="hint" id="wHint">Pèse-toi le matin, à jeun, après les toilettes : c'est la mesure la plus fiable.</div>
-      <div id="wSpark"></div>
-    </div>
-    <div class="card coach" id="coachCard" style="display:none"></div>
-
-    <div class="card" id="macrosCard">
-      <h3>Macros du jour</h3>
+    <header class="day-head" hidden>
+      <div><span class="day-date" id="dayDate"></span>
+      <h2 class="day-title" id="heroDay">Aujourd'hui</h2></div>
+      <button type="button" class="avatar-btn" id="btnSettings" aria-label="Paramètres"><img id="avatarTop" alt="" hidden><span class="av-ini" id="avatarTopIni"></span></button>
+    </header>
+    <section class="label-card" aria-label="Calories du jour">
+      <div class="lc-head"><span>Il te reste</span><span>objectif <span id="kcalGoalTxt">—</span> kcal</span></div>
+      <div class="lc-big"><span class="num" id="kcalLeft">—</span><span class="lc-unit">kcal</span></div>
+      <div class="lc-bar" aria-hidden="true"><i id="tKbar"></i></div>
+      <div class="lc-foot"><span><span id="kcalEaten">0</span> mangées</span><span id="tKleft"></span></div>
       <div class="macro-bars" id="macroBars"></div>
-    </div>
+      <span id="kcalBurned" hidden></span><span id="tKpct" hidden></span>
+      <div hidden>
+        <div class="hero-sub" id="heroSub"></div><div class="tags" id="heroTags"></div>
+        <svg viewBox="0 0 120 120"><circle class="ring-fg" id="ringFg" cx="60" cy="60" r="54"></circle></svg>
+        <div id="tileW"><span id="tWv"></span><span id="tWs"></span><span id="tWmin"></span><span id="tWmax"></span></div>
+        <div id="tileK"></div>
+      </div>
+    </section>
+    <button type="button" class="btn btn-primary btn-block btn-main" id="btnAddFoodMain"><svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 3v14M3 10h14"/></svg>Ajouter un aliment</button>
 
-    <div class="card panel-orange" id="mealsPanel">
-      <div class="panel-head"><h3>Repas du jour</h3><button class="btn btn-sm btn-white" id="btnAddMealTop">+ Ajouter un repas</button></div>
+    <div class="card" id="mealsPanel">
+      <div class="panel-head"><h3>Repas</h3><button class="btn btn-sm btn-white" id="btnAddMealTop" hidden>+ Ajouter un repas</button></div>
       <div id="mealList"><div class="empty">Aucun aliment ajouté.</div></div>
     </div>
 
+    <h3 class="group-title">À faire</h3>
+    <div class="card" id="weightCard">
+      <h3>Poids à jeun</h3>
+      <div class="w-row"><input type="number" id="wInput" step="0.1" inputmode="decimal" placeholder="ex : 72,4" aria-label="Poids à jeun en kg"><button class="btn btn-ghost btn-sm" id="wSave">Enregistrer</button></div>
+      <div class="hint" id="wHint">Le matin, à jeun, après les toilettes.</div>
+      <div id="wSpark"></div>
+    </div>
+    <div class="card" id="supplReminderCard" style="display:none">
+      <h3>Rappels</h3>
+      <div id="reminderList"></div>
+    </div>
     <div class="card" id="activityCard">
-      <h3>Activité du jour</h3>
+      <h3>Pas et cardio</h3>
       <div class="row2">
         <div><label>Pas</label><input type="number" id="aSteps" inputmode="numeric" placeholder="ex : 8000"></div>
         <div><label>Kcal brûlées (pas)</label><div class="a-val" id="aStepsKcal">0 kcal</div></div>
@@ -935,19 +918,14 @@ body.fc-ready #authScreen{opacity:1}
       <div class="hint" id="aHint"></div>
     </div>
 
-    <div class="card" id="supplReminderCard" style="display:none">
-      <h3>Rappels</h3>
-      <div id="reminderList"></div>
+    <div class="card coach" id="coachCard" style="display:none"></div>
+    <div class="coach-bar" id="coachChatCard">
+      <button type="button" class="btn btn-ghost btn-block" id="ccOpen"><svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 4.5h14v9H8l-4 3v-3H3z"/></svg>Demander au coach</button>
     </div>
   </section>
 
   <!-- ================= AGENDA ================= -->
   <section class="view" id="view-agenda">
-    <h2 class="section-title">Bilan de la semaine</h2>
-    <div class="card panel-orange" id="weekCard">
-      <div class="wk-head"><button id="wkPrev">‹</button><h3 id="wkTitle" style="margin:0;font-size:15px"></h3><button id="wkNext">›</button></div>
-      <div id="wkBody"><div class="empty">Chargement…</div></div>
-    </div>
     <h2 class="section-title">Progrès</h2>
     <div class="card" id="progCard">
       <div class="pg-tabs" id="pgTabs">
@@ -958,7 +936,12 @@ body.fc-ready #authScreen{opacity:1}
       </div>
       <div id="pgBody"></div>
     </div>
-    <h2 class="section-title">Agenda du mois</h2>
+    <h3 class="group-title">Bilan de la semaine</h3>
+    <div class="card" id="weekCard">
+      <div class="wk-head"><button id="wkPrev">‹</button><h3 id="wkTitle" style="margin:0;font-size:15px"></h3><button id="wkNext">›</button></div>
+      <div id="wkBody"><div class="empty">Chargement…</div></div>
+    </div>
+    <h3 class="group-title">Calendrier</h3>
     <div class="cal-nav">
       <button id="calPrev">‹</button>
       <div class="cal-title" id="calTitle">—</div>
@@ -1020,6 +1003,7 @@ body.fc-ready #authScreen{opacity:1}
 
   <!-- ================= COMPLEMENTS ================= -->
   <section class="view" id="view-complements">
+    <button type="button" class="back-link" data-goview="profil"><svg aria-hidden="true" viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg>Profil</button>
     <h2 class="section-title">Compléments</h2>
     <button class="btn btn-primary btn-block" id="btnAddSupp">+ Ajouter un complément</button>
     <div class="card" style="margin-top:14px">
@@ -1090,6 +1074,10 @@ body.fc-ready #authScreen{opacity:1}
         On estime tes calories au repos (Mifflin‑St Jeor) : 10×poids + 6,25×taille − 5×âge, <b>+5 (homme) / −161 (femme)</b>. On multiplie selon tes séances/semaine (×1,375 à 2 séances → ×1,64 à 5+), puis on ajuste selon l'objectif : <b>Sèche −18%, Maintien 0%, Prise de masse +10%</b>. Protéines ≈ 2,1g/kg (1,8 en prise de masse), lipides ≈ 0,9g/kg, le reste en glucides.
       </p>
     </div>
+    <button type="button" class="card settings-link" data-goview="complements">
+      <span class="sl-txt"><b>Compléments</b><small>Créatine, whey, vitamines et leurs rappels</small></span>
+      <span class="sl-chev"></span>
+    </button>
     <button type="button" class="card settings-link" id="btnOpenSettings">
       <span class="avatar-btn big" aria-hidden="true"><img id="avatarProf" alt="" hidden><span class="av-ini" id="avatarProfIni"></span></span>
       <span class="sl-txt"><b id="settingsName">Paramètres</b><small>Photo, prénom, couleurs, mot de passe</small></span>
@@ -1111,14 +1099,14 @@ body.fc-ready #authScreen{opacity:1}
       Aujourd'hui
     </button>
     <button class="tab-btn" data-view="agenda">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>
-      Agenda
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l5-6 4 3 7-8"/></svg>
+      Progrès
     </button>
     <button class="tab-btn" data-view="seances">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7v10M18 7v10M3 10h3v4H3zM18 10h3v4h-3zM6 12h12"/></svg>
       Séances
     </button>
-    <button class="tab-btn" data-view="complements">
+    <button class="tab-btn" data-view="complements" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="4"/><path d="M7 11h10"/></svg>
       Compléments
     </button>
@@ -1249,10 +1237,9 @@ body.fc-ready #authScreen{opacity:1}
       <div class="set-title">Couleurs</div>
       <label>Couleur principale</label>
       <div class="swatches" id="swAccent"></div>
-      <label>Fond</label>
+      <label>Apparence</label>
       <div class="chip-row" style="overflow:visible" id="swBg"></div>
-      <label>Panneaux</label>
-      <div class="chip-row" style="overflow:visible" id="swPanel"></div>
+      <div id="swPanel" hidden></div>
     </div>
     <div class="set-sec">
       <div class="set-title">Suivi automatique</div>
@@ -1466,8 +1453,8 @@ body.fc-ready #authScreen{opacity:1}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=97","data/foods.js?v=97","data/exercises.js?v=97","data/exercise-figures.js?v=97","nutrition.js?v=97","journal.js?v=97","recherche-aliments.js?v=97","coach-repas.js?v=97","app.js?v=97"]</script>
-<script src="sync.js?v=97"></script>
-<script src="auth.js?v=97"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=98","data/foods.js?v=98","data/exercises.js?v=98","data/exercise-figures.js?v=98","nutrition.js?v=98","journal.js?v=98","recherche-aliments.js?v=98","coach-repas.js?v=98","app.js?v=98"]</script>
+<script src="sync.js?v=98"></script>
+<script src="auth.js?v=98"></script>
 </body>
 </html>
