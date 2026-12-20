@@ -1,9 +1,9 @@
 // Contrôle des macros des aliments : ce qui part en correction chez l'IA, et ce qu'on accepte de sa réponse.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadMacroCheck, loadFoodData } from "./load-macro-check.mjs";
+import { loadNutrition, loadFoodData } from "./load-nutrition.mjs";
 
-const { macroIssue, needsMacroFix, macroFixPrompt, readMacroFix } = loadMacroCheck();
+const { macroIssue, needsMacroFix, macroFixPrompt, readMacroFix } = loadNutrition();
 const { FOOD_DB, ciqual, off } = loadFoodData();
 
 test("aucune fausse alerte sur la base interne de l'app", () => {

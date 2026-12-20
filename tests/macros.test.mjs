@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadMacros } from "./load-macros.mjs";
+import { loadNutrition } from "./load-nutrition.mjs";
 
-const { PHASE_FACTOR, ACTIVITY_BY_FREQ, computeGoals } = loadMacros();
+const { PHASE_FACTOR, ACTIVITY_BY_FREQ, computeGoals, energyOf } = loadNutrition();
 
 test("multiplicateurs d'activité selon les séances par semaine", () => {
   assert.deepEqual(ACTIVITY_BY_FREQ, { 2: 1.375, 3: 1.465, 4: 1.55, 5: 1.64 });
@@ -35,9 +35,19 @@ test("végan : protéines +10 %", () => {
   assert.equal(computeGoals(80, 180, 30, "homme", "cut", 4, "vegan").prot, 185); // 168 × 1,1
 });
 
-test("le régime vient du profil quand il n'est pas passé", () => {
-  const { computeGoals: cg } = loadMacros({ diet: "vegan" });
-  assert.equal(cg(80, 180, 30, "homme", "cut", 4).prot, 185);
+test("régime non précisé : omnivore", () => {
+  assert.equal(computeGoals(80, 180, 30, "homme", "cut", 4).prot, 168);
+});
+
+test("dépense au repos et dépense totale (écran de fin du tuto)", () => {
+  // homme 80 kg, 180 cm, 30 ans : 1780 ; ×1,55 = 2759
+  const e = energyOf(80, 180, 30, "homme", 4);
+  assert.equal(e.bmr, 1780);
+  assert.equal(Math.round(e.tdee), 2759);
+  // femme 60 kg, 165 cm, 25 ans : 1345,25 ; ×1,465 = 1970,8
+  const f = energyOf(60, 165, 25, "femme", 3);
+  assert.equal(f.bmr, 1345.25);
+  assert.equal(Math.round(f.tdee), 1971);
 });
 
 test("fréquence bornée entre 2 et 5 séances, 4 par défaut", () => {
