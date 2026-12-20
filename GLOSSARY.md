@@ -1,0 +1,16 @@
+# Glossaire de Fitcalculator
+
+Les mots du domaine, tels qu'ils sont employés dans l'app et dans le code. À relire avant de nommer une fonction ou un test.
+
+- **Objectifs de base** : calories, protéines, glucides et lipides par jour, calculés depuis le profil (`computeGoals`, `nutrition.js`) ou saisis à la main (`profile.goalsAuto` à faux).
+- **Dépense au repos (BMR)** : formule de Mifflin-St Jeor (`energyOf`).
+- **Dépense totale (TDEE)** : dépense au repos × facteur d'activité selon les séances par semaine, bornées de 2 à 5 (`ACTIVITY_BY_FREQ`).
+- **Phase** : `cut` (sèche, −18 %), `maintien`, `bulk` (prise de masse, +10 %) (`PHASE_FACTOR`).
+- **Régime** : `omni`, `vegetarien`, `vegan`. En vegan, protéines +10 %.
+- **Jour de séance / jour de repos** : un jour de séance est un jour coché dans les réglages, ou un jour où une séance a été faite.
+- **Cycle des glucides** : plus de glucides les jours de séance, moins les jours de repos, même moyenne sur la semaine ; jamais moins de 50 g (`carbShift`, `dayGoals`).
+- **Objectifs du jour** : objectifs de base ajustés par le cycle des glucides (`goalsFor` dans `app.js`, calcul dans `dayGoals`).
+- **Aliment** : valeurs pour 100 g, `k` kcal, `p` protéines, `c` glucides, `f` lipides, `fb` fibres. Sources : base de l'app (`FOOD_DB`), Ciqual, Open Food Facts (OFF), aliments perso (`customFoods`).
+- **Contrôle des macros** : un aliment dont une valeur manque, ou dont les kcal ne collent pas avec 4P + 4G + 9L (± 2 × fibres), part en correction chez l'IA (`macroIssue`, `needsMacroFix`).
+- **Entrée du journal** : un aliment mangé, avec son poids en grammes et son repas.
+- **Coach** : l'assistant IA (Edge Function `ai`), modèles gratuits uniquement.
