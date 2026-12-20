@@ -13,4 +13,8 @@ Les mots du domaine, tels qu'ils sont employés dans l'app et dans le code. À r
 - **Aliment** : valeurs pour 100 g, `k` kcal, `p` protéines, `c` glucides, `f` lipides, `fb` fibres. Sources : base de l'app (`FOOD_DB`), Ciqual, Open Food Facts (OFF), aliments perso (`customFoods`).
 - **Contrôle des macros** : un aliment dont une valeur manque, ou dont les kcal ne collent pas avec 4P + 4G + 9L (± 2 × fibres), part en correction chez l'IA (`macroIssue`, `needsMacroFix`).
 - **Entrée du journal** : un aliment mangé, avec son poids en grammes et son repas.
+- **Recette type** : plat du coach repas, ingrédients avec un rôle (P protéines, C féculent, F matière grasse, V légumes/fruit) et une plage de grammes (`MEAL_TEMPLATES`, `coach-repas.js`).
+- **Cible d'un repas** : part de ce qui reste à manger, plafonnée (800 kcal pour un déjeuner ou un dîner) (`mealTarget`).
+- **Saisie libre** : texte tapé comme « 200 g de riz, 2 œufs », découpé par `parsePart` puis relié à un aliment par `bestFoodMatch`.
+- **File hors ligne** : écritures en attente de réseau, gardées sur l'appareil (`sync.js`).
 - **Coach** : l'assistant IA (Edge Function `ai`), modèles gratuits uniquement.

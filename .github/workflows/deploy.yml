@@ -40,7 +40,7 @@ jobs:
           mkdir _site
           rsync -a ./ _site/ \
             --exclude .git --exclude .github --exclude _site \
-            --exclude tests --exclude supabase \
+            --exclude tests --exclude supabase --exclude scripts \
             --exclude package.json --exclude README.md --exclude GLOSSARY.md
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
