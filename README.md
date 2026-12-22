@@ -8,6 +8,7 @@ Pas d'outil de build : les fichiers sont servis tels quels par GitHub Pages.
 
 - `index.html` : la page (HTML + CSS).
 - `sync.js` : stockage des données du compte (Supabase) avec la file hors ligne.
+- `erreurs.js` : écran ouvert et derniers gestes ajoutés à chaque erreur (table `app_errors`, colonne `stack`), sans donnée personnelle.
 - `auth.js` : connexion Supabase, puis lance dans l'ordre les fichiers listés dans `<script id="appMain">` d'`index.html`.
 - `data/i18n-en.js`, `data/foods.js`, `data/exercises.js` : données (traductions anglaises, base alimentaire, base d'exercices).
 - Modules sans DOM ni Supabase, chargés avant `app.js` et testés tels quels :

@@ -91,19 +91,24 @@
 
   /* ---------- capture des erreurs (envoyées une fois connecté) ---------- */
   const reportQueue = []; let reported = 0; const seenErr = new Set();
+  const trace = makeErrTrace(document);
+  document.addEventListener("click", e => { try{ trace.note("touche", e.target); }catch(_){} }, true);
+  document.addEventListener("change", e => { try{ trace.note("modifie", e.target); }catch(_){} }, true);
+  const verTag = document.querySelector('script[src^="auth.js?v="]'), appVersion = verTag ? verTag.getAttribute("src").split("=")[1] : null;
   function report(message, stack){
     try{
       message = String(message || "Erreur inconnue").slice(0, 1500);
-      if(/ResizeObserver loop|^Script error\.?$|chrome-extension|moz-extension|safari-extension/i.test(message + " " + (stack || ""))) return;
+      [message, stack] = [message, String(stack || "")].map(t => t.replace(/, ?(\.\.\.)?"[\s\S]*?(?= is not valid JSON)/, ""));   // Chrome y recopie un bout des données lues
+      if(/ResizeObserver loop|chrome-extension|moz-extension|safari-extension/i.test(message + " " + (stack || ""))) return;
       const k = message + "|" + String(stack || "").slice(0, 160);
       if(seenErr.has(k) || ++reported > 8) return;
       seenErr.add(k);
-      const m = document.documentElement.innerHTML.match(/>v(\d+)</);
-      const rec = { message, stack: String(stack || "").slice(0, 6000), url: location.pathname + location.hash, ua: navigator.userAgent.slice(0, 300), version: m ? m[1] : null };
+      let ctx = ""; try{ ctx = trace.context() + (navigator.onLine === false ? ", hors ligne" : "") + "\n\n"; }catch(e){}
+      const rec = { message, stack: (ctx + String(stack || "")).slice(0, 6000), url: location.pathname + (/^#[a-z]+$/.test(location.hash) ? location.hash : ""), ua: navigator.userAgent.slice(0, 300), version: appVersion };
       if(window.fcReportError) window.fcReportError(rec); else reportQueue.push(rec);
     }catch(e){}
   }
-  window.addEventListener("error", e => { if(e && e.message) report(e.message + (e.lineno ? " (ligne " + e.lineno + ")" : ""), e.error && e.error.stack); });
+  window.addEventListener("error", e => { if(e && e.message) report(e.message + (e.lineno ? " (" + (String(e.filename || "").split("?")[0].split("/").pop() || "page") + " ligne " + e.lineno + ")" : ""), e.error && e.error.stack); });
   window.addEventListener("unhandledrejection", e => { const r = e && e.reason; if(r && /fetch|network|load failed/i.test(String(r.message || r))) return; report("Promesse rejetée : " + (r && r.message || r), r && r.stack); });
   window.fcReport = report; // utilisable par l'app : window.fcReport("message", stack)
 
