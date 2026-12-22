@@ -32,7 +32,9 @@ function produitsPlan(index, mots){
 function produitDe([n,b,k,p,c,f,fb,x,s,u,g]){
   const o = { name: b ? n+" – "+b : n, k, p, c, f, fb, off:1, brand:normTxt(b), hay:" "+normTxt(n+" "+(b||"")+" "+(x||"")) };
   if(s) o.serving = s;
-  if(u && g) o.piece = { u, g };
+  if(u==="gelule"){ o.unit = "gelule"; o.serving = g; }   // complément : dose en nombre de gélules
+  else if(u && g) o.piece = { u, g };
+  if(k==null){ o.miss = ["k","p","c","f"]; o.k = o.p = o.c = o.f = 0; }   // complément dont la fiche n'a pas de valeurs
   return o;
 }
 /* lire(chemin) → Promise(JSON), rejetée si le fichier manque. onAjout(produits) : appelé quand de nouveaux produits arrivent.

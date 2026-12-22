@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { decouper, dedoublonner, estAberrant, portion, reperes, trierFiche } from "../scripts/base-marques.mjs";
+import { decouper, dedoublonner, doseDe, estAberrant, estComplement, ficheSansMacros, portion, reperes, trierFiche } from "../scripts/base-marques.mjs";
 
 const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
 const ctx = vm.createContext({});
@@ -107,4 +107,22 @@ test("poids d'une tranche ou d'une portion lu sur l'étiquette", () => {
   assert.deepEqual(portion("30 g", "30"), { s: 30 });
   assert.deepEqual(portion("100g", "100"), {});
   assert.deepEqual(portion("", ""), {});
+});
+
+test("compléments : gardés tous pays, même sans macros, avec leur dose, sans chiffres inventés", async () => {
+  const mg = { product_name: "Magnésium bisglycinate", brands: "Solgar", countries_tags: "en:united-states", serving_size: "2 gélules (1,4 g)", serving_quantity: "1.4" };
+  assert.equal(estComplement(mg), true);
+  assert.equal(estComplement({ brands: "Inconnue", categories_tags: "en:dietary-supplements,en:magnesium-supplements" }), true);
+  assert.equal(estComplement({ brands: "Bulk Barn", categories_tags: "en:biscuits" }), false, "marque voisine");
+  assert.equal(estComplement({ brands: "Kellogg's", categories_tags: "en:breakfast-cereals-fortified-with-vitamins-and-chemical-elements" }), false);
+  const x = ficheSansMacros(mg);
+  assert.deepEqual([x.n, x.b, x.k, x.u, x.g], ["Magnésium bisglycinate", "Solgar", null, "gelule", 2]);
+  assert.deepEqual(doseDe({ serving_size: "1 scoop (30 g)", serving_quantity: "30" }), { s: 30 });
+  assert.deepEqual(doseDe({ serving_size: "3 capsules" }), { u: "gelule", g: 3 });
+  assert.equal(ficheSansMacros({ product_name: "Zinc" }), null, "sans marque");
+  const { index, fichiers } = decouper([x]);
+  const db = M.makeProduits(async (c) => (c === "index.json" ? { date: "", debuts: index } : fichiers.get(c.split(".json")[0])), () => {}, async () => []);
+  await db.preparer("magnesium solgar");
+  const p = db.liste("magnesium solgar")[0];
+  assert.deepEqual([p.name, p.unit, p.serving, [...p.miss].join("")], ["Magnésium bisglycinate – Solgar", "gelule", 2, "kpcf"]);
 });
