@@ -1,4 +1,4 @@
-# Design de Fitcalculator (v106, 22/12/2026)
+# Design de Fitcalculator (v107, 22/12/2026)
 
 L'essentiel : une action principale par écran, une seule couleur vive (orange), un vrai blanc ou un vrai noir, des gris neutres.
 
@@ -39,7 +39,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 ## Écrans
 
 - **Aujourd'hui** : calories restantes, macros, « Ajouter un aliment », repas, puis pesée et compléments (cocher, ajouter, supprimer). Toucher un aliment ouvre sa fiche (macros, fibres, modifier, supprimer).
-- **Séances** : la prochaine séance avec « Démarrer la séance », puis séance libre ou sport, pas et cardio, et les 3 dernières séances. Pendant une séance, un exercice rempli se replie sur une ligne (nom et séries) ; on le touche pour le rouvrir.
+- **Séances** : les séances du programme, toutes avec le même bouton « Démarrer la séance » (l'étiquette « À faire » marque la prochaine), puis séance libre ou sport, pas et cardio, et les 3 dernières séances. Pendant une séance, un exercice rempli se replie sur une ligne (nom et séries) ; on le touche pour le rouvrir.
 - **Progrès** : courbes, bilan de la semaine, calendrier. La carte « Coach calories » n'apparaît que sur l'accueil, quand il y a un ajustement à valider ou à annuler.
 - **Profil** : objectif du jour, informations en lecture seule (tout se change dans « Modifier mes objectifs »), paramètres en rubriques repliées.
 
@@ -56,6 +56,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 | v104 | [#21](https://github.com/FitCalculator/fitcalculator.github.io/pull/21) | Pendant la séance, un exercice rempli se replie sur une ligne ; même gris pour toutes les cartes de séance ; « Comment on calcule » retiré du Profil |
 | v105 | [#22](https://github.com/FitCalculator/fitcalculator.github.io/pull/22) | Liste des erreurs retirée de Paramètres : elle se lit dans Supabase, table `app_errors` |
 | v106 | [#23](https://github.com/FitCalculator/fitcalculator.github.io/pull/23) | Tout produit scanné rejoint la base commune ; les compléments déjà scannés apparaissent en tapant leur nom |
+| v107 | [#24](https://github.com/FitCalculator/fitcalculator.github.io/pull/24) | « Démarrer la séance » plein, dans la couleur principale, sur toutes les cartes de séance |
 
 ## Avant de modifier
 

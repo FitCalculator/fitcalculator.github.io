@@ -186,7 +186,6 @@ button.meal-item{cursor:pointer}
 .pg-actions{display:flex;flex-direction:column;gap:4px;margin-top:18px}
 .pg-actions .btn{min-height:52px;font-size:17px;width:100%}
 .program-card .pg-more,.pg-block .program-card button.pg-more:not(.btn-primary){min-height:44px;background:none;border:0;color:inherit;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
-.pg-block .program-card:not(.pg-next) [data-start-tpl]{background:transparent;color:var(--hero-ink);border:1px solid color-mix(in srgb,var(--hero-ink) 30%,transparent)}
 .pg-nav{margin-top:10px}
 .pg-block .program-card :is(.pg-ex-row,.pg-ex-target,.pg-details){color:var(--hero-ink);border-color:color-mix(in srgb,var(--hero-ink) 18%,transparent)}
 .pg-block .program-card .pg-ex-row[style]{color:color-mix(in srgb,var(--hero-ink) 72%,transparent)!important}
