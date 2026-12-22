@@ -6,7 +6,7 @@ import vm from "node:vm";
 
 const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
 const NAMES = ["normTxt", "PHASE_FACTOR", "ACTIVITY_BY_FREQ", "energyOf", "computeGoals", "carbShift", "dayGoals",
-  "fixMacros", "macroIssue", "needsMacroFix", "macroFixPrompt", "readMacroFix", "offLabel", "suppFromLabel", "suppDose"];
+  "fixMacros", "macroIssue", "needsMacroFix", "macroFixPrompt", "readMacroFix", "offLabel", "suppFromLabel", "suppDose", "barcodeOf", "sharedFoodRow"];
 
 export function loadNutrition() {
   const ctx = vm.createContext({});

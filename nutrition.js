@@ -122,3 +122,22 @@ function suppDose(per100, grams){
   const g = Number(grams)>0 ? Number(grams) : 0, r1 = x=>Math.round(x*g/10)/10;
   return { k:Math.round(per100.k*g/100), p:r1(per100.p), c:r1(per100.c), f:r1(per100.f) };
 }
+/* même produit, même code : un UPC américain à 12 chiffres est un EAN-13 qui commence par 0 */
+function barcodeOf(x){
+  const c = String(x||"").replace(/\D/g, "");
+  return c.length===12 ? "0"+c : c;
+}
+/* produit scanné → ligne de la base commune (table foods), ou null si les valeurs manquent ou sont douteuses :
+   le premier envoi fixe les valeurs pour tout le monde. */
+function sharedFoodRow(f){
+  const barcode = barcodeOf(f && f.barcode), name = String(f && f.name || "").trim().slice(0, 80);
+  if(!/^\d{8,14}$/.test(barcode) || name.length < 2 || macroIssue(f)) return null;
+  const sum = f.p + f.c + f.f, fit = sum>100 ? 100/sum : 1;   // arrondis d'étiquette : la base refuse plus de 100 g pour 100 g
+  const down = x=>fit<1 ? Math.floor(x*fit*10)/10 : Math.round(x*10)/10;
+  return { name, name_key:(normTxt(name).slice(0, 64)+" #"+barcode).slice(0, 80), barcode, source:"scan",
+    kcal:Math.round(f.k*10)/10, protein:down(f.p), carbs:down(f.c), fat:down(f.f),
+    state:f.state==="cru" || f.state==="cuit" ? f.state : null,
+    fiber:typeof f.fb==="number" && f.fb>=0 && f.fb<=100 ? Math.round(f.fb*10)/10 : null,
+    serving:f.serving>0 && f.serving<=2000 ? Math.round(f.serving*10)/10 || null : null,
+    estimated:f.source==="iafix" };
+}
