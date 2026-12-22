@@ -821,18 +821,19 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=110" as="script">
-<link rel="preload" href="data/foods.js?v=110" as="script">
-<link rel="preload" href="data/exercises.js?v=110" as="script">
-<link rel="preload" href="data/exercise-figures.js?v=110" as="script">
-<link rel="preload" href="nutrition.js?v=110" as="script">
-<link rel="preload" href="journal.js?v=110" as="script">
-<link rel="preload" href="recherche-aliments.js?v=110" as="script">
-<link rel="preload" href="coach-repas.js?v=110" as="script">
-<link rel="preload" href="app.js?v=110" as="script">
+<link rel="preload" href="data/i18n-en.js?v=111" as="script">
+<link rel="preload" href="data/foods.js?v=111" as="script">
+<link rel="preload" href="data/exercises.js?v=111" as="script">
+<link rel="preload" href="data/exercise-figures.js?v=111" as="script">
+<link rel="preload" href="nutrition.js?v=111" as="script">
+<link rel="preload" href="journal.js?v=111" as="script">
+<link rel="preload" href="recherche-aliments.js?v=111" as="script">
+<link rel="preload" href="produits.js?v=111" as="script">
+<link rel="preload" href="coach-repas.js?v=111" as="script">
+<link rel="preload" href="app.js?v=111" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="design.css?v=110">
+<link rel="stylesheet" href="design.css?v=111">
 <script>/* thème avant l'ouverture du compte : dernier choix connu, sinon celui du téléphone (évite l'éclair blanc) */
 (function(){ var m = null; try{ m = localStorage.getItem("fc_mode"); }catch(e){}
 document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; })();</script>
@@ -1439,9 +1440,9 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=110","data/foods.js?v=110","data/exercises.js?v=110","data/exercise-figures.js?v=110","nutrition.js?v=110","journal.js?v=110","recherche-aliments.js?v=110","coach-repas.js?v=110","app.js?v=110"]</script>
-<script src="sync.js?v=110"></script>
-<script src="erreurs.js?v=110"></script>
-<script src="auth.js?v=110"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=111","data/foods.js?v=111","data/exercises.js?v=111","data/exercise-figures.js?v=111","nutrition.js?v=111","journal.js?v=111","recherche-aliments.js?v=111","produits.js?v=111","coach-repas.js?v=111","app.js?v=111"]</script>
+<script src="sync.js?v=111"></script>
+<script src="erreurs.js?v=111"></script>
+<script src="auth.js?v=111"></script>
 </body>
 </html>
