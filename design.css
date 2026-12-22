@@ -389,3 +389,20 @@ div.list-row{cursor:default}
 body:has(.sheet-overlay.open) .toast{bottom:auto;top:calc(10px + env(safe-area-inset-top))}
 .view .ses-note{background:transparent;border:0;border-bottom:1px solid var(--sub);border-radius:0;padding:12px 0;resize:none}
 .view .ses-note:focus{outline:0;border-bottom-color:var(--ember);box-shadow:0 1px 0 var(--ember)}
+
+/* v102 : chaque chiffre porte son unité */
+.mi-kc small,.mi-g small{font-family:Archivo,Inter,sans-serif;font-stretch:100%;font-size:13px;font-weight:400;color:var(--sub)}
+.meal-item .mi-kc{flex:none}
+.mi-row{grid-template-columns:minmax(0,1fr) 70px 70px 32px}
+.mi-row .mi-kc{white-space:nowrap;font-size:15px}
+.mi-row .mi-del{width:32px}
+.mi-g{display:flex;align-items:baseline;gap:4px;margin:0;border-bottom:1px solid var(--sub)}
+.mi-g:focus-within{border-bottom-color:var(--ember);box-shadow:0 1px 0 var(--ember)}
+.sheet .mi-g input{flex:1;min-width:0;width:auto;border:0!important;box-shadow:none!important;padding:8px 0}
+/* listes déroulantes : fond plein, sinon Chrome sur Windows ouvre un menu blanc avec du texte blanc */
+select,.sheet select,#activityCard select{background-color:var(--bg2)!important;color:var(--ink)}
+select :is(option,optgroup){background-color:var(--bg2);color:var(--ink)}
+#activityCard select{appearance:none;-webkit-appearance:none;padding-right:22px;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(-45deg,transparent 50%,var(--sub) 50%);background-position:right 7px center,right 0 center;background-size:7px 7px;background-repeat:no-repeat}
+/* fenêtres sans titre (confirmations) : de l'air au-dessus du texte */
+.sheet:not(:has(>.sheet-head)){padding-top:28px}
+#confirmMsg{text-align:center;text-wrap:balance}
