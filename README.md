@@ -20,6 +20,10 @@ Pas d'outil de build : les fichiers sont servis tels quels par GitHub Pages.
 - `sw.js` : cache hors ligne. À chaque version : `npm run version` (change `?v=NN` dans `index.html` et `sw.js`, et `CACHE`) ; un test vérifie qu'ils sont identiques.
 - `GLOSSARY.md` : les mots du domaine (objectifs, cycle des glucides, contrôle des macros…).
 
+## Design
+
+Couleurs, écrans, aperçus et historique des versions : [docs/DESIGN.md](docs/DESIGN.md).
+
 ## Tests
 
 Les modules ci-dessus, la file hors ligne (faux Supabase), les fibres, les dessins d'exercices et la cohérence des scripts (versions, noms en double) sont testés avec Node 22, sans dépendance :
