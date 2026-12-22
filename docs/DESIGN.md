@@ -1,4 +1,4 @@
-# Design de Fitcalculator (v107, 22/12/2026)
+# Design de Fitcalculator (v108, 22/12/2026)
 
 L'essentiel : une action principale par écran, une seule couleur vive (orange), un vrai blanc ou un vrai noir, des gris neutres.
 
@@ -57,6 +57,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 | v105 | [#22](https://github.com/FitCalculator/fitcalculator.github.io/pull/22) | Liste des erreurs retirée de Paramètres : elle se lit dans Supabase, table `app_errors` |
 | v106 | [#23](https://github.com/FitCalculator/fitcalculator.github.io/pull/23) | Tout produit scanné rejoint la base commune ; les compléments déjà scannés apparaissent en tapant leur nom |
 | v107 | [#24](https://github.com/FitCalculator/fitcalculator.github.io/pull/24) | « Démarrer la séance » plein, dans la couleur principale, sur toutes les cartes de séance |
+| v108 | [#25](https://github.com/FitCalculator/fitcalculator.github.io/pull/25) | Rien de visible : chaque erreur enregistrée indique l'écran ouvert et les derniers gestes, sans donnée personnelle |
 
 ## Avant de modifier
 
