@@ -100,7 +100,7 @@ const FOOD_UNITS = {
   "Muesli":50, "Frites":150, "Houmous":50, "Salade verte":50
 };
 /* portion par défaut si rien n'est précisé */
-const DEFAULT_PORTION = { "Flan pâtissier":100, "Tarte aux pommes":120, "Pad thaï":350, "Bo bun":450, "Assiette kebab (viande, frites, salade, sauce)":400, "Sauce blanche (kebab)":40, 
+const DEFAULT_PORTION = { "Fromage râpé":30, "Flan pâtissier":100, "Tarte aux pommes":120, "Pad thaï":350, "Bo bun":450, "Assiette kebab (viande, frites, salade, sauce)":400, "Sauce blanche (kebab)":40, 
   "Attiéké sec (industriel, à réhydrater)":80, "Blanquette de veau":350, "Bœuf bourguignon":350, "Hachis parmentier":350, "Tartiflette":350, "Gratin dauphinois":250, "Pot-au-feu":400, "Paella":350, "Moussaka":350, "Choucroute garnie":400, "Cassoulet":350, "Tiramisu":120, "Pizza 4 fromages":250, "Quiche lorraine":150, "Chili con carne":350, 
   "Attiéké (nature)":250, "Garba (attiéké au thon frit)":450, "Thiéboudienne (tieb, riz au poisson)":450, "Thiébou yapp (riz à la viande)":450, "Riz jollof":350, "Mafé (bœuf, sauce arachide)":350, "Mafé de poulet":350, "Poulet yassa":350, "Poulet DG":400, "Kedjenou de poulet":350, "Brochettes de bœuf (suya / dibi)":150, "Sauce graine":250, "Sauce gombo":250, "Ndolé":250, "Saka-saka (pondu)":250, "Foutou banane":300, "Fufu de manioc":300, "Manioc (cuit)":250, "Igname (cuite)":250, "Gari (sec)":60, "Niébé (cuit)":200, "Bissap (jus sucré)":250, "Jus de gingembre (sucré)":250, "Couscous royal":450, "Couscous poulet":450, "Couscous agneau":450, "Couscous légumes":400, "Tajine de poulet (olives et citron)":350, "Tajine d'agneau aux pruneaux":350, "Tajine kefta aux œufs":300, "Tajine de légumes":350, "Harira":300, "Chorba":300, "Pastilla au poulet":200, "Pain marocain (khobz)":100, "Chakchouka":250, "Loubia (haricots blancs en sauce)":300, "Foul (fèves en sauce)":250, "Poulet rôti sans la peau":200, "Poulet tandoori":200, "Couscous (plat)":450, 
   "Riz blanc (cuit)":200, "Riz basmati (cuit)":200, "Riz complet (cuit)":200, "Pâtes (cuites)":220, "Pâtes complètes (cuites)":220,
@@ -2031,10 +2031,9 @@ function renderMealItems(){
   document.querySelector("#sheetMeal .sheet").classList.toggle("has-text", !!document.getElementById("mText").value.trim());
   box.innerHTML = mItems.map((it,i)=>{
     const unknown = it.k==null;
-    const src = it.fixing ? '<span class="mi-src warn">'+(it.doubt==="missing"?"macros manquantes":"macros incohérentes")+' : correction par l\'IA…</span>'
-      : unknown ? '<span class="mi-src warn">valeurs inconnues</span>'
-      : it.src==="iafix" ? '<span class="mi-src warn">macros corrigées par l\'IA'+(it.fixedFrom?" ("+escapeHtml(fixedFromTxt(it.fixedFrom))+")":"")+(it.est?" · quantité estimée":"")+(it.note?" · "+escapeHtml(it.note):"")+'</span>'
-      : '<span class="mi-src'+(it.est||it.doubt?' warn':'')+'">'+(it.doubt?(it.doubt==="missing"?"⚠ macros manquantes · ":"⚠ macros douteuses · "):"")+(it.src==="ia"?"estimé IA":it.src==="perso"?"✓ ta base":it.src==="ciqual"?"✓ Ciqual":it.src==="off"?"✓ Open Food Facts":"✓ base")+(it.est?" · quantité estimée":"")+(it.note?" · "+escapeHtml(it.note):"")+'</span>';
+    // rien sur la source ni sur le calcul (demande d'Ilias) : seulement ce que la personne doit vérifier
+    const warn = unknown ? "valeurs inconnues" : it.doubt && !it.fixing && it.src!=="iafix" ? "valeurs à vérifier" : "";
+    const src = warn ? '<span class="mi-src warn">'+warn+'</span>' : "";
     return '<div class="mi-row'+(unknown?' unknown':'')+'"><div class="mi-n">'+escapeHtml(it.name)+src+'</div>'+
       '<label class="mi-g"><input type="number" inputmode="decimal" value="'+it.grams+'" data-mig="'+i+'" aria-label="grammes"><small>g</small></label>'+
       '<div class="mi-kc"><span id="mik'+i+'">'+(unknown?"?":fmt(mItemKcal(it)))+'</span> <small>kcal</small></div>'+
@@ -2151,19 +2150,16 @@ let mFixPending = null;
 function fixMealItems(items){
   const list = items.filter(it=>it.fixFood);
   if(!list.length || !sampleFn) return;
-  const status = document.getElementById("mStatus");
   list.forEach(it=>{ it.fixing = true; });
   renderMealItems();
   const run = aiFixFoods(list.map(it=>it.fixFood)).then(res=>{
-    let n = 0;
     list.forEach(it=>{
       it.fixing = false;
       const fix = res.get(it.fixFood.name);
-      if(fix){ Object.assign(it, { k:fix.k, p:fix.p, c:fix.c, f:fix.f, src:"iafix", fixedFrom:fix.fixedFrom }); n++; }
+      if(fix){ Object.assign(it, { k:fix.k, p:fix.p, c:fix.c, f:fix.f, src:"iafix", fixedFrom:fix.fixedFrom }); }
       delete it.fixFood;
     });
     renderMealItems();
-    if(n && status) status.textContent = (status.textContent ? status.textContent.replace(/\s*$/, " ") : "")+"· "+n+" aliment(s) aux macros manquantes ou incohérentes corrigé(s) par l'IA.";
   }).finally(()=>{ if(mFixPending===run) mFixPending = null; });
   mFixPending = run;
 }
@@ -2214,12 +2210,17 @@ const dbQueryToks = text=>foodQueryToks(text).filter(t=>!/^\d/.test(t) && !QTY_W
 function dbFoodMatch(text){
   const toks = dbQueryToks(text);
   if(!toks.length) return null;
-  const q = toks.join(" "), off = offHits(q, 3), ciq = ciqualHits(q, 3);
-  const brandAsked = off.some(f=>f.brand && toks.some(t=>f.brand.startsWith(t)));
+  const q = toks.map(t=>t==="the" ? "thé" : t).join(" "), off = offHits(q, 3), ciq = ciqualHits(q, 20);
+  // un café ou un thé se boit : pas la poudre ni les feuilles, sauf si c'est écrit
+  if(/^(cafe|the|expresso)$/.test(toks[0]) && !toks.some(t=>/^(moulu|poudre|soluble|feuille|grain)/.test(t))){
+    const drink = ciq.find(f=>/ (boire|infuse) /.test(f.hay+" ") && !/decafeine/.test(f.hay));
+    if(drink) return drink;
+  }
+  // « café » seul est la boisson, pas la marque « Cafés Méo » : il faut la marque et un autre mot
+  const brandAsked = off.some(f=>f.brand && toks.some(t=>f.brand.startsWith(t)) && toks.some(t=>!f.brand.startsWith(t)));
   return (brandAsked ? off[0] : (ciq[0] || off[0])) || null;
 }
-/* mots de la saisie absents de l'aliment trouvé (hors simples précisions) : souvent une marque ou une variante */
-const MATCH_IGNORE = new Set("cuit cuite cuits cuites cru crue crus crues nature maison grille grillee frais fraiche bio light leger legere entier entiere demi petit petite gros grosse grand grande moyen moyenne portion part tranche morceau piece bol verre assiette tasse cuillere cas cac sachet pot boite barquette normal classique simple".split(" "));
+/* mots de la saisie absents de l'aliment trouvé (hors simples précisions, MATCH_IGNORE) : souvent une marque ou une variante */
 function extraWords(text, f){
   const have = tokens([f.name].concat(FOOD_ALIASES[f.name]||[], f.aliases||[]).join(" "));
   if(LANG==="en") have.push(...tokens(tr(f.name)));
@@ -2238,8 +2239,9 @@ function resolveFood(name){
 async function analyzeMealText(){
   const txt = document.getElementById("mText").value.trim();
   if(!txt) { document.getElementById("mText").focus(); return; }
-  const parts = txt.split(/\n|,|;|\s\+\s|\s+et\s+(?=\d|un |une |du |de la |des )/i).map(x=>x.trim()).filter(Boolean);
-  await offReady(parts.map(x=>dbQueryToks(parsePart(x).name).join(" ")));
+  // les morceaux possibles sont lus deux fois : la première pour charger leurs produits de marque
+  await offReady(mealParts(txt, null, mItems).concat(mealParts(txt, t=>!/\s(et|avec|with)\s/i.test(t), mItems)).map(x=>dbQueryToks(parsePart(x).name).join(" ")));
+  const parts = mealParts(txt, resolveFood, mItems);
   const status = document.getElementById("mStatus");
   const unknown = [], first = mItems.length;
   parts.forEach(part=>{
@@ -2251,7 +2253,7 @@ async function analyzeMealText(){
   });
   document.getElementById("mText").value = "";
   renderMealItems();
-  if(!unknown.length) status.textContent = "✓ Tout trouvé dans la base. Ajuste les grammes si besoin.";
+  if(!unknown.length) status.textContent = "";
   fixMealItems(mItems.slice(first));
   if(!unknown.length) return;
   if(!sampleFn){
@@ -2259,10 +2261,10 @@ async function analyzeMealText(){
     nearestFallback(unknown);
     renderMealItems();
     const left = unknown.filter(u=>u.k==null).length;
-    status.textContent = left ? left+" aliment(s) inconnu(s) : utilise la saisie détaillée en bas pour les ajouter." : "≈ Aliment le plus proche de la base utilisé : vérifie et ajuste si besoin.";
+    status.textContent = left ? left+" aliment(s) inconnu(s) : utilise la saisie détaillée en bas pour les ajouter." : "Certains aliments sont approchés : vérifie et ajuste si besoin.";
     return;
   }
-  status.textContent = "Estimation de "+unknown.length+" aliment(s) par l'IA…";
+  status.textContent = "Calcul en cours…";
   const btn = document.getElementById("mAnalyze"); btn.disabled = true;
   try{
     const data = await sampleFn.json(
@@ -2290,7 +2292,6 @@ async function analyzeMealText(){
     // produits de marque : on va chercher l'étiquette
     const branded = unknown.filter(u=>u.k!=null && u.brand);
     if(branded.length){
-      status.textContent = "Recherche de l'étiquette "+branded.map(u=>u.brand).join(", ")+"…";
       await Promise.all(branded.map(async u=>{
         const hit = await offBrandLookup(u.brand, u.gen, u.asked, {k:u.k});
         if(hit){ Object.assign(u, {k:hit.k, p:hit.p, c:hit.c, f:hit.f, src:"off"}); u.name = (u.gen[1]||hit.name)+" ("+hit.brand+")"; u.label = true; }
@@ -2298,12 +2299,11 @@ async function analyzeMealText(){
     }
     unknown.forEach(u=>{ if(u.k==null || !u.asked) return; try{ saveCustomFood({ name:u.name, k:u.k, p:u.p, c:u.c, f:u.f, state:u.state||"cuit", aliases:[u.asked], source: u.label?"off":"ia" }); }catch(e){} });
     const left = unknown.filter(u=>u.k==null).length;
-    const labels = unknown.filter(u=>u.label).length, brandNo = unknown.filter(u=>u.brand && !u.label).length;
     status.textContent = left ? left+" aliment(s) non reconnu(s) : retire-les ou utilise la saisie détaillée."
-      : "✓ Calculé"+(labels?" · "+labels+" étiquette(s) de marque trouvée(s) (Open Food Facts)":"")+(brandNo?" · marque sans étiquette fiable : estimation IA, vérifie sur le paquet":"")+". Enregistré dans ta base pour la prochaine fois.";
+      : "";
   }catch(e){
     nearestFallback(unknown);
-    status.textContent = aiErrMsg(e)+(unknown.some(u=>u.k!=null) ? " ≈ Aliment le plus proche de la base utilisé : vérifie." : " Ou retire les aliments inconnus.");
+    status.textContent = aiErrMsg(e)+(unknown.some(u=>u.k!=null) ? " Certains aliments sont approchés : vérifie." : " Ou retire les aliments inconnus.");
   }
   btn.disabled = false;
   renderMealItems();
@@ -2870,7 +2870,7 @@ const MUSCLES = [
   { w:["jambe","jambes","legs","cuisse","cuisses"], l:"Jambes", g:["Jambes","Ischios & fessiers","Mollets"], sec:/thruster|wall ball|box jump|burpee|power clean|arrache|clean jerk|traineau|kettlebell clean|man maker|souleve de terre barre|trap bar/ },
   { w:["quadriceps","quadri","quadris","quads","quad"], l:"Quadriceps", g:["Jambes"], ex:/adduct|copenhagen/, sec:/souleve de terre(?! roumain| jambes)|thruster|wall ball|box jump|traineau|burpee|power clean|arrache|clean jerk/ },
   { w:["ischio","ischios","ischio jambiers","ischiojambiers","hamstrings"], l:"Ischios", re:/leg curl|nordic|roumain|jambes tendues|good morning|pull through/, sec:/souleve de terre(?! roumain| jambes)|swing|hip thrust|pont fessier|hyperextension|squat bulgare|fentes? (arriere|marchees)|step up|extension de hanche|traineau|squat barre/ },
-  { w:["fessier","fessiers","fesses","glutes","glute","grand fessier","moyen fessier"], l:"Fessiers", re:/hip thrust|fessier|abduct|pont|pull through|extension de hanche|marche laterale|sumo/, sec:/(?<!sissy )squat|fente|step up|presse a cuisses|roumain|jambes tendues|souleve de terre|good morning|swing|traineau|box jump/ },
+  { w:["fessier","fessiers","fesses","glutes","glute","grand fessier","moyen fessier"], l:"Fessiers", re:/hip thrust|fessier|abduct|pont|pull through|extension de hanche|marche laterale|sumo/, sec:/^(?!.*sissy squat).*squat|fente|step up|presse a cuisses|roumain|jambes tendues|souleve de terre|good morning|swing|traineau|box jump/ },
   { w:["adducteur","adducteurs","interieur cuisse","adductors"], l:"Adducteurs", re:/adduct|sumo|copenhagen|fentes laterales/, sec:/squat barre|front squat|goblet|squat gobelet|belt squat|presse a cuisses(?! unilaterale)|souleve de terre barre/ },
   { w:["mollet","mollets","calves","calf","tibias"], l:"Mollets", g:["Mollets"], sec:/box jump|squat saute|fentes sautees|farmer|traineau|step up|burpee/ },
   { w:["abdo","abdos","abdominaux","sangle","core","ventre","gainage"], l:"Abdos", g:["Abdos"], re:/copenhagen|chaise contre/, sec:/turkish|farmer|front squat|suspension|burpee|landmine press|souleve de terre barre|trap bar|man maker|slam ball|battle rope|superman/ },
