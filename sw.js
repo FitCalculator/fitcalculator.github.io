@@ -1,7 +1,7 @@
 /* Fitcalculator — fonctionnement hors ligne : l'app et ses scripts sont gardés en cache.
    Les données (Supabase) ne passent jamais par ce cache : la file d'attente d'auth.js s'en charge. */
-const CACHE = "fitcalc-v106";
-const SHELL = ["./", "index.html", "design.css?v=106", "config.js", "sync.js?v=106", "auth.js?v=106", "data/i18n-en.js?v=106", "data/foods.js?v=106", "data/exercises.js?v=106", "data/exercise-figures.js?v=106", "nutrition.js?v=106", "journal.js?v=106", "recherche-aliments.js?v=106", "coach-repas.js?v=106", "app.js?v=106",
+const CACHE = "fitcalc-v107";
+const SHELL = ["./", "index.html", "design.css?v=107", "config.js", "sync.js?v=107", "auth.js?v=107", "data/i18n-en.js?v=107", "data/foods.js?v=107", "data/exercises.js?v=107", "data/exercise-figures.js?v=107", "nutrition.js?v=107", "journal.js?v=107", "recherche-aliments.js?v=107", "coach-repas.js?v=107", "app.js?v=107",
   "manifest.webmanifest", "ciqual.json", "icon-192.png", "icon-512.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"];
 self.addEventListener("install", e => {
