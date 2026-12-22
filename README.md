@@ -21,6 +21,7 @@ Pas d'outil de build : les fichiers sont servis tels quels par GitHub Pages.
 - `produits.js` : lecture de la grande base de produits de marque (Open Food Facts, licence ODbL), découpée en petits fichiers par début de mot. Une recherche ne lit que le fichier utile.
   - La base (`produits/`) n'est pas dans le dépôt : `.github/workflows/base-marques.yml` la refait chaque lundi avec `scripts/base-marques.mjs`, la range dans la version GitHub « base-produits », et `deploy.yml` l'ajoute au site.
   - GitHub arrête les tâches programmées d'un dépôt public après 60 jours sans activité : il suffit de la réactiver dans l'onglet Actions.
+  - `produits/complements/` : tous les compléments, quel que soit le pays, même sans macros ; proposés dans « Nouveau complément ».
   - `off.json` : ancienne base (72 000 produits), utilisée seulement si la grande est absente.
 - `sw.js` : cache hors ligne. À chaque version : `npm run version` (change `?v=NN` dans `index.html` et `sw.js`, et `CACHE`) ; un test vérifie qu'ils sont identiques.
 - `GLOSSARY.md` : les mots du domaine (objectifs, cycle des glucides, contrôle des macros…).

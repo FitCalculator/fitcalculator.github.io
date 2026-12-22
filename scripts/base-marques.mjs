@@ -18,8 +18,25 @@ const { normTxt, macroIssue, PRODUITS_MAX: MAX, PRODUITS_PROFONDEUR: PROFONDEUR,
 
 /* ===== 1. Tri fiche par fiche ===== */
 const PAYS = /en:(france|belgium|switzerland|luxembourg|monaco|guadeloupe|martinique|reunion|french-guiana|mayotte|new-caledonia|french-polynesia)\b/;
-// marques de nutrition sportive vendues en ligne : gardées même si personne n'a coché « France »
-const SPORT = /\b(myprotein|my protein|bulk|bulk powders|prozis|optimum nutrition|foodspring|decathlon|domyos|aptonia|nutripure|nutri co|nutrimuscle|eric favre|scitec|scitec nutrition|biotechusa|biotech usa|esn|more nutrition|the protein works|applied nutrition|grenade|barebells|quest|quest nutrition|qnt|hsn|weider|dymatize|mutant|bsn|isostar|overstims|naak|maurten|sis|science in sport|clif|yfood|huel|feed|big|superset nutrition|protein works|women s best|gymbeam|olimp|olimp sport nutrition|amix|kevin levrone|usn|per4m|nocco|vitafoods|inshape nutrition|all nutrition|allnutrition|impact whey)\b/;
+// Compléments (vitamines, minéraux, créatine, protéines…) : gardés quel que soit le pays, car ils s'achètent en ligne.
+// Reconnus par leur catégorie, ou par une marque qui ne vend que ça (beaucoup de fiches n'ont pas de catégorie).
+const CAT_COMPLEMENT = /(^|,)[a-z]{2}:([a-z0-9-]*supplements?|[a-z0-9-]*supplementen?|[a-z0-9-]*complements?-alimentaires?|nahrungserg[^,]*|integrator[^,]*|complementos?-aliment[^,]*|suplement[^,]*|protein-(powders?|bars|energy-bars|shakes)|proteine-eiwit-poeders|whey[^,]*|creatines?|collagen|vitamins|multivitamin(e?s)?|vitamin-mineral-combinations)(,|$)/i;
+const MARQUES_COMPLEMENT = new Set(`myprotein|my protein|myvegan|bulk|bulk powders|prozis|optimum nutrition|foodspring|biotechusa|biotech usa|esn|barebells|body&fit|body & fit|
+scitec|scitec nutrition|weider|xxl nutrition|nutrend|premier protein|quest|quest nutrition|ironmaxx|hsn|orgain|huel|yfood|nutrimuscle|juvamine|herbalife|powerbar|garden of life|nature made|+watt|
+pure protein|nu3|muscletech|dymatize|aptonia|fulfil|mivolis|spring valley|sponser|bodylab|sportness|grenade|enervit|solgar|gymbeam|gnc|eric favre|the protein works|protein works|lucovitaal|nutricost|
+vital proteins|doppelherz|nature's way|nutripure|transparent labs|jamieson|holland & barrett|more nutrition|star nutrition|nature's bounty|applied nutrition|allmax|now|now foods|clean simple eats|arkopharma|
+eafit|purasana|isostar|multipower|olimp|olimp sport nutrition|davitamon|musashi|zumub|body attack|owyn|biosens|sunwarrior|multinorm|usn|women's best|centrum|ghost|1st phorm|alter nutrition|21st century|
+amix|ancient nutrition|sportyfeel|bios line|nutrisport|phd|phd nutrition|allnutrition|all nutrition|isopure|eiyolab|nxt level|born winner|solution pharm|canadian protein|ryse|apurna|nature's truth|naturhouse|minavit|
+ostrovit|fitness boutique|stc nutrition|quamtrax|sunday natural|vitarmonyl|revolution nutrition|vitafusion|maxi nutrition|vitavea|super diet|dietaroma|pbn|sports research|inshape nutrition|power system|nutramino|
+organika|equilibra|legion|mary ruth's|abtei|gold nutrition|weightworld|solaray|protifast|pileje|a.vogel|all stars|namedsport|body fortress|black protein|qnt|nordic naturals|thorne|mutant|bsn|bpi sports|cellucor|
+c4|evlution nutrition|rule 1|rule one|redcon1|gaspari nutrition|universal nutrition|animal|nutrabay|muscleblaze|life extension|swanson|doctor's best|jarrow formulas|natrol|nutri&co|nutri & co|novoma|nutrilife|
+granions|nutergia|nhco|bion|bion3|berocca|supradyn|vitascorbol|forte pharma|fort epharma|santé verte|santarome|ladrôme|les 3 chênes|les 3 chenes|oenobiol|nutrixeal|dynveo|d.plantes|d plantes|copmed|lereca|therascience|
+metagenics|ergyphilus|laboratoires lehning|lehning|boiron|bioptimum|vitall+|vitall|dplantes|cuure|epycure|aragan|nat & form|nat&form|biover|orthonat|ortis|fleurance nature|natesis|superset nutrition|harder|addict sport nutrition|
+yam nutrition|ols|nutripure sport|hyperprotéine|overstims|overstim.s|naak|maurten|sis|science in sport|high5|nduranz|precision fuel & hydration|precision hydration|tailwind|gu energy|ta energy|mulebar|baouw|atlet|meltonic|
+effinov|effinov sport|santé discount|kevin levrone|per4m|battery nutrition|trec nutrition|trec|activlab|7nutrition|swedish supplements|star labs|dy nutrition|dorian yates|nutrex|jnx sports|cobra labs|naughty boy|vitobest|
+nutrytec|infisport|226ers|crown sport nutrition|victory endurance|mega plus|life pro|io.genix|big|myprotein vegan|peak|zec+|zec+ nutrition|rocka nutrition|got7|layenberger|frey nutrition|best body nutrition|mammut|bodybuilding warehouse|
+kfd|kfd nutrition|sfd|now sports|orthomol|sanct bernhard|natural elements|vit4ever|nature love|feel natural|vitabiotics|seven seas|haliborange|bassetts vitamins|wellwoman|wellman`.replace(/\n/g, "").split("|").map(normTxt).filter((m) => m !== "big"));
+export const estComplement = (o) => CAT_COMPLEMENT.test(o.categories_tags || "") || propre(o.brands).split(",").some((m) => MARQUES_COMPLEMENT.has(normTxt(m)));
 const ERREUR_VALEURS = /^en:nutrition-(?!.*(salt|sodium|prepared|serving))|^en:nutrition-data-per-serving-missing|^en:nutrition-.*serving.*energy/;
 const SANS_CALORIES = /water|\beaux?\b|tea|the\b|thes\b|infusion|cafe|coffee|tisane|zero|light|sans sucre|sugar free|soda|cola|drink|boisson|limonade|beverage|sel\b|salt|edulcorant|sweetener|stevia|vinaigre|vinegar|epice|bicarbonate|konjac|shirataki/;
 const nombre = (s) => (s === "" || s == null ? null : Number.isFinite(Number(s)) ? Number(s) : null);
@@ -55,7 +72,7 @@ export function trierFiche(o) {
   const nom = propre(o.product_name).slice(0, 80);
   const marques = propre(o.brands).split(",").map((x) => x.trim().replace(/^xx:/i, "")).filter(Boolean);
   const toutes = normTxt(marques.join(" "));
-  if (!PAYS.test(o.countries_tags || "") && !SPORT.test(toutes)) return "autre pays";
+  if (!PAYS.test(o.countries_tags || "") && !estComplement(o)) return "autre pays";
   const n = normTxt(nom);
   if (n.replace(/[^a-z]/g, "").length < 3) return "sans nom";
   const vues = nombre(o.unique_scans_n) || 0;
@@ -94,6 +111,23 @@ export function trierFiche(o) {
   // textes recopiés : sinon chacun garde en mémoire la ligne entière de l'export dont il est extrait
   for (const t of ["n", "b", "x", "cat"]) ligne[t] = Buffer.from(ligne[t]).toString();
   return ligne;
+}
+
+/* Complément sans valeurs utilisables (magnésium, vitamines, créatine…) : gardé avec son nom, sa marque et sa dose, sans macros. */
+export function ficheSansMacros(o) {
+  const nom = propre(o.product_name).slice(0, 80), marque = (propre(o.brands).split(",")[0] || "").trim().slice(0, 40);
+  if (!marque || normTxt(nom).replace(/[^a-z]/g, "").length < 3) return null;
+  const x = { n: nom, b: marque, k: null, p: null, c: null, f: null, fb: null, x: "", vues: nombre(o.unique_scans_n) || 0, date: nombre(o.last_modified_t) || 0, ...doseDe(o) };
+  for (const t of ["n", "b"]) x[t] = Buffer.from(x[t]).toString();
+  return x;
+}
+/* dose en gélules (« 2 gélules (1,4 g) » → u:"gelule", g:2), sinon en grammes */
+export function doseDe(o) {
+  const t = normTxt(String(o.serving_size || "").replace(/(\d)[.,](\d)/g, "$1p$2"));
+  const m = t.match(/(?:^| )(\d{1,2}|une?|deux|one|two)?\s*(?:\w+ )?(?:gelules?|capsules?|comprimes?|tablets?|tabletten?|kapseln?|softgels?|caps|pills?|gummies|gummy|gommes?|cachets?|capsulas?|comprimidos?|compresse|perles?)\b/);
+  if (m) return { u: "gelule", g: m[1] ? COMPTE[m[1]] || Number(m[1]) : 1 };
+  const s = nombre(o.serving_quantity) || 0;
+  return s >= 0.5 && s <= 400 && s !== 100 ? { s: r1(s) } : {};
 }
 
 /* ===== 2. Comparaison avec les produits semblables =====
@@ -196,7 +230,7 @@ export function decouper(produits) {
 
 /* ===== Lancement ===== */
 async function principal(sortie, source, precedent) {
-  let col = null, largeur = 0, lues = 0; const refus = {}, gardes = [];
+  let col = null, largeur = 0, lues = 0; const refus = {}, gardes = [], sansMacros = [];
   const fichier = createReadStream(source), entree = source.endsWith(".gz") ? fichier.pipe(createGunzip()) : fichier;
   const lecteur = createInterface({ input: entree, crlfDelay: Infinity });
   // fichier absent ou coupé en route : le script s'arrête, il ne donne pas une petite base
@@ -215,23 +249,38 @@ async function principal(sortie, source, precedent) {
       const o = {}; for (const [c, i] of col) if (v[i] !== "") o[c] = v[i];
       const x = trierFiche(o);
       if (typeof x === "string") refus[x] = (refus[x] || 0) + 1; else gardes.push(x);
+      if (estComplement(o)) {
+        const sans = ficheSansMacros(o);
+        if (typeof x === "string") { if (sans) sansMacros.push(sans); }
+        else { x.complement = true; x.sans = sans; x.dose = doseDe(o); }
+      }
     }
   })()]);
   const rep = reperes(gardes);
   const bons = gardes.filter((x) => !estAberrant(x, rep));
   refus["très loin des produits semblables"] = gardes.length - bons.length;
   const produits = dedoublonner(bons);
-  const bilan = { date: new Date().toISOString().slice(0, 10), lues, gardes: bons.length, produits: produits.length, portions: produits.filter((x) => x.s).length, unites: produits.filter((x) => x.u).length, refus };
+  // compléments : liste à part, pour « Nouveau complément ». Une fiche aberrante y reste, mais sans ses chiffres.
+  for (const x of gardes) if (x.sans && estAberrant(x, rep)) sansMacros.push(x.sans);
+  const avec = dedoublonner(bons.filter((x) => x.complement).map((x) => ({ ...x, s: undefined, u: undefined, g: undefined, ...x.dose })));
+  const connus = new Set(avec.map((x) => normTxt(x.n + " " + x.b)));
+  const complements = avec.concat(dedoublonner(sansMacros.filter((x) => !connus.has(normTxt(x.n + " " + x.b))))).sort((a, b) => b.vues - a.vues);
+  const bilan = { date: new Date().toISOString().slice(0, 10), lues, gardes: bons.length, produits: produits.length, complements: complements.length, complementsSansMacros: complements.length - avec.length, portions: produits.filter((x) => x.s).length, unites: produits.filter((x) => x.u).length, refus };
   console.log(JSON.stringify(bilan, null, 2));
   // garde-fou : une base anormalement petite ne remplace pas celle en ligne
   const avant = precedent ? JSON.parse(readFileSync(precedent, "utf8")).produits : 0;
   if (produits.length < 100000 || produits.length < avant * 0.9) throw new Error(`Base trop petite : ${produits.length} produits (avant : ${avant}). Rien n'est publié.`);
-  const { index, fichiers } = decouper(produits);
-  rmSync(sortie, { recursive: true, force: true }); mkdirSync(sortie, { recursive: true });
-  for (const [nom, l] of fichiers) writeFileSync(sortie + "/" + nom + ".json", JSON.stringify(l));
-  writeFileSync(sortie + "/index.json", JSON.stringify({ date: bilan.date, produits: produits.length, debuts: index }));
+  rmSync(sortie, { recursive: true, force: true });
+  let nFichiers = 0;
+  for (const [dossier, liste] of [[sortie, produits], [sortie + "/complements", complements]]) {
+    const { index, fichiers } = decouper(liste);
+    mkdirSync(dossier, { recursive: true });
+    for (const [nom, l] of fichiers) writeFileSync(dossier + "/" + nom + ".json", JSON.stringify(l));
+    writeFileSync(dossier + "/index.json", JSON.stringify({ date: bilan.date, produits: liste.length, debuts: index }));
+    nFichiers += fichiers.size;
+  }
   writeFileSync(sortie + "/bilan.json", JSON.stringify(bilan));
-  console.log(fichiers.size + " fichiers");
+  console.log(nFichiers + " fichiers");
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [sortie, source, precedent] = process.argv.slice(2);

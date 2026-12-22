@@ -4077,6 +4077,20 @@ function scannedSuppMatches(name){
     seen.add(f.barcode); return true;
   }).slice(0, 6);
 }
+/* compléments de toutes les marques (Open Food Facts, produits/complements/), lus par petits fichiers comme les aliments */
+const suppDb = makeProduits(
+  chemin=>fetch("produits/complements/"+chemin).then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }),
+  ()=>{}, ()=>Promise.reject(new Error("base des compléments absente")));
+let suppDbT = 0;
+function baseSuppMatches(name, already){
+  if(!foodQueryToks(name).length) return [];
+  if(!suppDb.pret(name)){
+    clearTimeout(suppDbT);
+    suppDbT = setTimeout(()=>suppDb.preparer(name).then(()=>{ if(suppDb.pret(name) && document.activeElement===document.getElementById("sName")) renderSuppTypeSuggest(); }), 200);
+  }
+  const have = new Set(already.map(f=>normTxt(f.name)));
+  return listHits(suppDb.liste(name), name, 12, f=>f.name).filter(f=>!have.has(normTxt(f.name)));
+}
 function selectSuppProduct(pr){
   suppPer100 = null; if(!(suppScan && suppScan.unknown)) suppScan = null; showReport("sReport", null);
   suppTypeSelected = pr.t;
@@ -4147,12 +4161,12 @@ function useScannedSupp(food, fromList){
   document.getElementById("sName").value = s.name;
   document.getElementById("sTypeSuggest").classList.remove("open");
   document.getElementById("sGrams").value = s.grams || "";
-  suppPer100 = s.per100; suppScan = food;
+  suppPer100 = s.per100; suppScan = food.barcode ? food : null;
   suppMiss = s.miss;
   fillSuppDose(suppMiss);
   document.getElementById("sMacros").open = true;
   const msg = [s.miss.length===4 ? "✓ Produit trouvé, sans valeurs nutritionnelles sur Open Food Facts : recopie celles de ton pot s'il y en a."
-    : (fromList ? "✓ Produit déjà scanné." : "✓ Produit scanné.")+(pills ? "" : " Si tu changes la dose, les calories et macros suivent.")];
+    : (food.off ? "✓ Produit trouvé dans Open Food Facts." : fromList ? "✓ Produit déjà scanné." : "✓ Produit scanné.")+(pills ? "" : " Si tu changes la dose, les calories et macros suivent.")];
   if(s.doseFrom==="type") msg.push("Dose non indiquée : "+s.grams+" g par défaut, vérifie ton pot.");
   if(!s.doseFrom) msg.push("Dose non indiquée : regarde sur ton pot.");
   if(s.miss.length && s.miss.length<4) msg.push("Il manque des valeurs : complète avec ton pot.");
@@ -4169,9 +4183,11 @@ function renderSuppTypeSuggest(){
   const name = document.getElementById("sName").value;
   const box = document.getElementById("sTypeSuggest");
   if(!name.trim()){ box.innerHTML = ""; box.classList.remove("open"); return; }
-  const prods = suppProductMatches(name), scans = scannedSuppMatches(name);
+  const prods = suppProductMatches(name), known = scannedSuppMatches(name), scans = known.concat(baseSuppMatches(name, known));
   if(prods.length || scans.length){
-    box.innerHTML = scans.map((f,i)=>'<button type="button" data-suppscan="'+i+'">'+escapeHtml(f.name)+'<span class="sg-k">'+fmt(f.k)+' kcal/100g</span></button>').join("")+prods.map((pr,i)=>'<button type="button" data-suppprod="'+i+'">'+escapeHtml(pr.n)+'<span class="sg-k">'+pr.g+' g · '+fmt(pr.kcal)+' kcal</span></button>').join("");
+    // les fiches déjà connues, puis les produits types de l'appli, puis toutes les marques
+    const row = (f,i)=>'<button type="button" data-suppscan="'+i+'">'+escapeHtml(f.name)+(f.miss && f.miss.length ? '' : '<span class="sg-k">'+fmt(f.k)+' kcal/100g</span>')+'</button>', rows = scans.map(row);
+    box.innerHTML = rows.slice(0, known.length).join("")+prods.map((pr,i)=>'<button type="button" data-suppprod="'+i+'">'+escapeHtml(pr.n)+'<span class="sg-k">'+pr.g+' g · '+fmt(pr.kcal)+' kcal</span></button>').join("")+rows.slice(known.length).join("")+foodSrcNote(scans);
     box.classList.add("open");
     box.querySelectorAll("[data-suppscan]").forEach(btn=>btn.addEventListener("click", ()=>useScannedSupp(scans[Number(btn.dataset.suppscan)], true)));
     box.querySelectorAll("[data-suppprod]").forEach(btn=>btn.addEventListener("click", ()=>{ selectSuppProduct(prods[Number(btn.dataset.suppprod)]); box.classList.remove("open"); }));
