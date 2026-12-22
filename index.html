@@ -822,18 +822,18 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=100" as="script">
-<link rel="preload" href="data/foods.js?v=100" as="script">
-<link rel="preload" href="data/exercises.js?v=100" as="script">
-<link rel="preload" href="data/exercise-figures.js?v=100" as="script">
-<link rel="preload" href="nutrition.js?v=100" as="script">
-<link rel="preload" href="journal.js?v=100" as="script">
-<link rel="preload" href="recherche-aliments.js?v=100" as="script">
-<link rel="preload" href="coach-repas.js?v=100" as="script">
-<link rel="preload" href="app.js?v=100" as="script">
+<link rel="preload" href="data/i18n-en.js?v=101" as="script">
+<link rel="preload" href="data/foods.js?v=101" as="script">
+<link rel="preload" href="data/exercises.js?v=101" as="script">
+<link rel="preload" href="data/exercise-figures.js?v=101" as="script">
+<link rel="preload" href="nutrition.js?v=101" as="script">
+<link rel="preload" href="journal.js?v=101" as="script">
+<link rel="preload" href="recherche-aliments.js?v=101" as="script">
+<link rel="preload" href="coach-repas.js?v=101" as="script">
+<link rel="preload" href="app.js?v=101" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="design.css?v=100">
+<link rel="stylesheet" href="design.css?v=101">
 <script>/* thème avant l'ouverture du compte : dernier choix connu, sinon celui du téléphone (évite l'éclair blanc) */
 (function(){ var m = null; try{ m = localStorage.getItem("fc_mode"); }catch(e){}
 document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; })();</script>
@@ -898,29 +898,14 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <div class="w-row"><input type="number" id="wInput" step="0.1" inputmode="decimal" placeholder="ex : 72,4" aria-label="Poids à jeun en kg"><button class="btn btn-ghost btn-sm" id="wSave">Enregistrer</button></div>
       <div class="hint" id="wHint">Le matin, à jeun, après les toilettes.</div>
     </div>
+    <div class="card" id="suppCard">
+      <div class="panel-head"><h3>Compléments</h3><button type="button" class="mg-add" id="btnAddSupp" aria-label="Ajouter un complément"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg></button></div>
+      <div id="suppListToday"></div>
+    </div>
     <div class="card" id="supplReminderCard" style="display:none">
       <h3>Rappels</h3>
       <div id="reminderList"></div>
     </div>
-    <div class="card" id="activityCard">
-      <h3>Pas et cardio</h3>
-      <div class="row2">
-        <div><label>Pas</label><input type="number" id="aSteps" inputmode="numeric" placeholder="ex : 8000"></div>
-        <div><label>Kcal brûlées (pas)</label><div class="a-val" id="aStepsKcal">0 kcal</div></div>
-      </div>
-      <label>Cardio sur machine</label>
-      <div class="hint" style="margin:-2px 0 6px">Course dehors, marche, natation, vélo, sports… : ajoute-les dans « Sport libre » (onglet Séances), ils comptent comme une séance.</div>
-      <div class="cardio-row">
-        <select id="aType"></select>
-        <input type="number" id="aMin" inputmode="numeric" placeholder="min">
-        <button class="btn btn-primary btn-sm" id="aAdd">+</button>
-      </div>
-      <div class="cardio-params" id="aParams"></div>
-      <div class="hint" id="aEst"></div>
-      <div id="cardioList"></div>
-      <div class="hint" id="aHint"></div>
-    </div>
-
     <div class="card coach" id="coachCard" style="display:none"></div>
     <div class="coach-bar" id="coachChatCard">
       <button type="button" class="btn btn-ghost btn-block" id="ccOpen"><svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 4.5h14v9H8l-4 3v-3H3z"/></svg>Demander au coach</button>
@@ -976,7 +961,25 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <button type="button" class="other-btn" id="btnNewSeance"><b>Séance libre</b><small>Tes propres exercices</small></button>
       <button type="button" class="other-btn" id="btnSportOpen"><b>Sport ou cardio</b><small>Course, natation, boxe…</small></button>
     </div>
-    <div class="card" id="sesHistCard" style="margin-top:22px">
+    <div class="card" id="activityCard" style="margin-top:22px">
+      <h3>Pas et cardio</h3>
+      <div class="row2">
+        <div><label>Pas</label><input type="number" id="aSteps" inputmode="numeric" placeholder="ex : 8000"></div>
+        <div><label>Kcal brûlées (pas)</label><div class="a-val" id="aStepsKcal">0 kcal</div></div>
+      </div>
+      <label>Cardio sur machine</label>
+      <div class="hint" style="margin:-2px 0 6px">Course dehors, natation ou autre sport : passe par « Sport ou cardio » juste au-dessus, ça compte comme une séance.</div>
+      <div class="cardio-row">
+        <select id="aType"></select>
+        <input type="number" id="aMin" inputmode="numeric" placeholder="min">
+        <button class="btn btn-primary btn-sm" id="aAdd">+</button>
+      </div>
+      <div class="cardio-params" id="aParams"></div>
+      <div class="hint" id="aEst"></div>
+      <div id="cardioList"></div>
+      <div class="hint" id="aHint"></div>
+    </div>
+    <div class="card" id="sesHistCard" style="margin-top:14px">
       <h3>Historique</h3>
       <div id="seanceHistory"><div class="empty">Pas encore de séance enregistrée.</div></div>
     </div>
@@ -987,15 +990,6 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
   </section>
 
   <!-- ================= COMPLEMENTS ================= -->
-  <section class="view" id="view-complements">
-    <button type="button" class="back-link" data-goview="profil"><svg aria-hidden="true" viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4L6 9l5 5"/></svg>Profil</button>
-    <h2 class="section-title">Compléments</h2>
-    <button class="btn btn-primary btn-block" id="btnAddSupp">+ Ajouter un complément</button>
-    <div class="card" style="margin-top:14px">
-      <h3>Aujourd'hui</h3>
-      <div id="suppListToday"><div class="empty">Aucun complément enregistré.</div></div>
-    </div>
-  </section>
 
   <!-- ================= PROFIL ================= -->
   <section class="view" id="view-profil">
@@ -1007,11 +1001,11 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <button type="button" class="btn btn-ghost btn-block" id="btnOpenGoals">Modifier mes objectifs</button>
     </section>
     <h3 class="group-title">Mes informations</h3>
-    <div class="card list-card">
-      <button type="button" class="list-row" data-opensheet="sheetMeasures"><span>Poids, taille, âge</span><span class="lr-v" id="psMeas"></span></button>
-      <button type="button" class="list-row" data-opensheet="sheetGoals"><span>Objectif</span><span class="lr-v" id="psPhase"></span></button>
-      <button type="button" class="list-row" data-opensheet="sheetGoals"><span>Entraînement</span><span class="lr-v" id="psTrain"></span></button>
-    </div>
+    <dl class="card list-card">
+      <div class="list-row"><dt>Poids, taille, âge</dt><dd class="lr-v" id="psMeas"></dd></div>
+      <div class="list-row"><dt>Objectif</dt><dd class="lr-v" id="psPhase"></dd></div>
+      <div class="list-row"><dt>Entraînement</dt><dd class="lr-v" id="psTrain"></dd></div>
+    </dl>
     <h3 class="group-title">Plus</h3>
     <div class="card" id="profHow">
       <h3>Comment on calcule</h3>
@@ -1019,10 +1013,6 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
         On estime tes calories au repos (Mifflin‑St Jeor) : 10×poids + 6,25×taille − 5×âge, <b>+5 (homme) / −161 (femme)</b>. On multiplie selon tes séances/semaine (×1,375 à 2 séances → ×1,64 à 5+), puis on ajuste selon l'objectif : <b>Sèche −18%, Maintien 0%, Prise de masse +10%</b>. Protéines ≈ 2,1g/kg (1,8 en prise de masse), lipides ≈ 0,9g/kg, le reste en glucides.
       </p>
     </div>
-    <button type="button" class="card settings-link" data-goview="complements">
-      <span class="sl-txt"><b>Compléments</b><small>Créatine, whey, vitamines et leurs rappels</small></span>
-      <span class="sl-chev"></span>
-    </button>
     <button type="button" class="card settings-link" id="btnOpenSettings">
       <span class="avatar-btn big" aria-hidden="true"><img id="avatarProf" alt="" hidden><span class="av-ini" id="avatarProfIni"></span></span>
       <span class="sl-txt"><b id="settingsName">Paramètres</b><small>Photo, prénom, couleurs, mot de passe</small></span>
@@ -1051,10 +1041,6 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l5-6 4 3 7-8"/></svg>
       Progrès
     </button>
-    <button class="tab-btn" data-view="complements" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="4"/><path d="M7 11h10"/></svg>
-      Compléments
-    </button>
     <button class="tab-btn" data-view="profil">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
       Profil
@@ -1067,20 +1053,21 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
   <div class="sheet" role="dialog" aria-labelledby="sportTitle">
     <div class="sheet-head"><h3 id="sportTitle">Sport ou cardio</h3><button class="sheet-close" data-close="sheetSport" aria-label="Fermer">✕</button></div>
     <div id="sportCard">
-      <p class="hint" style="margin:-4px 0 10px">Compte comme une séance de la semaine. Calories estimées avec le Compendium des activités physiques (2024).</p>
-      <label>Sport</label>
-      <select id="spSport"></select>
-      <label style="margin-top:10px;display:block">Intensité</label>
-      <div class="chip-row" id="spLevels"></div>
-      <div class="hint" id="spLvDesc"></div>
-      <label style="margin-top:10px;display:block">Durée (min)</label>
-      <div class="hint" id="spDurHint" style="margin:-2px 0 6px"></div>
-      <div class="sp-dur"><input type="number" id="spMin" inputmode="numeric" placeholder="60"><div class="chip-row" id="spQuick"></div></div>
-      <div class="sp-est" id="spEst"></div>
-      <label style="margin-top:12px;display:block">Ton ressenti</label>
+      <select id="spSport" aria-label="Sport"></select>
+      <h4 class="f-title">Intensité</h4>
+      <div class="f-list" id="spLevels"></div>
+      <h4 class="f-title">Durée</h4>
+      <div class="f-rows"><label class="f-row"><span>Minutes</span><input type="number" id="spMin" inputmode="numeric" placeholder="0"><i>min</i></label></div>
+      <div class="seg seg-quick" id="spQuick"></div>
+      <div class="hint" id="spDurHint"></div>
+      <h4 class="f-title">Ton ressenti</h4>
       <div class="feel-row" id="spFeel"></div>
-      <textarea id="spNote" class="ses-note" maxlength="1000" placeholder="Comment s'est passée ta séance ? Ce que tu as ressenti, ce qui a marché ou pas…"></textarea>
-      <button class="btn btn-primary btn-block" id="spSave" style="margin-top:10px">Enregistrer la séance</button>
+      <textarea id="spNote" class="ses-note" maxlength="1000" placeholder="Une note sur ta séance ?" aria-label="Note"></textarea>
+      <p class="hint">Compte comme une séance de la semaine. Calories estimées avec le Compendium des activités physiques (2024).</p>
+      <div class="f-foot">
+        <div class="f-sum" id="spEst" aria-live="polite"></div>
+        <button class="btn btn-primary" id="spSave">Enregistrer</button>
+      </div>
         </div>
   </div>
 </div>
@@ -1089,69 +1076,36 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
 <div class="sheet-overlay" id="sheetGoals">
   <div class="sheet" role="dialog" aria-labelledby="goalsTitle">
     <div class="sheet-head"><h3 id="goalsTitle">Mes objectifs</h3><button class="sheet-close" data-close="sheetGoals" aria-label="Fermer">✕</button></div>
-    <div class="card goal-card" id="profGoal">
-      <h3 style="margin-bottom:6px">Mon objectif d'entraînement</h3>
-      <div class="chip-row" style="overflow:visible">
-        <button type="button" class="chip" data-goal="physique">Physique</button>
-        <button type="button" class="chip" data-goal="force">Force</button>
-      </div>
-      <div class="goal-desc" id="goalDesc"></div>
+    <h4 class="f-title">Objectif</h4>
+    <div class="seg" role="group" aria-label="Objectif"><button type="button" class="chip" id="pPhase_cut">Sèche</button><button type="button" class="chip" id="pPhase_maintien">Maintien</button><button type="button" class="chip" id="pPhase_bulk">Prise de masse</button></div>
+    <h4 class="f-title">Entraînements par semaine</h4>
+    <div class="seg seg-num" id="pFreqRow" role="group" aria-label="Entraînements par semaine"><button type="button" class="chip" data-freq="2">2</button><button type="button" class="chip" data-freq="3">3</button><button type="button" class="chip" data-freq="4">4</button><button type="button" class="chip" data-freq="5">5+</button></div>
+    <h4 class="f-title">Style d'entraînement</h4>
+    <div class="seg" role="group" aria-label="Style d'entraînement"><button type="button" class="chip" data-goal="physique">Physique</button><button type="button" class="chip" data-goal="force">Force</button></div>
+    <div class="hint" id="goalDesc"></div>
+    <h4 class="f-title">Mon corps</h4>
+    <div class="f-rows">
+      <label class="f-row"><span>Poids</span><input type="number" id="pWeight" step="0.1"><i>kg</i></label>
+      <label class="f-row"><span>Taille</span><input type="number" id="pHeight"><i>cm</i></label>
+      <label class="f-row"><span>Âge</span><input type="number" id="pAge"><i>ans</i></label>
+      <div class="f-row"><span>Sexe</span><div class="seg seg-in" role="group" aria-label="Sexe"><button type="button" class="chip" id="pGenderH">Homme</button><button type="button" class="chip" id="pGenderF">Femme</button></div></div>
     </div>
-    <div class="card" id="profTargets">
-      <h3>Objectifs quotidiens <span id="pAutoTag" class="badge ok" style="text-transform:none">auto</span></h3>
-      <label>Objectif</label>
-      <div class="chip-row" style="overflow:visible">
-        <button type="button" class="chip" id="pPhase_cut">Sèche</button>
-        <button type="button" class="chip" id="pPhase_maintien">Maintien</button>
-        <button type="button" class="chip" id="pPhase_bulk">Prise de masse</button>
+    <h4 class="f-title">Alimentation</h4>
+    <div class="seg" role="group" aria-label="Alimentation"><button type="button" class="chip" id="pDiet_omni">Omnivore</button><button type="button" class="chip" id="pDiet_vegetarien">Végétarien</button><button type="button" class="chip" id="pDiet_vegan">Vegan</button></div>
+    <div class="hint" id="dietHint"></div>
+    <details class="fold" id="pManual"><summary>Régler les calories à la main</summary>
+      <div class="f-rows">
+        <label class="f-row"><span>Calories</span><input type="number" id="pKcal"><i>kcal</i></label>
+        <label class="f-row"><span>Protéines</span><input type="number" id="pProt"><i>g</i></label>
+        <label class="f-row"><span>Glucides</span><input type="number" id="pCarb"><i>g</i></label>
+        <label class="f-row"><span>Lipides</span><input type="number" id="pFat"><i>g</i></label>
       </div>
-      <label>Régime alimentaire</label>
-      <div class="chip-row" style="overflow:visible">
-        <button type="button" class="chip" id="pDiet_omni">Omnivore</button>
-        <button type="button" class="chip" id="pDiet_vegetarien">Végétarien</button>
-        <button type="button" class="chip" id="pDiet_vegan">Vegan</button>
-      </div>
-      <div class="diet-hint" id="dietHint"></div>
-      <details class="fold"><summary>Régler les calories à la main</summary>
-      <label>Calories (kcal)</label><input type="number" id="pKcal">
-      <div class="row3">
-        <div><label>Protéines (g)</label><input type="number" id="pProt"></div>
-        <div><label>Glucides (g)</label><input type="number" id="pCarb"></div>
-        <div><label>Lipides (g)</label><input type="number" id="pFat"></div>
-      </div>
-      <div class="hint">Modifie un champ à la main si tu préfères tes propres chiffres ; sinon ils suivent tes mesures.</div>
-      </details>
-      <button class="btn btn-primary btn-block" id="btnSaveProfile" style="margin-top:12px">Enregistrer</button>
+      <button type="button" class="linkbtn" id="pBackAuto">Revenir au calcul automatique</button>
+    </details>
+    <div class="f-foot">
+      <div class="f-sum" aria-live="polite"><span><b id="pSumK"></b> kcal</span><small id="pSumM"></small></div>
+      <button class="btn btn-primary" id="btnSaveProfile">Enregistrer</button>
     </div>
-  </div>
-</div>
-
-<!-- ===== Sheet: mes mesures (v99) ===== -->
-<div class="sheet-overlay" id="sheetMeasures">
-  <div class="sheet" role="dialog" aria-labelledby="measTitle">
-    <div class="sheet-head"><h3 id="measTitle">Mes informations</h3><button class="sheet-close" data-close="sheetMeasures" aria-label="Fermer">✕</button></div>
-    <div class="card" id="profMeasures">
-      
-      <label>Sexe</label>
-      <div class="chip-row" style="overflow:visible">
-        <button type="button" class="chip" id="pGenderH">Homme</button>
-        <button type="button" class="chip" id="pGenderF">Femme</button>
-      </div>
-      <div class="row3" style="margin-top:4px">
-        <div><label>Poids (kg)</label><input type="number" id="pWeight" step="0.1"></div>
-        <div><label>Taille (cm)</label><input type="number" id="pHeight"></div>
-        <div><label>Âge</label><input type="number" id="pAge"></div>
-      </div>
-      <label>Séances par semaine</label>
-      <div class="chip-row" style="overflow:visible" id="pFreqRow">
-        <button type="button" class="chip" data-freq="2">2</button>
-        <button type="button" class="chip" data-freq="3">3</button>
-        <button type="button" class="chip" data-freq="4">4</button>
-        <button type="button" class="chip" data-freq="5">5+</button>
-      </div>
-      <div class="hint">Ton programme (onglet Séances) et tes calories s'adaptent au sexe et au nombre de séances.</div>
-    </div>
-    <button type="button" class="btn btn-primary btn-block" id="btnSaveMeasures">Enregistrer</button>
   </div>
 </div>
 
@@ -1170,20 +1124,21 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
     <div id="fMatchHint" class="hint" style="display:none"></div>
     <div id="fStateRow" style="display:none;margin-top:8px">
       <label style="margin-top:0">État de l'aliment</label>
-      <div class="chip-row" style="overflow:visible">
+      <div class="seg">
         <button type="button" class="chip" id="fStateCru">Cru</button>
         <button type="button" class="chip active" id="fStateCuit">Cuit</button>
       </div>
     </div>
     <button class="btn btn-ghost btn-block" id="btnAiEstimate" type="button" style="margin-top:8px;display:none">Calculer les kcal avec l'IA</button>
-    <div class="row2" style="margin-top:4px">
-      <div><label>Quantité (g)</label><input type="number" id="fGrams" value="100"></div>
-      <div><label>Kcal / 100g</label><input type="number" id="fKcal100"></div>
+    <div class="f-rows">
+      <label class="f-row"><span>Quantité</span><input type="number" id="fGrams" value="100"><i>g</i></label>
     </div>
-    <div class="row3">
-      <div><label>Prot. /100g</label><input type="number" id="fProt100" step="0.1"></div>
-      <div><label>Gluc. /100g</label><input type="number" id="fCarb100" step="0.1"></div>
-      <div><label>Lip. /100g</label><input type="number" id="fFat100" step="0.1"></div>
+    <h4 class="f-title">Pour 100 g</h4>
+    <div class="f-rows">
+      <label class="f-row"><span>Calories</span><input type="number" id="fKcal100"><i>kcal</i></label>
+      <label class="f-row"><span>Protéines</span><input type="number" id="fProt100" step="0.1"><i>g</i></label>
+      <label class="f-row"><span>Glucides</span><input type="number" id="fCarb100" step="0.1"><i>g</i></label>
+      <label class="f-row"><span>Lipides</span><input type="number" id="fFat100" step="0.1"><i>g</i></label>
     </div>
     <div class="hint" id="fPreview"></div>
     <label class="m-remember" id="fShareRow" style="display:none"><input type="checkbox" id="fShare" checked> <span id="fShareTxt">Mémoriser cet aliment pour les prochaines fois</span></label>
@@ -1216,25 +1171,27 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <div id="eSuggest" class="suggest-list"></div>
     </div>
     <div class="hint" id="eHint"></div>
-    <div class="row2">
-      <div><label>Quantité (g)</label><input type="number" id="eGrams" inputmode="decimal" min="0"></div>
-      <div><label>Repas</label><select id="eMeal"></select></div>
+    <div class="f-rows">
+      <label class="f-row"><span>Quantité</span><input type="number" id="eGrams" inputmode="decimal" min="0"><i>g</i></label>
     </div>
     <div class="e-steps">
       <button type="button" data-estep="-50">−50</button><button type="button" data-estep="-10">−10</button>
       <button type="button" data-estep="10">+10</button><button type="button" data-estep="50">+50</button>
     </div>
+    <div class="f-rows"><label class="f-row"><span>Repas</span><select id="eMeal"></select></label></div>
     <details class="fold"><summary>Corriger les valeurs pour 100 g</summary>
-    <div class="row4">
-      <div><label>Kcal</label><input type="number" id="eK" step="1"></div>
-      <div><label>Prot.</label><input type="number" id="eP" step="0.1"></div>
-      <div><label>Gluc.</label><input type="number" id="eC" step="0.1"></div>
-      <div><label>Lip.</label><input type="number" id="eF" step="0.1"></div>
-    </div>
+      <div class="f-rows">
+        <label class="f-row"><span>Calories</span><input type="number" id="eK" step="1"><i>kcal</i></label>
+        <label class="f-row"><span>Protéines</span><input type="number" id="eP" step="0.1"><i>g</i></label>
+        <label class="f-row"><span>Glucides</span><input type="number" id="eC" step="0.1"><i>g</i></label>
+        <label class="f-row"><span>Lipides</span><input type="number" id="eF" step="0.1"><i>g</i></label>
+      </div>
     </details>
-    <div class="e-total" id="eTotal"></div>
-    <button class="btn btn-primary btn-block" id="eSave" style="margin-top:14px">Enregistrer</button>
-    <button class="btn btn-ghost btn-block" id="eDelete" style="margin-top:8px">Supprimer du journal</button>
+    <button type="button" class="linkbtn" id="eDelete">Supprimer du journal</button>
+    <div class="f-foot">
+      <div class="f-sum" id="eTotal"></div>
+      <button class="btn btn-primary" id="eSave">Enregistrer</button>
+    </div>
   </div>
 </div>
 
@@ -1267,7 +1224,7 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
     </div>
     <div class="set-sec" data-notr>
       <div class="set-title">Langue · Language</div>
-      <div class="chip-row" style="overflow:visible" id="swLang">
+      <div class="seg" id="swLang">
         <button type="button" class="chip" data-lang="fr">Français</button>
         <button type="button" class="chip" data-lang="en">English</button>
       </div>
@@ -1277,13 +1234,13 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <label>Couleur principale</label>
       <div class="swatches" id="swAccent"></div>
       <label>Apparence</label>
-      <div class="chip-row" style="overflow:visible" id="swBg"></div>
+      <div class="seg" id="swBg"></div>
       <div id="swPanel" hidden></div>
     </div>
     <div class="set-sec">
       <div class="set-title">Suivi automatique</div>
       <label class="set-check"><input type="checkbox" id="setAutoAdj"> Ajuster mes calories chaque semaine</label>
-      <div class="hint">Avec au moins 3 pesées par semaine pendant 2 semaines : si ton poids ne bouge pas dans le bon sens, l'objectif change de 100 à 125 kcal (pris sur les glucides). Tu peux annuler depuis la carte « Coach calories ».</div>
+      <div class="hint">Avec au moins 3 pesées par semaine pendant 2 semaines : si ton poids ne bouge pas dans le bon sens, l'objectif change de 100 à 125 kcal (pris sur les glucides). Tu peux annuler depuis la carte « Coach calories » qui apparaît alors sur l'accueil.</div>
       <label class="set-check"><input type="checkbox" id="setCycle"> Plus de glucides les jours d'entraînement</label>
       <div class="day-chips" id="trainDaysRow"></div>
       <div class="hint" id="cycleHint"></div>
@@ -1415,23 +1372,21 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <div id="sTypeSuggest" class="suggest-list"></div>
     </div>
     <div class="hint" id="sTypeHint" style="display:none"></div>
-    <label>Dose (g)</label><input type="number" id="sGrams">
+    <div class="f-rows">
+      <label class="f-row"><span>Dose</span><input type="number" id="sGrams"><i>g</i></label>
+      <label class="f-row"><span>1re prise</span><input type="time" id="sTime1" value="08:00"></label>
+      <label class="f-row"><span>2e prise (facultatif)</span><input type="time" id="sTime2"></label>
+      <label class="f-row"><span>3e prise (facultatif)</span><input type="time" id="sTime3"></label>
+    </div>
     <details class="fold"><summary>Calories et macros par dose</summary>
-    <label>Calories (kcal)</label><input type="number" id="sKcal">
-    <div class="row3">
-      <div><label>Prot. (g)</label><input type="number" id="sProt" step="0.1"></div>
-      <div><label>Gluc. (g)</label><input type="number" id="sCarb" step="0.1"></div>
-      <div><label>Lip. (g)</label><input type="number" id="sFat" step="0.1"></div>
-    </div>
-    <div class="hint">Valeurs moyennes du marché, modifiables — vérifie l'étiquette de ton produit pour être précis.</div>
+      <div class="f-rows">
+        <label class="f-row"><span>Calories</span><input type="number" id="sKcal"><i>kcal</i></label>
+        <label class="f-row"><span>Protéines</span><input type="number" id="sProt" step="0.1"><i>g</i></label>
+        <label class="f-row"><span>Glucides</span><input type="number" id="sCarb" step="0.1"><i>g</i></label>
+        <label class="f-row"><span>Lipides</span><input type="number" id="sFat" step="0.1"><i>g</i></label>
+      </div>
+      <div class="hint">Valeurs moyennes du marché, modifiables — vérifie l'étiquette de ton produit pour être précis.</div>
     </details>
-    <label>Horaires de prise</label>
-    <div class="row3">
-      <div><input type="time" id="sTime1" value="08:00"></div>
-      <div><input type="time" id="sTime2"></div>
-      <div><input type="time" id="sTime3"></div>
-    </div>
-    <div class="hint">Laisse vide les horaires non utilisés.</div>
     <button class="btn btn-primary btn-block" id="btnSaveSupp" style="margin-top:14px">Enregistrer</button>
   </div>
 </div>
@@ -1492,8 +1447,8 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=100","data/foods.js?v=100","data/exercises.js?v=100","data/exercise-figures.js?v=100","nutrition.js?v=100","journal.js?v=100","recherche-aliments.js?v=100","coach-repas.js?v=100","app.js?v=100"]</script>
-<script src="sync.js?v=100"></script>
-<script src="auth.js?v=100"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=101","data/foods.js?v=101","data/exercises.js?v=101","data/exercise-figures.js?v=101","nutrition.js?v=101","journal.js?v=101","recherche-aliments.js?v=101","coach-repas.js?v=101","app.js?v=101"]</script>
+<script src="sync.js?v=101"></script>
+<script src="auth.js?v=101"></script>
 </body>
 </html>

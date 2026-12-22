@@ -333,11 +333,11 @@ function nowTime(){
 })();
 /* ---------- navigation ---------- */
 function showView(name){
+  if(name==="complements") name = "today"; // ancien lien : les compléments sont sur Aujourd'hui depuis la v101
   setTimeout(()=>{ try{ updateSessionPill(); }catch(e){} }, 0);
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
   document.getElementById("view-"+name).classList.add("active");
-  const tabOf = name==="complements" ? "profil" : name;
-  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active", b.dataset.view===tabOf));
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active", b.dataset.view===name));
   if(location.hash.slice(1) !== name) history.replaceState(null,"","#"+name);
 }
 document.addEventListener("click", e=>{ const g = e.target.closest("[data-goview]"); if(g){ showView(g.dataset.goview); window.scrollTo(0,0); } });
@@ -479,7 +479,7 @@ try{ collapsedCards = JSON.parse(localStorage.getItem(COLLAPSE_KEY)||"{}") || {}
 const COLLAPSED_DEFAULT = { activityCard:1, sportCard:1, profHow:1, sesProgCard:1 }; // v98 : repliées tant qu'on ne les a pas ouvertes
 function isCollapsed(id){ return id in collapsedCards ? !!collapsedCards[id] : !!COLLAPSED_DEFAULT[id]; }
 function applyCollapsed(){
-  document.querySelectorAll("#view-today .card[id], #view-profil .card[id], #sesHistCard, #sesProgCard, #sportCard").forEach(c=>c.classList.toggle("collapsed", isCollapsed(c.id)));
+  document.querySelectorAll("#view-today .card[id], #view-profil .card[id], #activityCard, #sesHistCard, #sesProgCard, #sportCard").forEach(c=>c.classList.toggle("collapsed", isCollapsed(c.id)));
 }
 ["view-today","view-profil","view-seances"].forEach(v=>document.getElementById(v).addEventListener("click", e=>{
   const h = e.target.closest("h3");
@@ -1281,25 +1281,12 @@ function dueReminders(){
 }
 function renderTodayReminders(){
   const rems = dueReminders();
-  const due = !remCfg().s ? [] : supplements.filter(s=>{
-    const taken = suppTakenToday[s.id]||[];
-    return s.times.length > taken.length;
-  });
   const card = document.getElementById("supplReminderCard");
-  if(due.length===0 && !rems.length){ card.style.display="none"; return; }
+  if(!rems.length){ card.style.display="none"; return; }
   card.style.display="";
   document.getElementById("reminderList").innerHTML = rems.map(r=>
     '<div class="supp-card"><span class="rem-ico">!</span><div class="supp-main"><div class="sn">'+escapeHtml(r.title)+'</div><div class="sd">'+escapeHtml(r.sub)+'</div></div><button type="button" class="btn btn-sm btn-ghost" data-remact="'+r.act+'">'+r.btn+'</button></div>'
-  ).join("") + due.map(s=>{
-    const taken = suppTakenToday[s.id]||[];
-    const next = s.times.find((t,i)=>i>=taken.length) || s.times[s.times.length-1];
-    const isDue = next <= nowTime();
-    return '<div class="supp-card"><button class="supp-check '+(isDue?'due':'')+'" data-take="'+s.id+'"></button>'+
-      '<div class="supp-main"><div class="sn">'+escapeHtml(s.name)+'</div><div class="sd">'+escapeHtml(s.dose||"")+' · prévu '+next+'</div></div></div>';
-  }).join("");
-  document.getElementById("reminderList").querySelectorAll("[data-take]").forEach(btn=>{
-    btn.addEventListener("click", ()=>markSuppTaken(btn.dataset.take));
-  });
+  ).join("");
   document.getElementById("reminderList").querySelectorAll("[data-remact]").forEach(btn=>{
     btn.addEventListener("click", ()=>{
       const a = btn.dataset.remact;
@@ -1523,10 +1510,8 @@ function applyAdjust(delta, auto){
   profile.lastAdjustAt = DKEY;
   saveProfile(); fillProfileForm(); renderToday(); renderCoach();
 }
-function placeCoach(card){
-  const act = !!card.querySelector("#coachApply,#coachUndo");
-  if(act) document.getElementById("coachChatCard").before(card); else document.getElementById("progCard").after(card);
-  if(!act) card.classList.remove("collapsed");
+function placeCoach(card){ // visible sur l'accueil seulement quand il y a un ajustement à valider ou à annuler
+  card.style.display = card.querySelector("#coachApply,#coachUndo") ? "" : "none";
 }
 async function renderCoach(){
   const card = document.getElementById("coachCard");
@@ -2505,7 +2490,7 @@ function editVals(){
 }
 function renderEditTotal(){
   const v = editVals(), x = v.g/100;
-  document.getElementById("eTotal").innerHTML = '<span><b>'+fmt(Math.round(v.k*x))+'</b> kcal</span><span>P '+fmt(r1(v.p*x))+' · G '+fmt(r1(v.c*x))+' · L '+fmt(r1(v.f*x))+editFiberTxt(v.g)+'</span>';
+  document.getElementById("eTotal").innerHTML = '<span><b>'+fmt(Math.round(v.k*x))+'</b> kcal</span><small>P '+fmt(r1(v.p*x))+' · G '+fmt(r1(v.c*x))+' · L '+fmt(r1(v.f*x))+editFiberTxt(v.g)+'</small>';
 }
 function editFiberTxt(g){ const k = normTxt(document.getElementById("eName").value); let v = fiberIndex().get(k); if(v==null) v = offFibCache[k]; return typeof v==="number" ? " · Fib "+fmt(r1(v*g/100)) : ""; }
 function setEditFood(f, keepHint){
@@ -2620,8 +2605,8 @@ const KIND = {};
 ["crunch","legRaise","plank"].forEach(k=>KIND[X[k]().name]="a");
 /* Physique (esthétique) = hypertrophie : 8-15 reps, repos courts. Force = charges lourdes sur les gros exos : 4-6 reps, repos longs. */
 const GOALS = {
-  physique:{ label:"Physique", desc:"Objectif esthétique : volume musculaire et densité. 8-15 reps, charge modérée, repos courts (45 s – 1 min 30) pour garder la tension. Garde 1-2 reps en réserve." },
-  force:{ label:"Force", desc:"Objectif force : soulever plus lourd. 4-6 reps sur les gros exos (4 séries), repos longs (3 min) pour récupérer à fond ; isolation en 8-10 reps. Monte la charge dès que tu fais 6 reps partout." }
+  physique:{ label:"Physique", desc:"8 à 15 répétitions, charge modérée, repos courts." },
+  force:{ label:"Force", desc:"4 à 6 répétitions sur les gros exercices, 3 minutes de repos." }
 };
 function trainingGoal(){ return profile.trainingGoal==="force" ? "force" : "physique"; }
 const EX_GROUP_WORDS = { "Pecs":"pectoraux poitrine chest pec", "Dos":"dorsaux back lats", "Épaules":"deltoides shoulders epaule", "Biceps":"bras arms", "Triceps":"bras arms",
@@ -3016,19 +3001,12 @@ document.getElementById("restAdd").addEventListener("click", ()=>{ restEnd = Mat
 document.getElementById("restStop").addEventListener("click", ()=>{ clearInterval(restInt); document.getElementById("restTimer").classList.remove("show"); });
 
 /* ---- objectif physique / force ---- */
-function renderGoalSelector(){
-  const g = trainingGoal();
+function setGoalToggle(g){
   document.querySelectorAll("[data-goal]").forEach(b=>b.classList.toggle("active", b.dataset.goal===g));
   document.getElementById("goalDesc").textContent = GOALS[g].desc;
 }
-document.querySelectorAll("[data-goal]").forEach(b=>b.addEventListener("click", ()=>{
-  if(trainingGoal()===b.dataset.goal) return;
-  profile.trainingGoal = b.dataset.goal;
-  editingProgram = null; editDraft = null;
-  saveProfile();
-  renderGoalSelector();
-  renderProgramGrid();
-}));
+function getGoalToggle(){ const b = document.querySelector("[data-goal].active"); return b ? b.dataset.goal : trainingGoal(); }
+document.querySelectorAll("[data-goal]").forEach(b=>b.addEventListener("click", ()=>setGoalToggle(b.dataset.goal)));
 
 let pgIndex = null; // séance affichée dans le carrousel
 /* séances du programme déjà faites cette semaine (lundi → dimanche) */
@@ -3105,7 +3083,6 @@ function bindCarousel(tpls){
   paint();
 }
 function renderProgramGrid(){
-  try{ renderGoalSelector(); }catch(e){}
   try{ renderDeload(); }catch(e){}
   const tpls = getTemplates();
   document.getElementById("progHead").innerHTML = "";
@@ -3236,7 +3213,7 @@ const FEELS = [[1,"😫","Dur"],[2,"😕","Bof"],[3,"😐","Correct"],[4,"🙂",
 function feelEmoji(v){ const f = FEELS.find(x=>x[0]===v); return f ? f[1] : ""; }
 function sportKcal(met, min){ return Math.round(met * bodyWeight() * (min/60)); }
 function renderFeelRow(el, cur, onPick){
-  el.innerHTML = FEELS.map(f=>'<button type="button" data-feel="'+f[0]+'"'+(cur===f[0]?' class="on"':'')+' aria-label="'+f[2]+'">'+f[1]+'<small>'+f[2]+'</small></button>').join("");
+  el.innerHTML = FEELS.map(f=>'<button type="button" data-feel="'+f[0]+'"'+(cur===f[0]?' class="on"':'')+' aria-pressed="'+(cur===f[0])+'">'+f[2]+'</button>').join("");
   el.querySelectorAll("[data-feel]").forEach(b=>b.addEventListener("click", ()=>{ const v = +b.dataset.feel; onPick(cur===v ? null : v); }));
 }
 let spState = { sport:"jjb", lv:1, feel:null };
@@ -3255,9 +3232,8 @@ function renderSportForm(){
   const sp = SPORTS.find(x=>x.id===spState.sport) || SPORTS[0];
   if(spState.lv >= sp.lv.length) spState.lv = 0;
   const lvBox = document.getElementById("spLevels");
-  lvBox.innerHTML = sp.lv.map((l,i)=>'<button type="button" class="chip'+(i===spState.lv?' active':'')+'" data-splv="'+i+'">'+escapeHtml(l[0])+'</button>').join("");
+  lvBox.innerHTML = sp.lv.map((l,i)=>'<button type="button" class="f-opt'+(i===spState.lv?' active':'')+'" data-splv="'+i+'" aria-pressed="'+(i===spState.lv)+'"><b>'+escapeHtml(l[0])+'</b>'+(i===spState.lv && l[2] ? '<small>'+escapeHtml(l[2])+'</small>' : '')+'</button>').join("");
   lvBox.querySelectorAll("[data-splv]").forEach(b=>b.addEventListener("click", ()=>{ spState.lv = +b.dataset.splv; renderSportForm(); }));
-  document.getElementById("spLvDesc").textContent = sp.lv[spState.lv][2] || "";
   const dh = document.getElementById("spDurHint"); dh.textContent = sp.dur || ""; dh.style.display = sp.dur ? "" : "none";
   renderFeelRow(document.getElementById("spFeel"), spState.feel, v=>{ spState.feel = v; renderSportForm(); });
   updateSportEst();
@@ -3267,8 +3243,8 @@ function updateSportEst(){
   const met = sp.lv[spState.lv][1];
   const min = parseFloat(document.getElementById("spMin").value) || 0;
   document.getElementById("spEst").innerHTML = min>0
-    ? '≈ <b>'+fmt(sportKcal(met,min))+' kcal</b> · MET '+String(met).replace(".", LANG==="en"?".":",")+' × '+fmtW(bodyWeight())+' kg × '+fmt(min)+' min'
-    : 'Indique la durée pour voir les calories dépensées.';
+    ? '<span>≈ <b>'+fmt(sportKcal(met,min))+'</b> kcal</span><small>MET '+String(met).replace(".", LANG==="en"?".":",")+' · '+fmtW(bodyWeight())+' kg</small>'
+    : '<small>Indique la durée</small>';
 }
 function recentSportTip(){
   const today = DKEY, yest = addDays(DKEY, -1);
@@ -3953,11 +3929,12 @@ function renderSupplements(){
   el.innerHTML = supplements.map(s=>{
     const taken = suppTakenToday[s.id]||[];
     const allDone = taken.length >= s.times.length;
-    const kcalTxt = s.kcal>0 ? " · "+Math.round(s.kcal)+" kcal/dose" : "";
-    return '<div class="supp-card"><button class="supp-check '+(allDone?"done":"")+'" data-toggle="'+s.id+'">'+(allDone?"✓":"")+'</button>'+
-      '<div class="supp-main"><div class="sn">'+escapeHtml(s.name)+'</div><div class="sd">'+escapeHtml(s.dose||"")+kcalTxt+' · '+s.times.join(", ")+'</div></div>'+
-      '<span class="badge '+(allDone?"ok":"")+'">'+taken.length+'/'+s.times.length+'</span>'+
-      '<button class="mi-del" data-suppdel="'+s.id+'">✕</button></div>';
+    const next = s.times[taken.length];
+    const isDue = LOGKEY===DKEY && next && next <= nowTime();
+    const when = allDone ? "pris" : s.times.length>1 ? taken.length+"/"+s.times.length+" · prévu "+next : "prévu "+next;
+    return '<div class="supp-card"><button type="button" class="supp-check '+(allDone?"done":isDue?"due":"")+'" data-toggle="'+s.id+'" aria-pressed="'+allDone+'" aria-label="'+escapeHtml(s.name)+'">'+(allDone?"✓":"")+'</button>'+
+      '<div class="supp-main"><div class="sn">'+escapeHtml(s.name)+'</div><div class="sd">'+[s.dose ? escapeHtml(s.dose) : "", s.kcal>0 ? Math.round(s.kcal)+" kcal" : "", when].filter(Boolean).join(" · ")+'</div></div>'+
+      '<button type="button" class="mi-del" data-suppdel="'+s.id+'" aria-label="Supprimer">✕</button></div>';
   }).join("");
   el.querySelectorAll("[data-toggle]").forEach(btn=>btn.addEventListener("click", ()=>toggleSuppTaken(btn.dataset.toggle)));
   el.querySelectorAll("[data-suppdel]").forEach(btn=>btn.addEventListener("click", ()=>{
@@ -3978,7 +3955,6 @@ function renderSupplements(){
   }));
   renderTodayReminders();
 }
-function markSuppTaken(id){ toggleSuppTaken(id); } // conservé pour compat
 function toggleSuppTaken(id){
   const s = supplements.find(x=>x.id===id);
   if(!s) return;
@@ -4036,20 +4012,17 @@ function setFreqToggle(f){
   document.querySelectorAll("#pFreqRow [data-freq]").forEach(b=>b.classList.toggle("active", Number(b.dataset.freq)===v));
 }
 function getFreqToggle(){ const b = document.querySelector("#pFreqRow [data-freq].active"); return b ? Number(b.dataset.freq) : 4; }
-/* sexe et fréquence changent aussi le programme : appliqué tout de suite (et sauvegardé) */
-function applyTrainingSetup(){
-  const g = getGenderToggle(), f = getFreqToggle();
-  if(profile.gender!==g || profileFreq()!==f){
-    profile.gender = g; profile.freq = f;
-    expandedPrograms.clear(); editingProgram = null; editDraft = null;
-    saveProfile();
-    renderProgramGrid();
-  }
+/* la fenêtre « Mes objectifs » ne change rien tant qu'on n'a pas enregistré */
+let formAuto = true;
+function setFormAuto(auto){
+  formAuto = auto;
+  document.getElementById("pBackAuto").hidden = auto;
+  document.getElementById("pManual").open = !auto;
 }
-function setAutoTag(auto){
-  const tag = document.getElementById("pAutoTag");
-  tag.textContent = auto ? "auto" : "manuel";
-  tag.className = "badge " + (auto ? "ok" : "");
+function renderGoalSum(){
+  const v = id=>fmt(parseInt(document.getElementById(id).value)||0);
+  document.getElementById("pSumK").textContent = v("pKcal");
+  document.getElementById("pSumM").textContent = "P "+v("pProt")+" · G "+v("pCarb")+" · L "+v("pFat");
 }
 const DIET_HINT = {
   omni: "",
@@ -4061,31 +4034,23 @@ function setDietToggle(d){
   ["omni","vegetarien","vegan"].forEach(k=>document.getElementById("pDiet_"+k).classList.toggle("active", k===d));
   const h = document.getElementById("dietHint"); h.textContent = DIET_HINT[d]; h.style.display = DIET_HINT[d] ? "" : "none";
 }
-function chooseDiet(d){
-  profile.diet = d;
-  try{ renderSupplements(); }catch(e){}
-  setDietToggle(d);
-  if(profile.goalsAuto !== false){
-    refreshAutoGoals();
-    profile.protGoal = parseInt(document.getElementById("pProt").value)||profile.protGoal;
-    profile.carbGoal = parseInt(document.getElementById("pCarb").value)||profile.carbGoal;
-  }
-  saveProfile();
-  try{ renderToday(); }catch(e){}
-}
-["omni","vegetarien","vegan"].forEach(k=>document.getElementById("pDiet_"+k).addEventListener("click", ()=>chooseDiet(k)));
+function getDietToggle(){ return ["omni","vegetarien","vegan"].find(k=>document.getElementById("pDiet_"+k).classList.contains("active")) || "omni"; }
+["omni","vegetarien","vegan"].forEach(k=>document.getElementById("pDiet_"+k).addEventListener("click", ()=>{ setDietToggle(k); refreshAutoGoals(); }));
 function refreshAutoGoals(){
-  if(!profile.goalsAuto) return;
+  if(!formAuto) return;
   const w = parseFloat(document.getElementById("pWeight").value)||profile.weight;
   const h = parseFloat(document.getElementById("pHeight").value)||profile.height;
   const a = parseFloat(document.getElementById("pAge").value)||profile.age;
-  const g = computeGoals(w, h, a, getGenderToggle(), getPhaseToggle(), getFreqToggle(), profile.diet);
+  const g = computeGoals(w, h, a, getGenderToggle(), getPhaseToggle(), getFreqToggle(), getDietToggle());
   document.getElementById("pKcal").value = g.kcal;
   document.getElementById("pProt").value = g.prot;
   document.getElementById("pCarb").value = g.carb;
   document.getElementById("pFat").value = g.fat;
+  renderGoalSum();
 }
 function fillProfileForm(){
+  if(document.getElementById("sheetGoals").classList.contains("open")) return; // ne pas écraser une saisie en cours
+  setGoalToggle(trainingGoal());
   setDietToggle(profile.diet);
   setGenderToggle(profile.gender);
   setPhaseToggle(profile.phase);
@@ -4097,31 +4062,38 @@ function fillProfileForm(){
   document.getElementById("pProt").value = profile.protGoal;
   document.getElementById("pCarb").value = profile.carbGoal;
   document.getElementById("pFat").value = profile.fatGoal;
-  setAutoTag(profile.goalsAuto !== false);
+  setFormAuto(profile.goalsAuto !== false);
+  renderGoalSum();
 }
 ["pWeight","pHeight","pAge"].forEach(id=>{
   document.getElementById(id).addEventListener("input", refreshAutoGoals);
 });
-document.getElementById("pGenderH").addEventListener("click", ()=>{ setGenderToggle("homme"); refreshAutoGoals(); applyTrainingSetup(); });
-document.getElementById("pGenderF").addEventListener("click", ()=>{ setGenderToggle("femme"); refreshAutoGoals(); applyTrainingSetup(); });
-document.querySelectorAll("#pFreqRow [data-freq]").forEach(b=>b.addEventListener("click", ()=>{ setFreqToggle(b.dataset.freq); refreshAutoGoals(); applyTrainingSetup(); }));
+document.getElementById("pGenderH").addEventListener("click", ()=>{ setGenderToggle("homme"); refreshAutoGoals(); });
+document.getElementById("pGenderF").addEventListener("click", ()=>{ setGenderToggle("femme"); refreshAutoGoals(); });
+document.querySelectorAll("#pFreqRow [data-freq]").forEach(b=>b.addEventListener("click", ()=>{ setFreqToggle(b.dataset.freq); refreshAutoGoals(); }));
 ["cut","maintien","bulk"].forEach(k=>{
   document.getElementById("pPhase_"+k).addEventListener("click", ()=>{ setPhaseToggle(k); refreshAutoGoals(); });
 });
 ["pKcal","pProt","pCarb","pFat"].forEach(id=>{
-  document.getElementById(id).addEventListener("input", ()=>{ profile.goalsAuto = false; setAutoTag(false); });
+  document.getElementById(id).addEventListener("input", ()=>{ setFormAuto(false); renderGoalSum(); });
 });
+document.getElementById("pBackAuto").addEventListener("click", ()=>{ setFormAuto(true); refreshAutoGoals(); });
 document.getElementById("btnSaveProfile").addEventListener("click", ()=>{
+  // sexe, fréquence et style changent le programme : on repart d'une liste propre
+  if(profile.gender!==getGenderToggle() || profileFreq()!==getFreqToggle() || trainingGoal()!==getGoalToggle()){
+    expandedPrograms.clear(); editingProgram = null; editDraft = null;
+  }
   profile = Object.assign({}, profile, {
     gender: getGenderToggle(),
     phase: getPhaseToggle(),
     freq: getFreqToggle(),
-    trainingGoal: trainingGoal(),
+    diet: getDietToggle(),
+    trainingGoal: getGoalToggle(),
     theme: profile.theme,
     firstName: profile.firstName,
     programEdits: profile.programEdits || {},
     exerciseRenames: profile.exerciseRenames || {},
-    goalsAuto: profile.goalsAuto !== false,
+    goalsAuto: formAuto,
     weight: parseFloat(document.getElementById("pWeight").value)||profile.weight,
     height: parseFloat(document.getElementById("pHeight").value)||profile.height,
     age: parseInt(document.getElementById("pAge").value)||profile.age,
@@ -4131,11 +4103,11 @@ document.getElementById("btnSaveProfile").addEventListener("click", ()=>{
     fatGoal: parseInt(document.getElementById("pFat").value)||profile.fatGoal
   });
   saveProfile();
+  closeSheet("sheetGoals");
   renderToday();
   renderProgramGrid();
-  const btn = document.getElementById("btnSaveProfile");
-  const old = btn.textContent; btn.textContent = "✓ Enregistré";
-  setTimeout(()=>btn.textContent = old, 1400);
+  renderSupplements();
+  renderProfileSummary();
 });
 
 /* ========== v99 : résumé du profil et fenêtres (objectifs, mesures, sport) ========== */
@@ -4147,11 +4119,8 @@ function renderProfileSummary(){
   set("psPhase", {cut:"Sèche", maintien:"Maintien", bulk:"Prise de masse"}[profile.phase||"cut"] || "");
   set("psTrain", (trainingGoal()==="force" ? "Force" : "Physique")+", "+profileFreq()+(profileFreq()>=5?"+":"")+" par semaine");
 }
-document.addEventListener("click", e=>{ const o = e.target.closest("[data-opensheet]"); if(o) openSheet(o.dataset.opensheet); });
-document.getElementById("btnOpenGoals").addEventListener("click", ()=>openSheet("sheetGoals"));
+document.getElementById("btnOpenGoals").addEventListener("click", ()=>{ fillProfileForm(); openSheet("sheetGoals"); });
 document.getElementById("btnSportOpen").addEventListener("click", ()=>openSheet("sheetSport"));
-document.getElementById("btnSaveProfile").addEventListener("click", ()=>{ setTimeout(()=>{ closeSheet("sheetGoals"); renderProfileSummary(); }, 600); });
-document.getElementById("btnSaveMeasures").addEventListener("click", ()=>{ document.getElementById("btnSaveProfile").click(); closeSheet("sheetMeasures"); });
 document.getElementById("spSave").addEventListener("click", ()=>{ setTimeout(()=>{ if(!document.getElementById("spMin").value) closeSheet("sheetSport"); }, 0); });
 setTimeout(()=>{ try{ renderProfileSummary(); }catch(e){} }, 0);
 
@@ -4408,6 +4377,9 @@ function dayLabel(ds){ return new Date(ds+"T12:00:00").toLocaleDateString(LOCALE
 function renderDayEditBar(){
   const bar = document.getElementById("dayEditBar"); if(!bar) return;
   document.body.classList.toggle("day-edit", LOGKEY!==DKEY);
+  // pas et cardio : dans Séances ; quand on corrige un jour passé, la carte suit sur l'écran de ce jour
+  const act = document.getElementById("activityCard");
+  if(LOGKEY!==DKEY) document.getElementById("supplReminderCard").after(act); else document.getElementById("sesHistCard").before(act);
   if(LOGKEY===DKEY){ bar.style.display = "none"; bar.innerHTML = ""; return; }
   bar.style.display = "";
   bar.innerHTML = '<span>Tu modifies le <b>'+escapeHtml(dayLabel(LOGKEY))+'</b> : ajoute, change ou supprime tes repas comme d\'habitude.</span><button type="button" class="btn btn-primary btn-sm" id="dayEditDone">Terminé</button>';
@@ -4852,7 +4824,7 @@ if(/[?&]tuto=1\b/.test(location.search)) setTimeout(()=>{ if(!document.getElemen
 
 
 /* ========== TUTO GUIDÉ (nouveaux utilisateurs, ou Paramètres → Revoir le tuto) ========== */
-const TOUR_STEPS = [[null, null, "Bienvenue sur Fitcalculator 👋", "En une minute, je te montre chaque partie de l'appli. Tu peux passer à tout moment et revoir ce tuto dans Paramètres.", "", "Les chiffres (kcal, macros, dépense) sont des estimations et les conseils sont des repères de coach, pas des avis médicaux ou de diététicien. Si tu as un souci de santé, demande à un professionnel.", ""], ["today", "#view-today .label-card", "Ton budget du jour", "Les kcal qu'il te reste à manger aujourd'hui. La barre se remplit à chaque repas noté.", "Les jours d'entraînement ont un peu plus de glucides, les jours de repos un peu moins : ta moyenne de la semaine reste la même.", "", ""], ["today", "#weightCard", "Ta pesée", "Pèse-toi le matin, à jeun, après les toilettes. L'appli suit la tendance sur plusieurs jours et ajuste tes kcal si tu ne progresses pas.", "Le poids peut varier de 1 à 2 kg d'un jour à l'autre (eau, sel, repas) : c'est normal, regarde la moyenne.", "", "#wSave"], ["today", "#coachChatCard", "Le coach repas", "Il te propose des repas qui rentrent dans ce qu'il te reste, avec les portions déjà calculées.", "", "Ce sont des idées, pas un plan imposé. Quand une valeur vient d'une estimation IA, elle est marquée « estimé IA » : vérifie-la si besoin.", "#ccOpen"], ["today", "#macroBars", "Tes macros", "Protéines, glucides, lipides et fibres de la journée.", "Priorité : atteindre tes protéines et rester dans tes kcal. Le reste peut varier d'un jour à l'autre.", "", ""], ["today", "#mealsPanel", "Tes repas", "Ajoute ce que tu manges : cherche un aliment, écris librement (« 200 g riz, 150 g poulet ») ou scanne un code-barres.", "Regarde si l'aliment est indiqué cru ou cuit : 100 g de riz cru font environ 250 à 300 g une fois cuit.", "", "#btnAddMealTop, #mealList .mg-add"], ["today", "#activityCard", "Ton activité", "Tes pas et le cardio sur machine. Ces kcal ne s'ajoutent pas à ton budget repas : elles creusent ton déficit.", "", "Les dépenses sont des estimations, comme celles affichées par les machines.", "#aAdd"], ["agenda", "#weekCard", "Ta semaine", "Le résumé de ta semaine : séances faites, kcal moyennes, jours dans l'objectif.", "Juge tes progrès sur une semaine ou plus, jamais sur une seule journée.", "", "#wkPrev, #wkNext"], ["agenda", "#progCard", "Tes courbes", "L'évolution de ton poids et de tes charges sur les exercices.", "", "", "#pgTabs button, #pgTabs .chip"], ["agenda", "#calGrid", "Le calendrier", "Touche un jour pour revoir ou corriger ce que tu as mangé et fait ce jour-là.", "", "", "#calPrev, #calNext"], ["seances", "#programsWrap", "Ton programme", "Des séances prêtes selon ton nombre de séances par semaine. Touche une séance pour la lancer : l'appli te propose des charges d'après tes dernières fois.", "Échauffe-toi et privilégie une bonne exécution plutôt que la charge.", "En cas de douleur, arrête l'exercice : l'appli ne remplace pas un coach sur place ou un professionnel de santé.", "#programGrid .pg-next, #btnNewSeance"], ["seances", "#btnSportOpen", "Sport ou cardio", "Foot, course, boxe, vélo… Choisis le sport, l'intensité et la durée : ça compte comme une séance de la semaine.", "", "", "#btnSportOpen"], ["complements", "#btnAddSupp", "Tes compléments", "Créatine, whey, vitamines… Ajoute-les avec une heure de rappel. Ceux qui ont des calories s'ajoutent à tes repas quand tu les coches.", "", "L'appli ne conseille aucune dose : suis l'étiquette ou l'avis d'un professionnel.", "#btnAddSupp"], ["profil", "#profSummary", "Tes objectifs", "Calculés automatiquement à partir de ton profil : objectif (sèche, maintien, prise de masse), kcal, macros et régime alimentaire.", "Tu peux les modifier à la main ; ils restent alors fixes jusqu'à ce que tu repasses en automatique.", "", "#btnOpenGoals"], [null, null, "C'est parti !", "Commence par noter ton premier repas ou ta pesée de demain matin. Tu peux revoir ce tuto à tout moment dans Paramètres.", "", "", ""]];
+const TOUR_STEPS = [[null, null, "Bienvenue sur Fitcalculator 👋", "En une minute, je te montre chaque partie de l'appli. Tu peux passer à tout moment et revoir ce tuto dans Paramètres.", "", "Les chiffres (kcal, macros, dépense) sont des estimations et les conseils sont des repères de coach, pas des avis médicaux ou de diététicien. Si tu as un souci de santé, demande à un professionnel.", ""], ["today", "#view-today .label-card", "Ton budget du jour", "Les kcal qu'il te reste à manger aujourd'hui. La barre se remplit à chaque repas noté.", "Les jours d'entraînement ont un peu plus de glucides, les jours de repos un peu moins : ta moyenne de la semaine reste la même.", "", ""], ["today", "#weightCard", "Ta pesée", "Pèse-toi le matin, à jeun, après les toilettes. L'appli suit la tendance sur plusieurs jours et ajuste tes kcal si tu ne progresses pas.", "Le poids peut varier de 1 à 2 kg d'un jour à l'autre (eau, sel, repas) : c'est normal, regarde la moyenne.", "", "#wSave"], ["today", "#coachChatCard", "Le coach repas", "Il te propose des repas qui rentrent dans ce qu'il te reste, avec les portions déjà calculées.", "", "Ce sont des idées, pas un plan imposé. Quand une valeur vient d'une estimation IA, elle est marquée « estimé IA » : vérifie-la si besoin.", "#ccOpen"], ["today", "#macroBars", "Tes macros", "Protéines, glucides, lipides et fibres de la journée.", "Priorité : atteindre tes protéines et rester dans tes kcal. Le reste peut varier d'un jour à l'autre.", "", ""], ["today", "#mealsPanel", "Tes repas", "Ajoute ce que tu manges : cherche un aliment, écris librement (« 200 g riz, 150 g poulet ») ou scanne un code-barres.", "Regarde si l'aliment est indiqué cru ou cuit : 100 g de riz cru font environ 250 à 300 g une fois cuit.", "", "#btnAddMealTop, #mealList .mg-add"], ["today", "#suppCard", "Tes compléments", "Créatine, whey, vitamines… Ajoute-les avec une heure de rappel. Ceux qui ont des calories s'ajoutent à tes repas quand tu les coches.", "", "L'appli ne conseille aucune dose : suis l'étiquette ou l'avis d'un professionnel.", "#btnAddSupp"], ["agenda", "#weekCard", "Ta semaine", "Le résumé de ta semaine : séances faites, kcal moyennes, jours dans l'objectif.", "Juge tes progrès sur une semaine ou plus, jamais sur une seule journée.", "", "#wkPrev, #wkNext"], ["agenda", "#progCard", "Tes courbes", "L'évolution de ton poids et de tes charges sur les exercices.", "", "", "#pgTabs button, #pgTabs .chip"], ["agenda", "#calGrid", "Le calendrier", "Touche un jour pour revoir ou corriger ce que tu as mangé et fait ce jour-là.", "", "", "#calPrev, #calNext"], ["seances", "#programsWrap", "Ton programme", "Des séances prêtes selon ton nombre de séances par semaine. Touche une séance pour la lancer : l'appli te propose des charges d'après tes dernières fois.", "Échauffe-toi et privilégie une bonne exécution plutôt que la charge.", "En cas de douleur, arrête l'exercice : l'appli ne remplace pas un coach sur place ou un professionnel de santé.", "#programGrid .pg-next, #btnNewSeance"], ["seances", "#btnSportOpen", "Sport ou cardio", "Foot, course, boxe, vélo… Choisis le sport, l'intensité et la durée : ça compte comme une séance de la semaine.", "", "", "#btnSportOpen"], ["seances", "#activityCard", "Ton activité", "Tes pas et le cardio sur machine. Ces kcal ne s'ajoutent pas à ton budget repas : elles creusent ton déficit.", "", "Les dépenses sont des estimations, comme celles affichées par les machines.", "#aAdd"], ["profil", "#profSummary", "Tes objectifs", "Calculés automatiquement à partir de ton profil : objectif (sèche, maintien, prise de masse), kcal, macros et régime alimentaire.", "Tu peux les modifier à la main ; ils restent alors fixes jusqu'à ce que tu repasses en automatique.", "", "#btnOpenGoals"], [null, null, "C'est parti !", "Commence par noter ton premier repas ou ta pesée de demain matin. Tu peux revoir ce tuto à tout moment dans Paramètres.", "", "", ""]];
 let tourI = 0, tourEl = null;
 function startTour(){
   closeAllSheetsForTour();

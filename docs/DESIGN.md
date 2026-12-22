@@ -1,4 +1,4 @@
-# Design de Fitcalculator (v100, 22/12/2026)
+# Design de Fitcalculator (v101, 22/12/2026)
 
 L'essentiel : une action principale par écran, une seule couleur vive (orange), un vrai blanc ou un vrai noir, des gris neutres.
 
@@ -17,21 +17,30 @@ Toutes sont dans `design.css`, en variables. Changer une valeur là-bas la chang
 | Fond | `--bg` | `#FFFFFF` | `#000000` |
 | Cartes | `--bg2` | `#F2F2F2` | `#1E1E1E` |
 | Carte de la prochaine séance | `--hero-bg` | `#E2E2E2` | `#2E2E2E` |
-| Champs de saisie | `--bg3` | `#FFFFFF` | `#0F0F0F` |
+| Fonds secondaires | `--bg3` | `#FFFFFF` | `#0F0F0F` |
 | Texte | `--ink` | `#0A0A0A` | `#F5F5F5` |
 | Texte secondaire | `--sub` | `#595959` | `#A8A8A8` |
 | Traits | `--line` | `#DADADA` | `#383838` |
 | Couleur vive (réglable dans Paramètres) | `--ember` | `#FF6A39` | `#FF6A39` |
 
-Règles : pas de gris teinté, pas de gros bloc noir en mode clair, texte noir sur l'orange. En mode clair, les fenêtres sont blanches avec des champs gris.
+Règles : pas de gris teinté, pas de gros bloc noir en mode clair, texte noir sur l'orange. En mode clair, les fenêtres sont blanches.
 Police : Archivo, en version étroite pour les chiffres.
+
+## Pages de saisie
+
+Même style que l'étiquette calories : titre et trait épais, puis des lignes. Pas de boîtes, pas de pastilles, pas d'emoji.
+
+- Un nombre : `.f-row` dans `.f-rows` (libellé à gauche, grand chiffre étroit à droite, unité).
+- Un choix court : `.seg` (des mots sur une ligne, trait orange sous le choix fait). Un choix avec explication : `.f-list` et `.f-opt`.
+- Le résultat et le bouton : `.f-foot`, toujours visible en bas.
+- « Mes objectifs » n'enregistre rien tant qu'on n'a pas touché « Enregistrer ».
 
 ## Écrans
 
-- **Aujourd'hui** : calories restantes, macros, « Ajouter un aliment », repas, puis ce qu'il reste à faire. Toucher un aliment ouvre sa fiche (macros, fibres, modifier, supprimer).
-- **Séances** : la prochaine séance avec « Démarrer la séance », puis séance libre ou sport, et les 3 dernières séances.
-- **Progrès** : courbes, coach calories, bilan de la semaine, calendrier. Le coach calories revient sur l'accueil quand il y a un ajustement à valider ou à annuler.
-- **Profil** : objectif du jour, informations, compléments, paramètres en rubriques repliées.
+- **Aujourd'hui** : calories restantes, macros, « Ajouter un aliment », repas, puis pesée et compléments (cocher, ajouter, supprimer). Toucher un aliment ouvre sa fiche (macros, fibres, modifier, supprimer).
+- **Séances** : la prochaine séance avec « Démarrer la séance », puis séance libre ou sport, pas et cardio, et les 3 dernières séances.
+- **Progrès** : courbes, bilan de la semaine, calendrier. La carte « Coach calories » n'apparaît que sur l'accueil, quand il y a un ajustement à valider ou à annuler.
+- **Profil** : objectif du jour, informations en lecture seule (tout se change dans « Modifier mes objectifs »), paramètres en rubriques repliées.
 
 ## Historique
 
@@ -40,6 +49,7 @@ Police : Archivo, en version étroite pour les chiffres.
 | v98 | [#15](https://github.com/FitCalculator/fitcalculator.github.io/pull/15) | Design épuré, thème clair ou sombre, accueil simplifié, 4 onglets |
 | v99 | [#16](https://github.com/FitCalculator/fitcalculator.github.io/pull/16) | Séances, Profil et leurs fenêtres |
 | v100 | [#17](https://github.com/FitCalculator/fitcalculator.github.io/pull/17) | Écrans simplifiés, défauts d'affichage corrigés, vrai blanc et vrai noir |
+| v101 | [#18](https://github.com/FitCalculator/fitcalculator.github.io/pull/18) | « Pas et cardio » passe d'Aujourd'hui à Séances, « Coach calories » retiré de Progrès, compléments sur Aujourd'hui, pages de saisie redessinées, objectifs et mensurations dans une seule fenêtre |
 
 ## Avant de modifier
 

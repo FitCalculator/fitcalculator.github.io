@@ -119,7 +119,6 @@ nav.tabbar button.active::after{content:"";width:18px;height:3px;border-radius:2
 .program-card.pg-next :is(.pg-n,.pg-s,.pg-meta,small,.hint){color:color-mix(in srgb,var(--on-strong) 72%,transparent)}
 .program-card.pg-next .btn-ghost,.program-card.pg-next button:not(.btn-primary){background:transparent;color:var(--on-strong);border:1px solid color-mix(in srgb,var(--on-strong) 30%,transparent)}
 .pg-next-tag{background:var(--ember);color:var(--on-ember);border-radius:6px}
-#sportCard label{display:block;margin-top:12px}
 /* v99 : Profil */
 #profSummary{margin-bottom:6px}
 .ps-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:12px}
@@ -272,6 +271,121 @@ body.in-seance #view-seances :is(.group-title,.other-grid){display:none}
 .au-brand,.au-card h2{font-family:inherit;font-weight:700}
 .au-brand .dot{box-shadow:none}
 :root[data-theme=dark] nav.tabbar,:root[data-theme=dark] #sheetChat .chat-sheet,:root[data-theme=dark] #sheetChat .sheet-head,:root[data-theme=dark] .ses-bar{background:#000!important}
-:root[data-theme=light] :is(nav.tabbar,.sheet,.sheet-head,#sheetChat .chat-sheet,.ses-bar){background:#fff!important}
+:root[data-theme=light] :is(nav.tabbar,.sheet,.sheet-head,.f-foot,#sheetChat .chat-sheet,.ses-bar){background:#fff!important}
 :root[data-theme=light] .sheet{--bg2:#FFFFFF;--bg3:#F2F2F2}
 body:has(.sheet-overlay.open) .rest-timer{visibility:hidden}
+
+/* ===== v101 : pages de saisie, façon étiquette nutritionnelle =====
+   Pas de boîtes ni de pastilles : des lignes, un trait orange sous le choix fait, le résultat et le bouton en bas. */
+.sheet{--pad-b:calc(20px + env(safe-area-inset-bottom));padding:0 20px var(--pad-b);border-radius:14px 14px 0 0}
+.sheet::before{display:none}
+.sheet-head{top:0;margin:0 0 18px;padding:18px 0 8px;border-bottom:6px solid var(--ink)}
+.sheet-head h3{font-size:24px;line-height:1.15}
+.sheet-close{background:none!important;width:44px;height:44px;margin:-6px -12px -6px 0;font-size:18px}
+#sheetChat .sheet-head{padding:0 0 8px;margin-bottom:12px}
+.sheet .btn{border-radius:10px;min-height:52px}
+.sheet .btn-sm{min-height:44px}
+.sheet .hint{font-size:14px;line-height:1.45;margin:8px 0 0}
+.sheet .hint:empty{display:none}
+.sheet>label:not(.btn),.sheet .set-sec>label:not(.set-check){font-size:14px;font-weight:600;color:var(--ink);margin:20px 0 0}
+
+/* champs : un trait, pas une boîte */
+.sheet :is(input:not([type=checkbox]):not([type=file]),select,textarea){background:transparent;border:0;border-bottom:1px solid var(--sub);border-radius:0;padding:10px 0;min-height:48px;font-size:18px;font-weight:500;color:var(--ink)}
+.sheet :is(input,select,textarea)::placeholder{color:var(--sub);font-weight:400;opacity:1}
+.sheet :is(input:not([type=checkbox]),select,textarea):focus{outline:0;border-bottom-color:var(--ember);box-shadow:0 1px 0 var(--ember)}
+.sheet select{appearance:none;-webkit-appearance:none;padding-right:24px!important;background:linear-gradient(45deg,transparent 50%,var(--sub) 50%) right 7px center/7px 7px no-repeat,linear-gradient(-45deg,transparent 50%,var(--sub) 50%) right 0 center/7px 7px no-repeat!important}
+.sheet select option,.sheet select optgroup{background:var(--bg2);color:var(--ink)}
+.sheet textarea{resize:none}
+
+.f-title{font-size:14px;font-weight:600;color:var(--ink);margin:26px 0 2px}
+.sheet-head+.f-title{margin-top:0}
+.f-rows{border-top:1px solid var(--line)}
+.f-title+.f-rows{margin-top:8px}
+.f-row{display:flex;align-items:center;gap:8px;min-height:56px;margin:0;border-bottom:1px solid var(--line);font-size:16px;color:var(--ink);cursor:text}
+.f-row>span{flex:1;min-width:0}
+.f-row>i{font-style:normal;font-size:14px;color:var(--sub);width:30px}
+.sheet .f-row :is(input,select){width:auto;flex:none;border:0!important;min-height:54px;padding:0!important;text-align:right;box-shadow:none!important}
+.sheet .f-row input{width:110px;font-family:Archivo,sans-serif;font-stretch:72%;font-weight:700!important;font-size:26px!important;font-variant-numeric:tabular-nums}
+.sheet .f-row input[type=time]{font-size:22px!important;width:130px;text-align:right}
+.sheet .f-row input::placeholder{font-weight:700;color:var(--sub)}
+.sheet .f-row select{padding-right:24px!important;text-align-last:right;max-width:60%}
+.f-row:focus-within{border-bottom-color:var(--ember);box-shadow:0 1px 0 var(--ember)}
+
+/* choix : des mots sur une ligne */
+.seg,.feel-row,#mealTypeRow{display:flex;gap:0;margin:0;border-bottom:1px solid var(--line)}
+.seg .chip,.feel-row button,#mealTypeRow .chip{flex:1 1 auto;min-width:0;min-height:48px;padding:0 4px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;margin-bottom:-1px;color:var(--sub);font:inherit;font-size:16px;font-weight:500;line-height:1.2;box-shadow:none;cursor:pointer}
+.seg .chip.active,.feel-row button.on,#mealTypeRow .chip.active{background:none;color:var(--ink);font-weight:700;border-bottom-color:var(--ember)}
+.seg-num .chip,.seg-quick .chip{font-family:Archivo,sans-serif;font-stretch:72%;font-variant-numeric:tabular-nums}
+.seg-num .chip{font-size:30px;font-weight:700;min-height:60px}
+.seg-quick{border-bottom:0}
+.seg-quick .chip{font-size:20px}
+.f-row .seg-in{border:0;flex:none;align-self:stretch}
+.f-row .seg-in .chip{padding:0 12px;min-height:56px}
+.f-row .seg-in .chip:last-child{margin-right:-4px}
+.f-list{margin-top:8px;border-top:1px solid var(--line)}
+.f-opt{display:block;position:relative;width:100%;min-height:50px;padding:12px 32px 12px 0;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;font:inherit;font-size:16px;color:var(--sub);cursor:pointer}
+.f-opt b{display:block;font-weight:500}
+.f-opt small{display:block;font-size:14px;color:var(--sub);margin-top:2px}
+.f-opt.active{color:var(--ink)}
+.f-opt.active b{font-weight:700}
+.f-opt.active::after{content:"";position:absolute;right:6px;top:15px;width:7px;height:13px;border:solid var(--ember);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.e-steps{gap:0;margin:0}
+.e-steps button{background:none;border:0;border-radius:0;min-height:48px;padding:0;font-size:16px;color:var(--ink)}
+.e-steps button+button{border-left:1px solid var(--line)}
+
+/* bas de page : le résultat à gauche, le bouton à droite, toujours visible */
+.f-foot{position:sticky;bottom:calc(-1*var(--pad-b));z-index:3;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:24px -20px calc(-1*var(--pad-b));padding:12px 20px var(--pad-b);background:var(--bg2);border-top:1px solid var(--line)}
+.f-foot .btn{flex:none;min-width:148px}
+.f-sum{min-width:0;margin:0!important;padding:0!important;background:none!important;display:flex;flex-direction:column;align-items:flex-start;font-size:14px;color:var(--sub)}
+.f-sum b{font-family:Archivo,sans-serif;font-stretch:68%;font-weight:700;font-size:30px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.f-sum small{font-size:13px;color:var(--sub)}
+.sheet .fold{border-bottom:1px solid var(--line);margin-top:26px}
+.sheet .fold[open]{border-bottom:0}
+.sheet .linkbtn{display:block;margin:8px 0 0;padding:0;text-align:left}
+
+/* ajouter un repas */
+.sheet .quick-wrap .chip,.sheet .qchip{border-radius:8px;background:var(--track);border:0}
+.sheet .ses-note{min-height:52px;margin-top:8px}
+
+/* profil : informations en lecture seule */
+.list-card{margin:0 0 12px}
+div.list-row{cursor:default}
+.list-row dd{margin:0}
+/* compléments sur Aujourd'hui */
+#suppCard .panel-head{display:flex;align-items:center;justify-content:space-between}
+#suppCard .panel-head h3{margin:0}
+#suppCard .supp-card{border-top:1px solid var(--line)}
+#suppCard .supp-main .sn{font-size:15px;font-weight:500}
+#suppCard .supp-main .sd{font-size:13px}
+#suppCard .mi-del{background:none;color:var(--sub)}
+#suppCard .empty{text-align:left;padding:6px 0 2px}
+
+/* même langage : questionnaire de départ, pesée, pas et cardio */
+.onb-opts{gap:0;border-top:1px solid var(--line)}
+.onb-opt{position:relative;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:16px 36px 16px 0;color:var(--sub)}
+.onb-opt b{font-size:18px;font-weight:500}
+.onb-opt span{font-size:14px}
+.onb-opt.active{background:none;color:var(--ink)}
+.onb-opt.active b{font-weight:700}
+.onb-opts .onb-opt.active::after{content:"";position:absolute;right:6px;top:20px;width:7px;height:13px;border:solid var(--ember);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.onb-grid{gap:0;border-bottom:1px solid var(--line)}
+.onb-grid .onb-opt{border-bottom:3px solid transparent;margin-bottom:-1px}
+.onb-grid .onb-opt.active{border-bottom-color:var(--ember)}
+.onb-grid .onb-opt b{font-family:Archivo,sans-serif;font-stretch:72%;font-size:34px;font-weight:700}
+.onb-field label{font-size:14px;font-weight:600;color:var(--ink);margin:0}
+.onb-in{border:0;border-bottom:1px solid var(--sub);border-radius:0;background:none;padding:0}
+.onb-in:focus-within{border-color:var(--ember);box-shadow:0 1px 0 var(--ember)}
+.onb-in input,.onb-in input:focus{background:none;border:0;border-radius:0;outline:0}
+.onb-next{border-radius:10px}
+#weightCard .w-row input,#activityCard :is(input,select){background:transparent;border:0;border-bottom:1px solid var(--sub);border-radius:0;padding:8px 0;min-height:46px;font-size:18px;font-weight:500}
+#weightCard .w-row input:focus,#activityCard :is(input,select):focus{outline:0;border-bottom-color:var(--ember);box-shadow:0 1px 0 var(--ember)}
+#weightCard .btn,#activityCard .btn{border-radius:10px}
+.feel-row button{display:flex;align-items:center;justify-content:center}
+.toast{width:max-content;max-width:calc(100vw - 40px);border-radius:12px;gap:14px}
+.toast-undo{flex:none}
+/* séance en cours : mêmes champs, un trait sous le chiffre */
+.set-row input{background:transparent!important;border:0!important;border-bottom:1px solid var(--sub)!important;border-radius:0!important;font-family:Archivo,sans-serif;font-stretch:72%;font-weight:700;font-size:24px}
+.set-row input:focus{outline:0;border-bottom-color:var(--ember)!important;box-shadow:0 1px 0 var(--ember)}
+body:has(.sheet-overlay.open) .toast{bottom:auto;top:calc(10px + env(safe-area-inset-top))}
+.view .ses-note{background:transparent;border:0;border-bottom:1px solid var(--sub);border-radius:0;padding:12px 0;resize:none}
+.view .ses-note:focus{outline:0;border-bottom-color:var(--ember);box-shadow:0 1px 0 var(--ember)}
