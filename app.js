@@ -449,7 +449,7 @@ function applyTheme(){
   root.style.setProperty("--ember", a.c);
   ["--bg","--bg2","--bg3"].forEach(k=>root.style.removeProperty(k));
   root.classList.remove("flat-panels");
-  const meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute("content", dark ? "#000000" : "#F3F4F1");
+  const meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute("content", dark ? "#000000" : "#FFFFFF");
 }
 if(DARK_MQ && DARK_MQ.addEventListener) DARK_MQ.addEventListener("change", ()=>{ try{ applyTheme(); }catch(e){} });
 function renderSettings(){

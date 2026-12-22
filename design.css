@@ -3,9 +3,9 @@
    Ce fichier passe après les styles d'index.html et les remplace. */
 :root,:root[data-theme=light]{
   color-scheme:light;
-  --bg:#F3F4F1;--bg2:#FFFFFF;--bg3:#F3F4F1;--ink:#151816;--sub:#5B605C;--line:#DFE2DD;--track:#E7E9E4;
-  --strong:#151816;--on-strong:#FFFFFF;--on-ember:#151816;--glass:#E7E9E4;
-  --mint:#1F9D63;--mint-dim:#DDF3E8;--amber:#C9781A;--blue:#2F6FDB;--r:18px;
+  --bg:#FFFFFF;--bg2:#F2F2F2;--bg3:#FFFFFF;--ink:#0A0A0A;--sub:#595959;--line:#DADADA;--track:#DEDEDE;
+  --strong:#0A0A0A;--on-strong:#FFFFFF;--on-ember:#0A0A0A;--glass:#E6E6E6;
+  --mint:#1F9D63;--mint-dim:#C6EAD7;--amber:#C9781A;--blue:#2F6FDB;--r:18px;
   --orange-panel:var(--bg2);
 }
 :root[data-theme=dark]{
@@ -132,7 +132,7 @@ nav.tabbar button.active::after{content:"";width:18px;height:3px;border-radius:2
 .lr-v{color:var(--sub);font-size:15px;text-align:right}
 .sheet .card{padding:0;margin-bottom:16px;background:transparent!important}
 .sheet{max-height:92dvh;overflow:auto}
-:root{--hero-bg:#E0E3DD;--hero-ink:#151816}
+:root{--hero-bg:#E2E2E2;--hero-ink:#0A0A0A}
 :root[data-theme=dark]{--hero-bg:#2E2E2E;--hero-ink:#F5F5F5}
 .program-card.pg-next{background:var(--hero-bg)!important;color:var(--hero-ink);border-color:var(--hero-bg)!important}
 .program-card.pg-next .pg-t{color:var(--hero-ink)}
@@ -272,3 +272,6 @@ body.in-seance #view-seances :is(.group-title,.other-grid){display:none}
 .au-brand,.au-card h2{font-family:inherit;font-weight:700}
 .au-brand .dot{box-shadow:none}
 :root[data-theme=dark] nav.tabbar,:root[data-theme=dark] #sheetChat .chat-sheet,:root[data-theme=dark] #sheetChat .sheet-head,:root[data-theme=dark] .ses-bar{background:#000!important}
+:root[data-theme=light] :is(nav.tabbar,.sheet,.sheet-head,#sheetChat .chat-sheet,.ses-bar){background:#fff!important}
+:root[data-theme=light] .sheet{--bg2:#FFFFFF;--bg3:#F2F2F2}
+body:has(.sheet-overlay.open) .rest-timer{visibility:hidden}
