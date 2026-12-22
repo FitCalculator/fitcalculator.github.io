@@ -1,0 +1,50 @@
+name: Mettre à jour la base de marques
+
+# Chaque lundi : relit l'export complet d'Open Food Facts, garde les fiches justes, puis republie le site.
+# Le résultat est rangé dans la version GitHub « base-produits » (pas dans le dépôt, qui grossirait chaque semaine).
+# Si quelque chose échoue, la base en ligne reste celle d'avant.
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/base-marques.mjs
+      - .github/workflows/base-marques.yml
+
+permissions:
+  contents: write   # ranger la base dans la version « base-produits »
+  actions: write    # relancer « Publier le site »
+
+concurrency:
+  group: base-marques
+  cancel-in-progress: false
+
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Télécharger l'export d'Open Food Facts
+        run: curl -fsSL --retry 5 --retry-all-errors -o export.csv.gz https://openfoodfacts-ds.s3.eu-west-3.amazonaws.com/en.openfoodfacts.org.products.csv.gz
+      - name: Trier les fiches et découper la base
+        run: |
+          gh release download base-produits -p bilan.json -O precedent.json || rm -f precedent.json
+          node --max-old-space-size=6000 scripts/base-marques.mjs produits export.csv.gz $(ls precedent.json 2>/dev/null)
+      - name: Ranger la base
+        run: |
+          tar -czf produits.tar.gz produits
+          cp produits/bilan.json bilan.json
+          gh release view base-produits >/dev/null 2>&1 || gh release create base-produits --latest=false \
+            --title "Base de produits de marque" --notes "Refaite chaque semaine à partir d'Open Food Facts (licence ODbL)."
+          gh release upload base-produits produits.tar.gz bilan.json --clobber
+      - name: Republier le site
+        run: gh workflow run deploy.yml --ref main

@@ -1,5 +1,5 @@
 // Fibres du journal (Fib N/A) : le vrai code de app.js (bloc « Fibres », jusqu'à fibNum) est exécuté dans un bac à sable,
-// avec une fausse base off.json et un faux localStorage.
+// avec une fausse base de marques et un faux localStorage.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,30 +18,30 @@ function setup(stored = {}) {
   const ctx = vm.createContext({
     localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } },
     setTimeout: (fn, ms) => { if (ms) ctx.__pending.push(fn); else fn(); return 1; },
-    ensureOff: () => { ctx.__offCalls++; },
+    wantOffFib: () => { ctx.__offCalls++; }, offPret: () => ctx.__pret,
     clearTimeout: () => {},
-    __offCalls: 0, __pending: [],
+    __offCalls: 0, __pret: false, __pending: [],
   });
   vm.runInContext(read("../nutrition.js") + "\n" + read("../journal.js"), ctx);
-  vm.runInContext(`var customFoods = [], baseFoods = [{ name:"Pomme", fb:2 }], ciqualFoods = [{ name:"Lentilles cuites", en:"Lentils", fb:8 }], offFoods = [], offLoaded = false;
+  vm.runInContext(`var customFoods = [], baseFoods = [{ name:"Pomme", fb:2 }], ciqualFoods = [{ name:"Lentilles cuites", en:"Lentils", fb:8 }], offFoods = [];
     ${code}
-    globalThis.api = { entryFiber, load(rows){ offFoods = rows; offLoaded = true; fibIdx = null; offFibIdx = null; } };`, ctx);
+    globalThis.api = { entryFiber, load(rows){ offFoods = rows; __pret = true; fibIdx = null; offFibIdx = null; } };`, ctx);
   const flush = () => { ctx.__pending.splice(0).forEach((f) => f()); };
   return { ctx, store, api: ctx.api, flush };
 }
 
-test("aliment de l'appli ou de Ciqual : fibres sans charger off.json", () => {
+test("aliment de l'appli ou de Ciqual : fibres sans lire la base de marques", () => {
   const { ctx, api } = setup();
   assert.equal(api.entryFiber({ name: "Pomme", grams: 150 }), 3);
   assert.equal(api.entryFiber({ name: "Lentilles cuites", grams: 100 }), 8);
   assert.equal(ctx.__offCalls, 0);
 });
 
-test("produit OFF sans marque déjà dans le journal : off.json est chargé, puis les fibres sont mémorisées", () => {
+test("produit OFF sans marque déjà dans le journal : la base de marques est lue, puis les fibres sont mémorisées", () => {
   const { ctx, api, store, flush } = setup();
   const e = { name: "Galettes de riz complet", grams: 50 };
   assert.equal(api.entryFiber(e), null);
-  assert.equal(ctx.__offCalls, 1, "le chargement de off.json doit être demandé");
+  assert.equal(ctx.__offCalls, 1, "la lecture de la base de marques doit être demandée");
   api.load([{ name: "Galettes de riz complet", fb: 4 }, { name: "Biscuit sans fibres", fb: null }]);
   assert.equal(api.entryFiber(e), 2);
   assert.equal(api.entryFiber({ name: "Biscuit sans fibres", grams: 30 }), null);
@@ -53,7 +53,7 @@ test("produit OFF sans marque déjà dans le journal : off.json est chargé, pui
   assert.equal(saved["plat tape a la main"], null);
 });
 
-test("ouverture suivante : fibres lues sur l'appareil, off.json n'est pas rechargé", () => {
+test("ouverture suivante : fibres lues sur l'appareil, la base de marques n'est pas relue", () => {
   const { ctx, api } = setup({ "galettes de riz complet": 4, "plat tape a la main": null });
   assert.equal(api.entryFiber({ name: "Galettes de riz complet", grams: 50 }), 2);
   assert.equal(api.entryFiber({ name: "Plat tapé à la main", grams: 30 }), null);
