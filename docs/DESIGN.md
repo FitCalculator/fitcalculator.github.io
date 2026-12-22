@@ -1,4 +1,4 @@
-# Design de Fitcalculator (v111, 22/12/2026)
+# Design de Fitcalculator (v113, 22/12/2026)
 
 L'essentiel : une action principale par écran, une seule couleur vive (orange), un vrai blanc ou un vrai noir, des gris neutres.
 
@@ -43,6 +43,10 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 - **Progrès** : courbes, bilan de la semaine, calendrier. La carte « Coach calories » n'apparaît que sur l'accueil, quand il y a un ajustement à valider ou à annuler.
 - **Profil** : objectif du jour, informations en lecture seule (tout se change dans « Modifier mes objectifs »), paramètres en rubriques repliées.
 
+## Tuto
+
+Cinq étapes, une ou deux phrases chacune : calories restantes, ajouter un aliment, démarrer une séance, courbes, objectifs. La carte reste en bas, au-dessus des onglets, et la partie montrée est entourée. Il s'ouvre après le questionnaire de départ et se relance dans Paramètres. Si un écran change, mettre à jour `TOUR_STEPS` dans `app.js` (`tests/tuto.test.mjs` signale une partie disparue).
+
 ## Historique
 
 | Version | PR | Contenu |
@@ -62,6 +66,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 | v110 | [#27](https://github.com/FitCalculator/fitcalculator.github.io/pull/27) | Calories des sports : valeurs du Compendium 2024 corrigées, dépense de repos déduite, niveaux séparés (zumba, vinyasa, squash loisir…) |
 | v111 | [#29](https://github.com/FitCalculator/fitcalculator.github.io/pull/29) | Beaucoup plus de produits de marque dans la recherche d'aliments ; liste de suggestions lisible en mode clair |
 | v112 | [#28](https://github.com/FitCalculator/fitcalculator.github.io/pull/28) | « Valeurs fausses » envoie un ticket à vérifier (table `food_reports`), le produit reste visible ; « 3 tranches de pain de mie Jacquet » dans « Ajouter un aliment » remplit les grammes et les valeurs sans l'IA ; suggestions lisibles en mode clair |
+| v113 | [#30](https://github.com/FitCalculator/fitcalculator.github.io/pull/30) | Tuto refait : 5 étapes au lieu de 15, adapté aux nouveaux écrans |
 
 ## Avant de modifier
 

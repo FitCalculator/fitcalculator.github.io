@@ -420,3 +420,18 @@ select :is(option,optgroup){background-color:var(--bg2);color:var(--ink)}
 
 /* suggestions sous un champ : fond du thème (l'ancien fond noir rendait le texte illisible en clair) */
 .suggest-list{background:var(--bg2);border-color:var(--line)}
+
+/* ===== Tuto (v113) : une carte fixe au-dessus des onglets, la partie montrée reste éclairée ===== */
+#tour{position:fixed;inset:0;z-index:2000}
+#tour[hidden],.tour-hole[hidden]{display:none}
+#tour.dim{background:rgba(0,0,0,.55)}
+body.touring{overflow:hidden}
+.tour-hole{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);outline:2px solid var(--ember);pointer-events:none;transition:top .25s,height .25s}
+.tour-card{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 24px));box-sizing:border-box;padding:18px;border-radius:18px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.tour-count{font-size:13px;color:var(--sub)}
+.tour-card h3{font-size:22px;font-weight:800;margin:2px 0 6px}
+.tour-card p{font-size:16px;line-height:1.45;margin:0 0 14px}
+.tour-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tour-nav .linkbtn{width:auto;min-height:44px;margin:0;padding:0 8px 0 0}
+.tour-nav .tour-next{min-width:140px}
+@media (prefers-reduced-motion:reduce){.tour-hole{transition:none}}
