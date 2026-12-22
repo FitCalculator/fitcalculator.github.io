@@ -5077,14 +5077,6 @@ function renderPrefs(){
   document.getElementById("trainDaysRow").style.display = profile.carbCycle===false ? "none" : "";
   document.getElementById("cycleHint").textContent = profile.carbCycle===false ? "Même objectif tous les jours." :
     c.up ? "Jours de séance : +"+c.up+" g de glucides (+"+(c.up*4)+" kcal). Jours de repos : −"+c.down+" g (−"+(c.down*4)+" kcal). Même moyenne sur la semaine. Une séance faite un autre jour compte aussi." : "Choisis tes jours de séance.";
-  // erreurs (administrateur uniquement)
-  if(window.fcAccount && window.fcAccount.listErrors){
-    window.fcAccount.listErrors().then(rows=>{
-      if(!rows) return;
-      document.getElementById("errSection").hidden = false;
-      document.getElementById("errList").innerHTML = rows.length ? rows.map(r=>'<div class="err-item"><b>'+escapeHtml(r.message)+'</b><span>'+new Date(r.created_at).toLocaleString(LOCALE(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+(r.version?' · v'+escapeHtml(r.version):'')+' · '+escapeHtml((r.ua||"").replace(/^.*?\((.*?)\).*$/,"$1").slice(0,40))+'</span></div>').join("") : '<div class="hint ok">Aucune erreur remontée.</div>';
-    }).catch(()=>{});
-  }
 }
 document.getElementById("setCycle").addEventListener("change", e=>{ profile.carbCycle = e.target.checked; saveProfile(); renderToday(); renderPrefs(); });
 document.getElementById("trainDaysRow").addEventListener("click", e=>{

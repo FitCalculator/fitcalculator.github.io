@@ -160,13 +160,6 @@
         if(r.error) throw new Error(r.error.message);
         return r.data || [];
       },
-      listErrors: async () => {
-        const a = await sb.from("app_admins").select("user_id").eq("user_id", uid).maybeSingle();
-        if(a.error || !a.data) return null;          // pas administrateur : section masquée
-        const r = await sb.from("app_errors").select("message,version,ua,created_at").order("created_at", { ascending: false }).limit(15);
-        if(r.error) throw new Error(r.error.message);
-        return r.data || [];
-      },
       deleteAccount: async () => {
         const r = await sb.rpc("delete_my_account");
         if(r.error) throw new Error(r.error.message);
