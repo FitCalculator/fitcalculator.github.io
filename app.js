@@ -1208,12 +1208,6 @@ function saveTypedScan(food, name, vals, average){
   saveCustomFood({ name:String(name).slice(0,70), k:vals.k, p:vals.p, c:vals.c, f:vals.f, fb:food.fb, barcode:food.barcode, serving:food.serving, unit:food.unit, source:"user", typed:true, nog:average || undefined });
   return true;
 }
-function typedScanToast(r){
-  const el = document.getElementById("scanNote"); clearTimeout(typedScanToast.t);
-  el.textContent = r.shared ? "Vérifié : ce produit est maintenant visible par tout le monde."
-    : "Enregistré pour toi. Visible par tous quand "+r.needed+" personnes auront saisi les mêmes valeurs ("+r.votes+" sur "+r.needed+").";
-  el.classList.add("show"); typedScanToast.t = setTimeout(()=>el.classList.remove("show"), 6000);
-}
 /* chiffres impossibles : refusés une fois, puis gardés pour cette personne seulement si elle insiste */
 let oddOnce = "";
 function refuseOdd(name, vals, hintId){
@@ -1250,7 +1244,7 @@ async function reportShared(btnId, hintId, after){
   fibIdx = null; refreshFoodDatalist();
   b.style.display = "none"; reportFood = null;
   after(f);
-  h.textContent = "Merci, produit retiré de la base commune. Recopie les valeurs du paquet : il reviendra quand assez de personnes auront saisi les mêmes.";
+  h.textContent = "Merci, produit retiré de la base commune. Recopie les valeurs du paquet.";
 }
 function useScannedFood(f){
   closeSheet("sheetMeal");
@@ -1271,7 +1265,7 @@ function newScannedFood(code, hit, st){
   h.style.display = "";
   h.textContent = (st && st.reported ? "Ses valeurs ont été signalées comme fausses. Recopie celles du paquet, pour 100 g."
     : hit ? "Trouvé sur internet, sans ses macros. Vérifie le nom et recopie les valeurs pour 100 g du paquet."
-    : "Introuvable, même sur internet. Écris son nom avec la marque et les valeurs pour 100 g du paquet.")+trustNote(st)+" Un complément se scanne depuis « Compléments ».";
+    : "Introuvable, même sur internet. Écris son nom avec la marque et les valeurs pour 100 g du paquet.")+" Un complément se scanne depuis « Compléments ».";
 }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-openscan]"); if(b) openScan(b.dataset.openscan); });
 document.getElementById("scanGo").addEventListener("click", ()=>{ scanBusy = false; onScanCode(document.getElementById("scanCode").value); });
@@ -2525,8 +2519,7 @@ function saveCustomFood(f){
   }catch(e){}
   cloudTry(()=>db.doc("data/users/"+userId+"/lists/custom-foods/"+id).set(entry));
   // base commune : seuls les produits scannés la rejoignent ; un aliment saisi à la main ou estimé reste dans ce compte
-  const sent = shareScan(entry, !!f.typed);
-  if(f.typed) sent.then(r=>{ if(r && r.ok) typedScanToast(r); });
+  shareScan(entry, !!f.typed);
 }
 
 ["fGrams","fKcal100","fProt100","fCarb100","fFat100"].forEach(id=>{
@@ -4072,12 +4065,7 @@ document.querySelectorAll("#sUnit [data-unit]").forEach(b=>b.addEventListener("c
 /* produit inconnu : des valeurs moyennes ne sont pas celles de la marque, elles ne sont donc pas partagées */
 function suppAverageNote(kcal){
   suppAverage = !!(suppScan && suppScan.unknown && kcal>0);
-  return suppAverage ? " Ce sont des moyennes : recopie les macros de ton pot, sinon ce produit restera visible par toi seul." : "";
-}
-/* ce que deviendra la saisie, et combien l'ont déjà faite (jamais leurs valeurs) */
-function trustNote(st){
-  const n = st && st.votes, need = st && st.needed;
-  return " Ton prochain scan le trouvera."+(need ? " Les autres le verront quand "+need+" personnes auront saisi les mêmes valeurs"+(n ? " (déjà "+n+")" : "")+"." : "");
+  return suppAverage ? " Ce sont des moyennes : recopie les macros de ton pot." : "";
 }
 /* complément absent des bases : saisi une fois ici, retrouvé par cette personne, puis par tous une fois confirmé */
 function newScannedSupp(code, hit, st){
@@ -4090,7 +4078,7 @@ function newScannedSupp(code, hit, st){
   document.getElementById("sTypeSuggest").classList.remove("open");
   hint.textContent = (st && st.reported ? "Ses valeurs ont été signalées comme fausses. Recopie le nom, la marque et la dose de ton pot."
     : hit ? "Trouvé sur internet. Vérifie le nom et la marque, puis ajoute ta dose."
-    : "Introuvable, même sur internet. Écris une fois son nom, sa marque et ta dose.")+trustNote(st);
+    : "Introuvable, même sur internet. Écris une fois son nom, sa marque et ta dose.");
   showReport("sReport", null);
 }
 function fillSuppDose(miss){
