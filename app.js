@@ -412,7 +412,15 @@ function fitChat(){
 if(window.visualViewport){ visualViewport.addEventListener("resize", fitChat); visualViewport.addEventListener("scroll", fitChat); }
 window.addEventListener("resize", fitChat);
 function setChatOpen(on){ document.documentElement.classList.toggle("chat-open", on); document.body.classList.toggle("chat-open", on); fitChat(); }
-function openSheet(id){ document.getElementById(id).classList.add("open"); if(id==="sheetChat") setChatOpen(true); if(OFF_SHEETS.includes(id)) ensureOff(); if(id==="sheetFood") setTimeout(()=>{ try{ updateShareRow(); }catch(e){} }, 0); }
+/* champs de texte à la hauteur de leur contenu, pour les navigateurs sans « field-sizing: content » (iPhone pas à jour) */
+const GROW_CSS = !!(window.CSS && CSS.supports && CSS.supports("field-sizing", "content"));
+function growText(ta){
+  if(GROW_CSS || !ta) return;
+  ta.style.height = "";
+  if(ta.value){ ta.style.height = "0"; ta.style.height = (ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + "px"; }
+}
+document.addEventListener("input", e=>{ if(e.target.matches && e.target.matches("#mText,.ses-note")) growText(e.target); });
+function openSheet(id){ document.getElementById(id).classList.add("open"); document.getElementById(id).querySelectorAll("#mText,.ses-note").forEach(growText); if(id==="sheetChat") setChatOpen(true); if(OFF_SHEETS.includes(id)) ensureOff(); if(id==="sheetFood") setTimeout(()=>{ try{ updateShareRow(); }catch(e){} }, 0); }
 function closeSheet(id){ document.getElementById(id).classList.remove("open"); if(id==="sheetChat") setChatOpen(false); if(id==="sheetScan") try{ stopScan(); }catch(e){} }
 document.querySelectorAll("[data-close]").forEach(b=>{
   b.addEventListener("click", ()=>closeSheet(b.dataset.close));
@@ -2093,7 +2101,7 @@ async function renderMealQuick(){
 function openMealSheet(meal){
   currentMeal = meal || guessMeal();
   mItems = [];
-  document.getElementById("mText").value = "";
+  document.getElementById("mText").value = ""; growText(document.getElementById("mText"));
   document.getElementById("mAddName").value = ""; document.getElementById("mAddGrams").value = "";
   document.getElementById("mRemember").checked = false;
   document.getElementById("mStatus").textContent = "Un aliment par virgule ou par ligne. Sans quantité, j'estime une portion normale.";
@@ -2251,7 +2259,7 @@ async function analyzeMealText(){
     if(f) mItems.push(itemFromFood(f, pr));
     else { const it = { name: pr.name || part, grams: Math.round(pr.grams || (pr.unit ? (UNIT_GENERIC[pr.unit]||100)*pr.n : 100)), k:null, p:0, c:0, f:0, src:"?", est: pr.grams==null, raw: part, count: pr.count }; mItems.push(it); unknown.push(it); }
   });
-  document.getElementById("mText").value = "";
+  document.getElementById("mText").value = ""; growText(document.getElementById("mText"));
   renderMealItems();
   if(!unknown.length) status.textContent = "";
   fixMealItems(mItems.slice(first));
@@ -3447,7 +3455,7 @@ function saveSportSession(){
   saveTodayLog();
   seanceHistory.unshift(ses);
   try{ saveSeance(ses); }catch(e){}
-  minEl.value = ""; document.getElementById("spNote").value = ""; spState.feel = null;
+  minEl.value = ""; document.getElementById("spNote").value = ""; growText(document.getElementById("spNote")); spState.feel = null;
   renderSportForm();
   try{ renderToday(); }catch(e){}
   renderSeanceHistory();
@@ -3507,7 +3515,7 @@ function renderSeance(){
     '</div>'+
     '<div id="exerciseList"></div>'+
     '<button class="btn btn-ghost btn-block" id="btnAddExercise" style="margin-top:4px">+ Exercice</button>'+
-    '<div class="card ses-feel-card"><h3>Ton ressenti</h3><div class="feel-row" id="sesFeel"></div><textarea id="sesNote" class="ses-note" maxlength="1000" placeholder="Comment tu te sens ? Énergie, sensations, ce que tu as pensé de ta séance…">'+escapeHtml(activeSeance.note||"")+'</textarea></div>'+
+    '<div class="card ses-feel-card"><h3>Ton ressenti</h3><div class="feel-row" id="sesFeel"></div><textarea id="sesNote" class="ses-note" maxlength="1000" placeholder="Une note sur ta séance ?" aria-label="Note" rows="1">'+escapeHtml(activeSeance.note||"")+'</textarea></div>'+
     '<div class="ses-other"><button class="btn btn-ghost btn-sm" id="btnAbandonSeance" style="flex:1">Abandonner</button><button class="btn btn-ghost btn-sm" id="btnShowPrograms" style="flex:1">Changer de séance</button></div>';
   document.getElementById("btnAbandonSeance").addEventListener("click", ()=>askConfirm("Abandonner la séance en cours ? Elle ne sera pas enregistrée.", closeActiveSeance, "Abandonner"));
   document.getElementById("btnShowPrograms").addEventListener("click", e=>{
@@ -3521,6 +3529,7 @@ function renderSeance(){
   document.getElementById("btnEndSeance").addEventListener("click", endSeance);
   const drawFeel = ()=>renderFeelRow(document.getElementById("sesFeel"), activeSeance.feel||null, v=>{ activeSeance.feel = v; persistActive(); drawFeel(); });
   drawFeel();
+  growText(document.getElementById("sesNote"));
   document.getElementById("sesNote").addEventListener("input", e=>{ activeSeance.note = e.target.value.slice(0,1000); persistActiveSoon(); });
   renderExercises();
   updateSessionProgress();
@@ -3871,7 +3880,7 @@ function renderSeanceHistory(){
       const right = isSport ? fmt(s.min||0)+' min · '+fmt(s.kcal||0)+' kcal' : done+'/'+exArr.length+' exos faits';
       const editing = histNoteEdit===s.id;
       const noteHtml = editing
-        ? '<div class="feel-row" data-hfeel="'+s.id+'"></div><textarea class="ses-note" data-hnote="'+s.id+'" maxlength="1000" placeholder="Ton ressenti, ce que tu as pensé de ta séance…">'+escapeHtml(s.note||"")+'</textarea><div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-ghost btn-sm" data-hcancel="1">Annuler</button><button class="btn btn-primary btn-sm" data-hsave="'+s.id+'">Enregistrer</button></div>'
+        ? '<div class="feel-row" data-hfeel="'+s.id+'"></div><textarea class="ses-note" data-hnote="'+s.id+'" maxlength="1000" placeholder="Une note sur ta séance ?" aria-label="Note" rows="1">'+escapeHtml(s.note||"")+'</textarea><div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-ghost btn-sm" data-hcancel="1">Annuler</button><button class="btn btn-primary btn-sm" data-hsave="'+s.id+'">Enregistrer</button></div>'
         : (s.note ? '<div class="hist-note" data-notr>'+escapeHtml(s.note)+'</div>' : '')+'<button class="hist-edit" data-hedit="'+s.id+'">'+(s.note||s.feel ? 'Modifier mon ressenti' : '+ Ajouter un commentaire')+'</button>';
       return '<details class="hist-item" data-hid="'+s.id+'"'+(histOpen.has(s.id)||editing?' open':'')+'><summary><span class="ht-title">'+escapeHtml(s.title||"Séance")+(s.feel?'<span class="hist-feel">'+feelEmoji(s.feel)+'</span>':'')+'</span><span class="ht-date">'+dateStr+'</span></summary>'+
         '<div class="hist-ex">'+right+'</div>'+(isSport?'':'<div class="hist-ex">'+exLine+'</div>')+noteHtml+'<button type="button" class="hist-edit" data-delhist="'+s.id+'">Supprimer</button></details>';
@@ -3880,6 +3889,7 @@ function renderSeanceHistory(){
     el.querySelectorAll("details[data-hid]").forEach(x=>x.addEventListener("toggle", ()=>{ if(x.open) histOpen.add(x.dataset.hid); else histOpen.delete(x.dataset.hid); }));
     el.querySelectorAll("[data-hedit]").forEach(b=>b.addEventListener("click", ()=>{ histNoteEdit = b.dataset.hedit; const s = seanceHistory.find(x=>x.id===histNoteEdit); histFeelDraft = s ? (s.feel||null) : null; renderSeanceHistory(); }));
     el.querySelectorAll("[data-hcancel]").forEach(b=>b.addEventListener("click", ()=>{ histNoteEdit = null; renderSeanceHistory(); }));
+    el.querySelectorAll("[data-hnote]").forEach(growText);
     el.querySelectorAll("[data-hfeel]").forEach(row=>{ const draw = ()=>renderFeelRow(row, histFeelDraft, v=>{ histFeelDraft = v; draw(); }); draw(); });
     el.querySelectorAll("[data-hsave]").forEach(b=>b.addEventListener("click", ()=>{
       const s = seanceHistory.find(x=>x.id===b.dataset.hsave); if(!s) return;

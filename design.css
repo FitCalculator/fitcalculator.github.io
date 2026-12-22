@@ -290,6 +290,8 @@ body:has(.sheet-overlay.open) .rest-timer{visibility:hidden}
 .sheet select{appearance:none;-webkit-appearance:none;padding-right:24px!important;background:linear-gradient(45deg,transparent 50%,var(--sub) 50%) right 7px center/7px 7px no-repeat,linear-gradient(-45deg,transparent 50%,var(--sub) 50%) right 0 center/7px 7px no-repeat!important}
 .sheet select option,.sheet select optgroup{background:var(--bg2);color:var(--ink)}
 .sheet textarea{resize:none}
+/* un champ de texte a la hauteur de ce qu'on y écrit : le texte reste posé sur son trait (growText dans app.js quand field-sizing manque) */
+#mText,.ses-note{field-sizing:content;resize:none;min-height:48px;line-height:1.4;overflow:hidden;display:block}
 
 .f-title{font-size:14px;font-weight:600;color:var(--ink);margin:26px 0 2px}
 .sheet-head+.f-title{margin-top:0}
@@ -341,7 +343,7 @@ body:has(.sheet-overlay.open) .rest-timer{visibility:hidden}
 
 /* ajouter un repas */
 .sheet .quick-wrap .chip,.sheet .qchip{border-radius:8px;background:var(--track);border:0}
-.sheet .ses-note{min-height:52px;margin-top:8px}
+.sheet .ses-note{margin-top:8px}
 
 /* profil : informations en lecture seule */
 .list-card{margin:0 0 12px}

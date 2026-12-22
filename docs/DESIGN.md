@@ -1,4 +1,4 @@
-# Design de Fitcalculator (v114, 22/12/2026)
+# Design de Fitcalculator (v116, 22/12/2026)
 
 L'essentiel : une action principale par écran, une seule couleur vive (orange), un vrai blanc ou un vrai noir, des gris neutres.
 
@@ -69,6 +69,7 @@ Cinq étapes, une ou deux phrases chacune : calories restantes, ajouter un alime
 | v113 | [#30](https://github.com/FitCalculator/fitcalculator.github.io/pull/30) | Tuto refait : 5 étapes au lieu de 15, adapté aux nouveaux écrans |
 | v114 | [#31](https://github.com/FitCalculator/fitcalculator.github.io/pull/31) | « Nouveau complément » propose les produits de toutes les marques d'Open Food Facts en tapant leur nom |
 | v115 | [#32](https://github.com/FitCalculator/fitcalculator.github.io/pull/32) | Repas écrit en une phrase : « poulet cuit avec 1 cas d'huile » = le poulet une seule fois et l'huile à part ; plus aucune mention de source ni de calcul sous les aliments (sources citées dans Confidentialité) |
+| v116 | [#33](https://github.com/FitCalculator/fitcalculator.github.io/pull/33) | Le texte des notes et du repas est posé sur son trait, le champ grandit avec le texte ; explication retirée de « Sport ou cardio » |
 
 ## Avant de modifier
 

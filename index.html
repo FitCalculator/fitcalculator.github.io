@@ -309,7 +309,7 @@ body.in-seance #sportCard, body.in-seance #sesHistCard, body.in-seance #sesProgC
 .meal-group .meal-item{border-top:none;padding:6px 0}
 .mt-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0 8px}
 .mt-row .chip{text-align:center;padding:8px 4px;font-size:12.5px}
-#mText{min-height:84px;resize:vertical;font-size:16px;line-height:1.4}
+#mText{font-size:16px;line-height:1.4}
 .mi-row{display:grid;grid-template-columns:1fr 74px 62px 26px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .mi-row .mi-n{font-size:14px;min-width:0;overflow-wrap:anywhere}
 .mi-row .mi-src{font-size:11px;color:var(--sub);display:block}
@@ -801,19 +801,19 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=115" as="script">
-<link rel="preload" href="data/foods.js?v=115" as="script">
-<link rel="preload" href="data/exercises.js?v=115" as="script">
-<link rel="preload" href="data/exercise-figures.js?v=115" as="script">
-<link rel="preload" href="nutrition.js?v=115" as="script">
-<link rel="preload" href="journal.js?v=115" as="script">
-<link rel="preload" href="recherche-aliments.js?v=115" as="script">
-<link rel="preload" href="produits.js?v=115" as="script">
-<link rel="preload" href="coach-repas.js?v=115" as="script">
-<link rel="preload" href="app.js?v=115" as="script">
+<link rel="preload" href="data/i18n-en.js?v=116" as="script">
+<link rel="preload" href="data/foods.js?v=116" as="script">
+<link rel="preload" href="data/exercises.js?v=116" as="script">
+<link rel="preload" href="data/exercise-figures.js?v=116" as="script">
+<link rel="preload" href="nutrition.js?v=116" as="script">
+<link rel="preload" href="journal.js?v=116" as="script">
+<link rel="preload" href="recherche-aliments.js?v=116" as="script">
+<link rel="preload" href="produits.js?v=116" as="script">
+<link rel="preload" href="coach-repas.js?v=116" as="script">
+<link rel="preload" href="app.js?v=116" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="design.css?v=115">
+<link rel="stylesheet" href="design.css?v=116">
 <script>/* thème avant l'ouverture du compte : dernier choix connu, sinon celui du téléphone (évite l'éclair blanc) */
 (function(){ var m = null; try{ m = localStorage.getItem("fc_mode"); }catch(e){}
 document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; })();</script>
@@ -1035,8 +1035,7 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <div class="hint" id="spDurHint"></div>
       <h4 class="f-title">Ton ressenti</h4>
       <div class="feel-row" id="spFeel"></div>
-      <textarea id="spNote" class="ses-note" maxlength="1000" placeholder="Une note sur ta séance ?" aria-label="Note"></textarea>
-      <p class="hint">Compte comme une séance de la semaine. Calories estimées avec le Compendium des activités physiques (2024), sans compter ce que tu brûles déjà au repos.</p>
+      <textarea id="spNote" rows="1" class="ses-note" maxlength="1000" placeholder="Une note sur ta séance ?" aria-label="Note"></textarea>
       <div class="f-foot">
         <div class="f-sum" id="spEst" aria-live="polite"></div>
         <button class="btn btn-primary" id="spSave">Enregistrer</button>
@@ -1372,7 +1371,7 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
     <div class="sheet-head"><h3>Ajouter un repas</h3><button class="sheet-close" data-close="sheetMeal">✕</button></div>
     <div class="mt-row" id="mealTypeRow"></div>
     <label for="mText">Qu'as-tu mangé ?</label>
-    <textarea id="mText" placeholder="Ex : 200g riz basmati, 150g poulet, 1 c.à.s huile d'olive, 1 yaourt grec, 1 banane"></textarea>
+    <textarea id="mText" rows="3" placeholder="Ex : 200g riz basmati, 150g poulet, 1 c.à.s huile d'olive, 1 yaourt grec, 1 banane"></textarea>
     <button class="btn btn-primary btn-block" id="mAnalyze" style="margin-top:8px">Calculer</button>
     <div class="hint" id="mStatus">Un aliment par virgule ou par ligne. Sans quantité, j'estime une portion normale.</div>
     <div id="mItems"></div>
@@ -1422,9 +1421,9 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=115","data/foods.js?v=115","data/exercises.js?v=115","data/exercise-figures.js?v=115","nutrition.js?v=115","journal.js?v=115","recherche-aliments.js?v=115","produits.js?v=115","coach-repas.js?v=115","app.js?v=115"]</script>
-<script src="sync.js?v=115"></script>
-<script src="erreurs.js?v=115"></script>
-<script src="auth.js?v=115"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=116","data/foods.js?v=116","data/exercises.js?v=116","data/exercise-figures.js?v=116","nutrition.js?v=116","journal.js?v=116","recherche-aliments.js?v=116","produits.js?v=116","coach-repas.js?v=116","app.js?v=116"]</script>
+<script src="sync.js?v=116"></script>
+<script src="erreurs.js?v=116"></script>
+<script src="auth.js?v=116"></script>
 </body>
 </html>
