@@ -745,7 +745,6 @@ nav.tabbar button.active{transform:scale(1.04)}
 .pg-legend i.bar{width:9px;height:9px;border:none;border-radius:2px;background:var(--ember)}
 .pg-ex{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px}
 .pg-sum{font-size:13px;color:var(--sub);margin-top:8px;line-height:1.5}.pg-sum b{color:var(--ink)}
-.err-item{border-top:1px solid var(--line);padding:8px 0;font-size:12.5px}.err-item b{display:block;font-size:13px;word-break:break-word}.err-item span{color:var(--sub)}
 
 .mg-head{gap:8px}
 .mg-star{margin-left:auto;width:34px;height:34px;flex:none;display:grid;place-items:center;border:none;background:none;border-radius:50%;cursor:pointer;color:var(--sub);-webkit-tap-highlight-color:transparent}
@@ -822,18 +821,18 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=104" as="script">
-<link rel="preload" href="data/foods.js?v=104" as="script">
-<link rel="preload" href="data/exercises.js?v=104" as="script">
-<link rel="preload" href="data/exercise-figures.js?v=104" as="script">
-<link rel="preload" href="nutrition.js?v=104" as="script">
-<link rel="preload" href="journal.js?v=104" as="script">
-<link rel="preload" href="recherche-aliments.js?v=104" as="script">
-<link rel="preload" href="coach-repas.js?v=104" as="script">
-<link rel="preload" href="app.js?v=104" as="script">
+<link rel="preload" href="data/i18n-en.js?v=105" as="script">
+<link rel="preload" href="data/foods.js?v=105" as="script">
+<link rel="preload" href="data/exercises.js?v=105" as="script">
+<link rel="preload" href="data/exercise-figures.js?v=105" as="script">
+<link rel="preload" href="nutrition.js?v=105" as="script">
+<link rel="preload" href="journal.js?v=105" as="script">
+<link rel="preload" href="recherche-aliments.js?v=105" as="script">
+<link rel="preload" href="coach-repas.js?v=105" as="script">
+<link rel="preload" href="app.js?v=105" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="design.css?v=104">
+<link rel="stylesheet" href="design.css?v=105">
 <script>/* thème avant l'ouverture du compte : dernier choix connu, sinon celui du téléphone (évite l'éclair blanc) */
 (function(){ var m = null; try{ m = localStorage.getItem("fc_mode"); }catch(e){}
 document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; })();</script>
@@ -1265,11 +1264,6 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <div class="acct-sep"></div>
       <button type="button" class="btn btn-ghost btn-block" id="btnLogout">Se déconnecter</button>
     </div>
-    <div class="set-sec" id="errSection" hidden>
-      <div class="set-title">Erreurs de l'app (admin)</div>
-      <div class="hint">Tu reçois une notification quand l'app plante chez quelqu'un. Les 15 dernières :</div>
-      <div id="errList"></div>
-    </div>
     <div class="set-sec">
       <div class="set-title">Mes données</div>
       <button type="button" class="btn btn-ghost btn-block" id="btnExport">Exporter mes données (fichier JSON)</button>
@@ -1441,8 +1435,8 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=104","data/foods.js?v=104","data/exercises.js?v=104","data/exercise-figures.js?v=104","nutrition.js?v=104","journal.js?v=104","recherche-aliments.js?v=104","coach-repas.js?v=104","app.js?v=104"]</script>
-<script src="sync.js?v=104"></script>
-<script src="auth.js?v=104"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=105","data/foods.js?v=105","data/exercises.js?v=105","data/exercise-figures.js?v=105","nutrition.js?v=105","journal.js?v=105","recherche-aliments.js?v=105","coach-repas.js?v=105","app.js?v=105"]</script>
+<script src="sync.js?v=105"></script>
+<script src="auth.js?v=105"></script>
 </body>
 </html>

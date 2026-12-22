@@ -1,4 +1,4 @@
-# Design de Fitcalculator (v104, 22/12/2026)
+# Design de Fitcalculator (v105, 22/12/2026)
 
 L'essentiel : une action principale par écran, une seule couleur vive (orange), un vrai blanc ou un vrai noir, des gris neutres.
 
@@ -54,6 +54,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 | v102 | [#19](https://github.com/FitCalculator/fitcalculator.github.io/pull/19) | Unité (g ou kcal) à côté de chaque chiffre dans les repas, listes déroulantes lisibles en mode sombre |
 | v103 | [#20](https://github.com/FitCalculator/fitcalculator.github.io/pull/20) | Scan du code-barres dans « Nouveau complément » : nom, dose et macros de la marque |
 | v104 | [#21](https://github.com/FitCalculator/fitcalculator.github.io/pull/21) | Pendant la séance, un exercice rempli se replie sur une ligne ; même gris pour toutes les cartes de séance ; « Comment on calcule » retiré du Profil |
+| v105 | [#22](https://github.com/FitCalculator/fitcalculator.github.io/pull/22) | Liste des erreurs retirée de Paramètres : elle se lit dans Supabase, table `app_errors` |
 
 ## Avant de modifier
 
