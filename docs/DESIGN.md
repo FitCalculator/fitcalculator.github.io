@@ -51,7 +51,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 | v99 | [#16](https://github.com/FitCalculator/fitcalculator.github.io/pull/16) | Séances, Profil et leurs fenêtres |
 | v100 | [#17](https://github.com/FitCalculator/fitcalculator.github.io/pull/17) | Écrans simplifiés, défauts d'affichage corrigés, vrai blanc et vrai noir |
 | v101 | [#18](https://github.com/FitCalculator/fitcalculator.github.io/pull/18) | « Pas et cardio » passe d'Aujourd'hui à Séances, « Coach calories » retiré de Progrès, compléments sur Aujourd'hui, pages de saisie redessinées, objectifs et mensurations dans une seule fenêtre |
-| v102 | [#19](https://github.com/FitCalculator/fitcalculator.github.io/pull/19) | Unité (g ou kcal) à côté de chaque chiffre dans les repas |
+| v102 | [#19](https://github.com/FitCalculator/fitcalculator.github.io/pull/19) | Unité (g ou kcal) à côté de chaque chiffre dans les repas, listes déroulantes lisibles en mode sombre |
 
 ## Avant de modifier
 
