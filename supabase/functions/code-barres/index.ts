@@ -29,8 +29,8 @@ async function lookup(code: string) {
 
 type Row = Record<string, unknown>;
 async function share(row: Row, code: string, uid: string) {
-  const { data: old } = await admin.from("foods").select("reported_at").eq("barcode", code).maybeSingle();
-  if (old) return old.reported_at ? { ok: false, reason: "reported" } : { ok: true };
+  const { data: old } = await admin.from("foods").select("id").eq("barcode", code).maybeSingle();
+  if (old) return { ok: true };
   const fields = "product_name,product_name_fr,product_name_en,abbreviated_product_name,generic_name_fr,generic_name,brands,quantity,nutriments,serving_quantity,serving_size";
   const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?product_type=all&fields=${fields}`, { signal: AbortSignal.timeout(9000), headers: { "User-Agent": "Fitcalculator (https://fitcalculator.github.io)" } });
   if (!r.ok && r.status !== 404) return { ok: false, reason: "source" };

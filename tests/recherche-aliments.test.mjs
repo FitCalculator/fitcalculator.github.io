@@ -83,3 +83,11 @@ test("classement : tous les mots doivent y être, la marque, le début du nom et
   assert.equal(names("yaourt")[0], "Yaourt à la grecque nature");   // le produit nature passe devant quand rien n'est précisé
   assert.equal(names("grec yaourt")[0], "Grec yaourt aux fruits");
 });
+
+test("quantité écrite après le nom : « pain de mie Jacquet 3 tranches »", () => {
+  for (const q of ["3 tranches de pain de mie Jacquet", "pain de mie Jacquet 3 tranches", "trois tranches de pain de mie Jacquet"]) {
+    const r = R.parsePart(q);
+    assert.deepEqual([r.name, r.unit, r.n], ["pain de mie Jacquet", "tranche", 3], q);
+  }
+  assert.equal(R.parsePart("pizza 4 fromages").name, "pizza 4 fromages");
+});

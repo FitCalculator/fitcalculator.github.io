@@ -137,7 +137,7 @@
       list: async () => {
         const all = [], page = 1000;
         for(let from = 0; from < 50000; from += page){
-          const r = await sb.from("foods").select("name,kcal,protein,carbs,fat,fiber,serving,unit,estimated,state,source,barcode").order("name").order("id").range(from, from + page - 1);
+          const r = await sb.from("foods").select("name,kcal,protein,carbs,fat,fiber,serving,unit,estimated,state,source,barcode,corrected_at").order("name").order("id").range(from, from + page - 1);
           if(r.error) throw r.error;
           all.push(...(r.data || []));
           if((r.data || []).length < page) break;
@@ -154,8 +154,11 @@
         const r = await sb.rpc("food_submit", { p_barcode: row.barcode, p_name: row.name, p_kcal: row.kcal, p_protein: row.protein, p_carbs: row.carbs, p_fat: row.fat, p_serving: row.serving, p_unit: row.unit, p_confirm: !!confirm });
         if(r.error) throw r.error; return r.data || {};
       },
-      status: async code => { const r = await sb.rpc("food_status", { p_barcode: code }); if(r.error) throw r.error; return r.data; },
-      report: async code => { const r = await sb.rpc("food_report", { p_barcode: code }); if(r.error) throw r.error; return r.data || {}; },
+      // « valeurs fausses » : un ticket à vérifier dans la base (food_reports), avec les bonnes valeurs pour 100 g si la personne les a
+      report: async (code, v) => {
+        const r = await sb.rpc("food_report", Object.assign({ p_barcode: code }, v ? { p_kcal: v.k, p_protein: v.p, p_carbs: v.c, p_fat: v.f } : {}));
+        if(r.error) throw r.error; return r.data || {};
+      },
       // nom et marque trouvés sur internet (fonction code-barres), ou null
       lookup: async code => {
         const { data, error } = await sb.functions.invoke("code-barres", { body: { code } });

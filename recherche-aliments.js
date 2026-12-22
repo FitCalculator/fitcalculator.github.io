@@ -184,6 +184,8 @@ function parsePart(part){
   let grams = null, count = null, spoon = null;
   // « omelette de 3 œufs » / « omelette 3 oeufs » → poids de l'omelette
   t = t.replace(/^(?:une?\s+)?omelette\s+(?:de\s+|a\s+|à\s+)?(\d+)\s*(?:oeufs?|œufs?)\b/i, (m0,n)=>(Number(n)*55)+"g omelette");
+  // « pain de mie 3 tranches » → « 3 tranches de pain de mie »
+  t = t.replace(/^([^\d].*?)[\s:]+(\d+(?:[.,]\d+)?)\s*(tranches?|poign[eé]es?|bols?|verres?|tasses?|scoops?|doses?|pots?|portions?|parts?|carr[eé]s?|morceaux?|slices?|pieces?)$/i, "$2 $3 de $1");
   let m = t.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|gr|grammes?|grams?|ml|cl|l)\b\.?\s*(?:de |d'|d’|of )?(.*)$/i);
   if(m){
     const n = parseFloat(m[1].replace(",", ".")), u = m[2].toLowerCase();
