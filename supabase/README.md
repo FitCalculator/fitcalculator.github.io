@@ -12,5 +12,5 @@ Toute modification de la base en ligne doit être ajoutée ici sous forme d'un n
 ## Edge Functions (`functions/`)
 
 - `functions/ai` : coach IA via OpenRouter (modèles gratuits `:free` uniquement). Les clés sont des secrets Supabase (`GEMMA_API_KEY_31B`, `GEMMA_API_KEY`), jamais dans ce dépôt. Quota quotidien via `AI_DAILY_LIMIT` et la fonction SQL `ai_take_quota`.
-- `functions/code-barres` : nom et marque d'un produit absent de la base commune et d'Open Food Facts, via UPCitemdb (gratuit, sans clé, 100 recherches par jour pour toute l'app).
+- `functions/code-barres` : nom et marque d'un produit absent de la base commune et d'Open Food Facts, via UPCitemdb (gratuit, sans clé, 100 recherches par jour pour toute l'app) ; ajoute aussi à la base commune les fiches Open Food Facts, après les avoir relues à la source.
 - `functions/send-reminders` : rappels par notification push (secrets lus via la fonction SQL `fc_push_secrets`).

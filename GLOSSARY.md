@@ -18,4 +18,6 @@ Les mots du domaine, tels qu'ils sont employés dans l'app et dans le code. À r
 - **Saisie libre** : texte tapé comme « 200 g de riz, 2 œufs », découpé par `parsePart` puis relié à un aliment par `bestFoodMatch`.
 - **File hors ligne** : écritures en attente de réseau, gardées sur l'appareil (`sync.js`).
 - **Coach** : l'assistant IA (Edge Function `ai`), modèles gratuits uniquement.
-- **Base commune** : table Supabase `foods`, lue par tous les comptes. Tout produit scanné y va dès que ses macros sont complètes et cohérentes (`sharedFoodRow`) ; un produit déjà présent n'est ni doublé ni écrasé. Un aliment saisi à la main reste dans le compte.
+- **Base commune** : table Supabase `foods`, lue par tous les comptes. Une fiche Open Food Facts complète y va tout de suite, relue à la source par la fonction `code-barres`. Aucun compte n'y écrit directement.
+- **Saisie en attente** : produit scanné saisi à la main, visible par son auteur seulement. Il rejoint la base commune quand `food_votes_needed()` comptes (10) ont saisi les mêmes valeurs. Ce seuil est défini uniquement dans la base.
+- **Signalement** : « Valeurs fausses » retire un produit de la base commune jusqu'à une nouvelle vérification (une fois par compte et par produit, 5 par jour).

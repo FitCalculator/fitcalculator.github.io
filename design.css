@@ -417,3 +417,7 @@ select :is(option,optgroup){background-color:var(--bg2);color:var(--ink)}
 .ex-fold .ex-sum{display:block;grid-column:2;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #exerciseList .ex-card.ex-done{opacity:1}
 #exerciseList{overflow-anchor:none}
+
+/* message après la saisie d'un produit scanné */
+.scan-note{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;margin:auto;max-width:520px;padding:14px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:15px;line-height:1.4;opacity:0;visibility:hidden;transition:opacity .2s}
+.scan-note.show{opacity:1;visibility:visible}

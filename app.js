@@ -129,15 +129,24 @@ refreshFoodDatalist();
 loadCiqual();
 let sharedLoaded = false;
 const shareTried = new Set(); // codes déjà envoyés depuis l'ouverture de l'appli
-/* règle d'or : tout produit scanné rejoint la base commune, pour que chacun le retrouve avec sa marque et ses macros */
-function shareScan(f){
-  const row = window.fcShared && f.barcode ? sharedFoodRow(f) : null;
-  if(!row || shareTried.has(row.barcode) || baseFoods.some(b=>b.barcode===row.barcode)) return;
+/* règle d'or : tout produit scanné rejoint la base commune, pour que chacun le retrouve avec sa marque et ses macros.
+   Une fiche Open Food Facts y va tout de suite ; une saisie à la main (typed) attend que d'autres comptes saisissent
+   les mêmes valeurs (seuil : food_votes_needed, dans la base). Une estimation de l'IA ou une moyenne reste privée. */
+function shareScan(f, confirm){
+  const row = window.fcShared && f.barcode && !f.nog && f.source!=="iafix" ? sharedFoodRow(f) : null;
+  if(!row || (!confirm && shareTried.has(row.barcode)) || baseFoods.some(b=>b.barcode===row.barcode)) return Promise.resolve(null);
   shareTried.add(row.barcode);
-  window.fcShared.add(row).catch(e=>{
+  const send = f.typed ? window.fcShared.submit(row, confirm)
+    : window.fcShared.add(row).then(r=>{
+        if(r.reason==="unverified") return window.fcShared.submit(row, false);   // pas (ou plus) la fiche d'Open Food Facts
+        if(r.reason==="source" || r.reason==="network") shareTried.delete(row.barcode);
+        return r;
+      });
+  return send.catch(e=>{
     shareTried.delete(row.barcode); // réessayé à la prochaine ouverture (shareMissingScans)
     const m = String(e && e.message || e);
-    if(window.fcReport && !/fetch|network|load failed/i.test(m)) window.fcReport("Base commune : "+m+" ("+row.barcode+")");
+    if(window.fcReport && !/fetch|network|load failed|send a request/i.test(m)) window.fcReport("Base commune : "+m+" ("+row.barcode+")");
+    return null;
   });
 }
 /* produits scannés hors ligne, ou jamais arrivés dans la base commune */
@@ -1134,10 +1143,11 @@ async function onScanCode(code){
   // un complément a aussi besoin de la dose : sans elle, on relit la fiche du produit
   if(known && (!forSupp || known.serving || known.unit)){ use(known); return; }
   const still = ()=>scanBusy && document.getElementById("sheetScan").classList.contains("open"); // fenêtre fermée entre-temps : on n'ouvre rien
+  const status = window.fcShared ? withTimeout(window.fcShared.status(code), 6000).catch(()=>null) : Promise.resolve(null);
   try{
     const r = await withTimeout(fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?product_type=all&fields=product_name,product_name_fr,product_name_en,abbreviated_product_name,generic_name_fr,generic_name,brands,quantity,nutriments,serving_quantity"), 9000);
     if(!r) throw new Error("timeout");
-    const j = await r.json();
+    const j = await r.json(), st = await status;
     if(!still()) return;
     const pr = j && j.product;
     const { miss, ...label } = offLabel(pr);
@@ -1145,7 +1155,9 @@ async function onScanCode(code){
     const named = !!(pr && ["product_name_fr","product_name","product_name_en","abbreviated_product_name","generic_name_fr","generic_name"].some(x=>String(pr[x]||"").trim()));
     // un complément sans valeurs (créatine, vitamines) reste utile pour son nom et sa dose ;
     // pour un aliment sans kcal, l'IA peut les compléter si le produit a un nom et au moins une autre valeur
-    const usable = pr && (!miss.includes("k") || (named && (forSupp || (sampleFn && miss.length < 4))));
+    // signalé « valeurs fausses » : la fiche d'Open Food Facts ne suffit plus, il faut recopier le paquet
+    const reported = !!(st && st.reported);
+    const usable = pr && !reported && (!miss.includes("k") || (named && (forSupp || (sampleFn && miss.length < 4))));
     if(!usable){
       if(!barcodeOk(code)){ scanBusy = false; setScanMsg("Code "+code+" introuvable : vérifie les chiffres.", true); return; }
       scanBusy = true;
@@ -1155,7 +1167,7 @@ async function onScanCode(code){
       else try{ hit = window.fcShared ? await withTimeout(window.fcShared.lookup(code), 9000) : null; }catch(e){}
       if(!still()) return;
       closeSheet("sheetScan");
-      if(forSupp) newScannedSupp(code, hit); else newScannedFood(code, hit);
+      if(forSupp) newScannedSupp(code, hit, st); else newScannedFood(code, hit, st);
       return;
     }
     const food = Object.assign({ name:scanProductName(pr, code).slice(0,70) }, label, { barcode:code });
@@ -1189,11 +1201,56 @@ function scanProductName(pr, code){
 }
 let scannedFood = null;
 /* produit scanné dont l'étiquette était incomplète : enregistré avec les valeurs que la personne a complétées (pour 100 g) */
-function saveTypedScan(food, name, vals){
+function saveTypedScan(food, name, vals, average){
   if(customFoods.some(x=>x.barcode===food.barcode) || baseFoods.some(x=>x.barcode===food.barcode)) return false;
   if(!MACRO_KEYS.every(x=>typeof vals[x]==="number" && isFinite(vals[x]) && vals[x]>=0)) return false;
-  saveCustomFood({ name:String(name).slice(0,70), k:vals.k, p:vals.p, c:vals.c, f:vals.f, fb:food.fb, barcode:food.barcode, serving:food.serving, unit:food.unit, source:"user" });
+  // nog : des valeurs moyennes ne sont pas celles de la marque, elles restent dans ce compte
+  saveCustomFood({ name:String(name).slice(0,70), k:vals.k, p:vals.p, c:vals.c, f:vals.f, fb:food.fb, barcode:food.barcode, serving:food.serving, unit:food.unit, source:"user", typed:true, nog:average || undefined });
   return true;
+}
+function typedScanToast(r){
+  const el = document.getElementById("scanNote"); clearTimeout(typedScanToast.t);
+  el.textContent = r.shared ? "Vérifié : ce produit est maintenant visible par tout le monde."
+    : "Enregistré pour toi. Visible par tous quand "+r.needed+" personnes auront saisi les mêmes valeurs ("+r.votes+" sur "+r.needed+").";
+  el.classList.add("show"); typedScanToast.t = setTimeout(()=>el.classList.remove("show"), 6000);
+}
+/* chiffres impossibles : refusés une fois, puis gardés pour cette personne seulement si elle insiste */
+let oddOnce = "";
+function refuseOdd(name, vals, hintId){
+  if(!macroIssue(Object.assign({ name }, vals))) return false;
+  const sig = JSON.stringify([name, vals]);
+  if(oddOnce===sig){ oddOnce = ""; return false; }
+  oddOnce = sig;
+  const h = document.getElementById(hintId); h.style.display = "";
+  h.textContent = "⚠ Chiffres impossibles : les calories ne correspondent pas aux macros. Vérifie l'étiquette. Si tu enregistres quand même, ce produit restera visible par toi seul.";
+  h.scrollIntoView({ block:"center" });
+  return true;
+}
+/* « Valeurs fausses » : retire le produit de la base commune jusqu'à une nouvelle vérification */
+let reportFood = null;
+function showReport(btnId, f){
+  const b = document.getElementById(btnId), on = !!(f && f.barcode && window.fcShared && baseFoods.some(x=>x.barcode===f.barcode));
+  reportFood = on ? f : null; b.style.display = on ? "" : "none"; b.dataset.sure = ""; b.textContent = "Valeurs fausses ?";
+}
+async function reportShared(btnId, hintId, after){
+  const b = document.getElementById(btnId), f = reportFood, h = document.getElementById(hintId); if(!f) return;
+  if(!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "Confirmer : retirer ce produit pour tout le monde"; return; }
+  b.disabled = true; let r = null;
+  try{ r = await window.fcShared.report(f.barcode); }catch(e){}
+  b.disabled = false; h.style.display = "";
+  if(!r || !r.ok){
+    b.style.display = "none";
+    h.textContent = !r ? "Signalement impossible pour le moment (connexion ?). Réessaie plus tard." : r.reason==="deja" ? "Tu as déjà signalé ce produit." : r.reason==="quota" ? "5 signalements par jour au maximum : réessaie demain." : "Ce produit n'est déjà plus dans la base commune.";
+    return;
+  }
+  baseFoods = baseFoods.filter(x=>x.barcode!==f.barcode);
+  customFoods.filter(x=>x.barcode===f.barcode).forEach(x=>cloudTry(()=>db.doc("data/users/"+userId+"/lists/custom-foods/"+x.id).delete()));
+  customFoods = customFoods.filter(x=>x.barcode!==f.barcode);
+  try{ const d = JSON.parse(localStorage.getItem(LS_KEY)||"{}"); d.customFoods = customFoods; localStorage.setItem(LS_KEY, JSON.stringify(d)); }catch(e){}
+  fibIdx = null; refreshFoodDatalist();
+  b.style.display = "none"; reportFood = null;
+  after(f);
+  h.textContent = "Merci, produit retiré de la base commune. Recopie les valeurs du paquet : il reviendra quand assez de personnes auront saisi les mêmes.";
 }
 function useScannedFood(f){
   closeSheet("sheetMeal");
@@ -1204,16 +1261,17 @@ function useScannedFood(f){
   scannedFood = f;
   document.getElementById("fMatchHint").textContent = "✓ Produit scanné · valeurs pour 100 g (Open Food Facts)"+(f.serving && !f.unit ? " · portion indiquée sur le paquet : "+f.serving+" g" : "")+". Ajuste la quantité si besoin. Le nom est modifiable : il sera retenu pour ce code-barres.";
 }
-/* aliment sans fiche complète : son nom et les valeurs du paquet, saisis une fois, vont dans la base commune */
-function newScannedFood(code, hit){
+/* aliment sans fiche complète : son nom et les valeurs du paquet, saisis une fois ; partagés une fois confirmés par d'autres */
+function newScannedFood(code, hit, st){
   closeSheet("sheetMeal");
   openSingleFoodSheet();
   scannedFood = { barcode:code, unknown:true, name:"" };
   if(hit) document.getElementById("fName").value = hit.brand && !normTxt(hit.name).includes(normTxt(hit.brand)) ? hit.name+" – "+hit.brand : hit.name;
   const h = document.getElementById("fMatchHint");
   h.style.display = "";
-  h.textContent = (hit ? "Trouvé sur internet, sans ses macros. Vérifie le nom et recopie les valeurs pour 100 g du paquet"
-    : "Introuvable, même sur internet. Écris son nom avec la marque et les valeurs pour 100 g du paquet")+" : le prochain scan le trouvera, pour toi et pour les autres. Un complément se scanne depuis « Compléments ».";
+  h.textContent = (st && st.reported ? "Ses valeurs ont été signalées comme fausses. Recopie celles du paquet, pour 100 g."
+    : hit ? "Trouvé sur internet, sans ses macros. Vérifie le nom et recopie les valeurs pour 100 g du paquet."
+    : "Introuvable, même sur internet. Écris son nom avec la marque et les valeurs pour 100 g du paquet.")+trustNote(st)+" Un complément se scanne depuis « Compléments ».";
 }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-openscan]"); if(b) openScan(b.dataset.openscan); });
 document.getElementById("scanGo").addEventListener("click", ()=>{ scanBusy = false; onScanCode(document.getElementById("scanCode").value); });
@@ -2311,6 +2369,7 @@ function applyFoodMatch(f){
   document.getElementById("fMatchHint").textContent = (f.custom ? (f.source==="user" ? "✓ Déjà enregistré par toi — valeurs /100g réutilisées" : "✓ Déjà estimé précédemment ("+(f.state||"cuit")+") — réutilisé automatiquement") : f.shared && f.source!=="base" ? "✓ Trouvé dans la base commune (ajouté par un utilisateur, valeurs /100g)"+(f.estimated ? " · macros estimées par l'IA, vérifie le paquet" : "") : "✓ Trouvé dans la base alimentaire ("+(f.state||(guessState(f.name)))+", valeurs /100g remplies automatiquement)");
   document.getElementById("btnAiEstimate").style.display = "none";
   document.getElementById("fStateRow").style.display = "none";
+  showReport("fReport", f);
   updateFoodPreview();
   if(needsMacroFix(f)) setTimeout(()=>fixFoodSheet(f), 0);
 }
@@ -2359,7 +2418,7 @@ function onFoodNameInput(){
     applyFoodMatch(exact);
     return;
   }
-  document.getElementById("fMatchHint").style.display = "none";
+  document.getElementById("fMatchHint").style.display = "none"; showReport("fReport", null);
   const matches = matchFoods(name, 6);
   renderSuggest(matches);
   const showAi = name.trim().length>=2 && sampleFn;
@@ -2443,7 +2502,7 @@ function renameScannedFood(old, name){
   const oldId = slugify(old.name);
   customFoods = customFoods.filter(x=>!(x.barcode===old.barcode && x.id!==slugify(name)));
   if(oldId !== slugify(name)) cloudTry(()=>db.doc("data/users/"+userId+"/lists/custom-foods/"+oldId).delete());
-  saveCustomFood({ name, k:old.k, p:old.p, c:old.c, f:old.f, barcode:old.barcode, serving:old.serving, unit:old.unit, aliases:[old.name], source:"user" });
+  saveCustomFood({ name, k:old.k, p:old.p, c:old.c, f:old.f, barcode:old.barcode, serving:old.serving, unit:old.unit, typed:old.typed, nog:old.nog, aliases:[old.name], source:"user" });
 }
 function saveCustomFood(f){
   const id = slugify(f.name);
@@ -2454,7 +2513,7 @@ function saveCustomFood(f){
   if(f.fixedFrom) entry.fixedFrom = f.fixedFrom;
   fibIdx = null; microIdx = null;
   if(aliases.length) entry.aliases = aliases;
-  if(f.barcode){ entry.barcode = f.barcode; if(f.serving) entry.serving = f.serving; if(f.unit) entry.unit = f.unit; }
+  if(f.barcode){ entry.barcode = f.barcode; if(f.serving) entry.serving = f.serving; if(f.unit) entry.unit = f.unit; if(f.typed) entry.typed = true; if(f.nog) entry.nog = true; }
   customFoods = customFoods.filter(x=>x.id!==id);
   customFoods.unshift(entry);
   refreshFoodDatalist();
@@ -2466,7 +2525,8 @@ function saveCustomFood(f){
   }catch(e){}
   cloudTry(()=>db.doc("data/users/"+userId+"/lists/custom-foods/"+id).set(entry));
   // base commune : seuls les produits scannés la rejoignent ; un aliment saisi à la main ou estimé reste dans ce compte
-  shareScan(entry);
+  const sent = shareScan(entry, !!f.typed);
+  if(f.typed) sent.then(r=>{ if(r && r.ok) typedScanToast(r); });
 }
 
 ["fGrams","fKcal100","fProt100","fCarb100","fFat100"].forEach(id=>{
@@ -2487,7 +2547,7 @@ function updateFoodPreview(){
     fmt(r.kcal)+" kcal · P"+fmt(r.protein)+"g G"+fmt(r.carbs)+"g L"+fmt(r.fat)+"g pour "+fmt(r.grams)+" g";
 }
 function openSingleFoodSheet(){
-  scannedFood = null;
+  scannedFood = null; oddOnce = ""; showReport("fReport", null);
   document.getElementById("fName").value = "";
   document.getElementById("fGrams").value = 100;
   document.getElementById("fGrams").dataset.touched = "";
@@ -2513,6 +2573,9 @@ document.getElementById("btnSaveFood").addEventListener("click", async ()=>{
   if(fFixPending){ const b = document.getElementById("btnSaveFood"); b.disabled = true; try{ await fFixPending; }catch(e){} b.disabled = false; }
   const name = document.getElementById("fName").value.trim();
   if(!name){ document.getElementById("fName").focus(); return; }
+  const v100 = id=>parseFloat(document.getElementById(id).value);
+  const vals = { k:v100("fKcal100"), p:v100("fProt100"), c:v100("fCarb100"), f:v100("fFat100") };
+  if(scannedFood && scannedFood.unknown && refuseOdd(name, vals, "fMatchHint")) return;
   const r = foodCalc();
   if(document.getElementById("fShareRow").style.display !== "none" && document.getElementById("fShare").checked){
     const num = id=>Math.max(0, parseFloat(document.getElementById(id).value)||0);
@@ -2522,12 +2585,10 @@ document.getElementById("btnSaveFood").addEventListener("click", async ()=>{
       try{ saveCustomFood({ name, k, p:pp, c:cc, f:ff, state, source:"user" }); }catch(e){}
     }
   }
-  const v100 = id=>parseFloat(document.getElementById(id).value);
-  const vals = { k:v100("fKcal100"), p:v100("fProt100"), c:v100("fCarb100"), f:v100("fFat100") };
   // produit inconnu rempli avec un aliment générique ou une estimation : ce ne sont pas les valeurs de la marque, on ne les partage pas
   const like = scannedFood && scannedFood.unknown ? findFood(name) : null;
   const average = !!like && !like.off && !like.barcode && !(like.custom && like.source==="user");
-  if(scannedFood && scannedFood.barcode && !average && saveTypedScan(scannedFood, name, vals)){ /* enregistré */ }
+  if(scannedFood && scannedFood.barcode && saveTypedScan(scannedFood, name, vals, average)){ /* enregistré */ }
   else if(scannedFood && scannedFood.barcode && name !== scannedFood.name && !macroIssue(scannedFood)){ try{ renameScannedFood(scannedFood, name); }catch(e){} }
   scannedFood = null;
   const entry = { id: "e"+Date.now()+Math.random().toString(36).slice(2,7), name, time: nowTime(), meal: currentMeal || guessMeal(), ...r };
@@ -3887,7 +3948,7 @@ let suppAverage = false; // valeurs moyennes d'un type, pas celles de la marque
 let suppMiss = [];     // valeurs absentes de la fiche du produit scanné
 let suppPer100 = null; // valeurs pour 100 g du produit scanné : la dose recalcule calories et macros
 function selectSuppType(typeId){
-  suppPer100 = null; if(!(suppScan && suppScan.unknown)) suppScan = null;
+  suppPer100 = null; if(!(suppScan && suppScan.unknown)) suppScan = null; showReport("sReport", null);
   suppTypeSelected = typeId;
   const t = SUPP_TYPES.find(x=>x.id===typeId);
   if(t && t.id!=="custom"){
@@ -3979,7 +4040,7 @@ function scannedSuppMatches(name){
   }).slice(0, 6);
 }
 function selectSuppProduct(pr){
-  suppPer100 = null; if(!(suppScan && suppScan.unknown)) suppScan = null;
+  suppPer100 = null; if(!(suppScan && suppScan.unknown)) suppScan = null; showReport("sReport", null);
   suppTypeSelected = pr.t;
   document.getElementById("sName").value = pr.n;
   document.getElementById("sGrams").value = pr.g;
@@ -3991,6 +4052,11 @@ function selectSuppProduct(pr){
   hint.style.display = "";
   hint.textContent = pr.n+" : valeurs approximatives pour "+pr.g+" g, vérifie ton étiquette."+suppAverageNote(pr.kcal);
 }
+document.getElementById("sReport").addEventListener("click", ()=>reportShared("sReport", "sTypeHint", f=>newScannedSupp(f.barcode, { name:document.getElementById("sName").value, brand:"" })));
+document.getElementById("fReport").addEventListener("click", ()=>reportShared("fReport", "fMatchHint", f=>{
+  scannedFood = { barcode:f.barcode, unknown:true, name:"" };
+  ["fKcal100","fProt100","fCarb100","fFat100"].forEach(id=>{ document.getElementById(id).value = ""; }); updateFoodPreview();
+}));
 /* gélules : pas de grammes ni de macros, la dose est un nombre de gélules */
 function setSuppUnit(unit){
   suppUnit = unit==="gelule" ? "gelule" : "g";
@@ -4006,10 +4072,15 @@ document.querySelectorAll("#sUnit [data-unit]").forEach(b=>b.addEventListener("c
 /* produit inconnu : des valeurs moyennes ne sont pas celles de la marque, elles ne sont donc pas partagées */
 function suppAverageNote(kcal){
   suppAverage = !!(suppScan && suppScan.unknown && kcal>0);
-  return suppAverage ? " Recopie les macros de ton pot pour que le prochain scan le trouve." : "";
+  return suppAverage ? " Ce sont des moyennes : recopie les macros de ton pot, sinon ce produit restera visible par toi seul." : "";
 }
-/* code-barres absent d'Open Food Facts : saisi une fois ici, retrouvé ensuite par tout le monde */
-function newScannedSupp(code, hit){
+/* ce que deviendra la saisie, et combien l'ont déjà faite (jamais leurs valeurs) */
+function trustNote(st){
+  const n = st && st.votes, need = st && st.needed;
+  return " Ton prochain scan le trouvera."+(need ? " Les autres le verront quand "+need+" personnes auront saisi les mêmes valeurs"+(n ? " (déjà "+n+")" : "")+"." : "");
+}
+/* complément absent des bases : saisi une fois ici, retrouvé par cette personne, puis par tous une fois confirmé */
+function newScannedSupp(code, hit, st){
   suppPer100 = null; suppMiss = []; suppAverage = false; suppScan = { barcode:code, unknown:true };
   ["sGrams","sKcal","sProt","sCarb","sFat","sBrand"].forEach(id=>{ document.getElementById(id).value = ""; });
   document.getElementById("sBrandRow").style.display = "";
@@ -4017,8 +4088,10 @@ function newScannedSupp(code, hit){
   hint.style.display = "";
   if(hit){ document.getElementById("sName").value = hit.name; document.getElementById("sBrand").value = hit.brand||""; }
   document.getElementById("sTypeSuggest").classList.remove("open");
-  hint.textContent = hit ? "Trouvé sur internet. Vérifie le nom et la marque, puis ajoute ta dose : le prochain scan le trouvera, pour toi et pour les autres."
-    : "Introuvable, même sur internet. Écris une fois son nom, sa marque et ta dose : le prochain scan le trouvera, pour toi et pour les autres.";
+  hint.textContent = (st && st.reported ? "Ses valeurs ont été signalées comme fausses. Recopie le nom, la marque et la dose de ton pot."
+    : hit ? "Trouvé sur internet. Vérifie le nom et la marque, puis ajoute ta dose."
+    : "Introuvable, même sur internet. Écris une fois son nom, sa marque et ta dose.")+trustNote(st);
+  showReport("sReport", null);
 }
 function fillSuppDose(miss){
   const d = suppDose(suppPer100, parseFloat(document.getElementById("sGrams").value));
@@ -4029,6 +4102,7 @@ function useScannedSupp(food, fromList){
   if(pills){ s.grams = food.serving||0; s.doseFrom = s.grams ? "label" : null; }
   suppTypeSelected = type ? type.id : "custom"; suppAverage = false;
   document.getElementById("sBrandRow").style.display = "none";
+  showReport("sReport", food);
   setSuppUnit(food.unit);
   document.getElementById("sName").value = s.name;
   document.getElementById("sTypeSuggest").classList.remove("open");
@@ -4095,7 +4169,7 @@ document.getElementById("btnAddSupp").addEventListener("click", ()=>{
   document.getElementById("sTypeSuggest").classList.remove("open");
   document.getElementById("sMacros").open = false;
   suppTypeSelected = "none"; suppPer100 = null; suppScan = null; suppAverage = false;
-  document.getElementById("sBrandRow").style.display = "none";
+  document.getElementById("sBrandRow").style.display = "none"; oddOnce = ""; showReport("sReport", null);
   setSuppUnit("g");
   openSheet("sheetSupp");
   setTimeout(()=>document.getElementById("sName").focus(), 100);
@@ -4116,12 +4190,14 @@ document.getElementById("btnSaveSupp").addEventListener("click", ()=>{
     kcal: macro("sKcal"), protein: macro("sProt"), carbs: macro("sCarb"), fat: macro("sFat"),
     times: times.length?times:["08:00"]
   };
-  if(suppScan && suppScan.barcode && !suppAverage){
+  if(suppScan && suppScan.barcode){
     const empty = ["sKcal","sProt","sCarb","sFat"].every(id=>!(val(id)>0)), type = suppTypeOf(name);
     // gélules, créatine, vitamines : pas de calories, c'est normal ; ailleurs il faut les valeurs du pot
     const none = pills || (empty && type && type.id==="none");
     const per100 = id=>none ? 0 : Math.round(val(id)*1000/n)/10;
-    if(none || n>0) try{ saveTypedScan(Object.assign({}, suppScan, { serving:n || suppScan.serving, unit:pills ? "gelule" : undefined }), name, { k:per100("sKcal"), p:per100("sProt"), c:per100("sCarb"), f:per100("sFat") }); }catch(e){}
+    const vals = { k:per100("sKcal"), p:per100("sProt"), c:per100("sCarb"), f:per100("sFat") };
+    if(!none && n>0 && suppScan.unknown && refuseOdd(name, vals, "sTypeHint")) return;
+    if(none || n>0) try{ saveTypedScan(Object.assign({}, suppScan, { serving:n || suppScan.serving, unit:pills ? "gelule" : undefined }), name, vals, suppAverage); }catch(e){}
   }
   suppScan = null;
   supplements.push(supp);
