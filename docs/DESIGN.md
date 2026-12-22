@@ -1,4 +1,4 @@
-# Design de Fitcalculator (v101, 22/12/2026)
+# Design de Fitcalculator (v102, 22/12/2026)
 
 L'essentiel : une action principale par écran, une seule couleur vive (orange), un vrai blanc ou un vrai noir, des gris neutres.
 
@@ -34,6 +34,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 - Un choix court : `.seg` (des mots sur une ligne, trait orange sous le choix fait). Un choix avec explication : `.f-list` et `.f-opt`.
 - Le résultat et le bouton : `.f-foot`, toujours visible en bas.
 - « Mes objectifs » n'enregistre rien tant qu'on n'a pas touché « Enregistrer ».
+- Un chiffre porte toujours son unité (g, kcal, kg), en petit et en gris.
 
 ## Écrans
 
@@ -50,6 +51,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 | v99 | [#16](https://github.com/FitCalculator/fitcalculator.github.io/pull/16) | Séances, Profil et leurs fenêtres |
 | v100 | [#17](https://github.com/FitCalculator/fitcalculator.github.io/pull/17) | Écrans simplifiés, défauts d'affichage corrigés, vrai blanc et vrai noir |
 | v101 | [#18](https://github.com/FitCalculator/fitcalculator.github.io/pull/18) | « Pas et cardio » passe d'Aujourd'hui à Séances, « Coach calories » retiré de Progrès, compléments sur Aujourd'hui, pages de saisie redessinées, objectifs et mensurations dans une seule fenêtre |
+| v102 | [#19](https://github.com/FitCalculator/fitcalculator.github.io/pull/19) | Unité (g ou kcal) à côté de chaque chiffre dans les repas |
 
 ## Avant de modifier
 

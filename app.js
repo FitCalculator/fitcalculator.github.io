@@ -1237,8 +1237,8 @@ function renderToday(){
       (m.id!=="supp"?'<button class="mg-add" data-addmeal="'+m.id+'" aria-label="Ajouter : '+m.label+'"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg></button>':'')+'</div>'+
       (items.length ? items.map(e=>
         (e.fromSupplement
-          ? '<div class="meal-item"><div><div class="mi-name" data-notr>'+escapeHtml(foodLabel(e.name))+'</div></div><div class="mi-right"><span class="mi-kc">'+fmt(e.kcal||0)+'</span><button class="mi-del" data-del="'+e.id+'" aria-label="Retirer">✕</button></div></div>'
-          : '<button type="button" class="meal-item" data-edit="'+e.id+'"><span><span class="mi-name" data-notr>'+escapeHtml(foodLabel(e.name))+'</span><span class="mi-sub">'+fmt(e.grams||0)+' g</span></span><span class="mi-kc">'+fmt(e.kcal||0)+'</span></button>')
+          ? '<div class="meal-item"><div><div class="mi-name" data-notr>'+escapeHtml(foodLabel(e.name))+'</div></div><div class="mi-right"><span class="mi-kc">'+fmt(e.kcal||0)+' <small>kcal</small></span><button class="mi-del" data-del="'+e.id+'" aria-label="Retirer">✕</button></div></div>'
+          : '<button type="button" class="meal-item" data-edit="'+e.id+'"><span><span class="mi-name" data-notr>'+escapeHtml(foodLabel(e.name))+'</span><span class="mi-sub">'+fmt(e.grams||0)+' g</span></span><span class="mi-kc">'+fmt(e.kcal||0)+' <small>kcal</small></span></button>')
       ).join("") : favHtml)+'</div>';
   }).join("");
   list.querySelectorAll("[data-del]").forEach(btn=>btn.addEventListener("click", ev=>{ ev.stopPropagation(); deleteEntry(btn.dataset.del); }));
@@ -1908,8 +1908,8 @@ function renderMealItems(){
       : it.src==="iafix" ? '<span class="mi-src warn">macros corrigées par l\'IA'+(it.fixedFrom?" ("+escapeHtml(fixedFromTxt(it.fixedFrom))+")":"")+(it.est?" · quantité estimée":"")+(it.note?" · "+escapeHtml(it.note):"")+'</span>'
       : '<span class="mi-src'+(it.est||it.doubt?' warn':'')+'">'+(it.doubt?(it.doubt==="missing"?"⚠ macros manquantes · ":"⚠ macros douteuses · "):"")+(it.src==="ia"?"estimé IA":it.src==="perso"?"✓ ta base":it.src==="ciqual"?"✓ Ciqual":it.src==="off"?"✓ Open Food Facts":"✓ base")+(it.est?" · quantité estimée":"")+(it.note?" · "+escapeHtml(it.note):"")+'</span>';
     return '<div class="mi-row'+(unknown?' unknown':'')+'"><div class="mi-n">'+escapeHtml(it.name)+src+'</div>'+
-      '<input type="number" inputmode="decimal" value="'+it.grams+'" data-mig="'+i+'" aria-label="grammes">'+
-      '<div class="mi-kc" id="mik'+i+'">'+(unknown?"?":fmt(mItemKcal(it)))+'</div>'+
+      '<label class="mi-g"><input type="number" inputmode="decimal" value="'+it.grams+'" data-mig="'+i+'" aria-label="grammes"><small>g</small></label>'+
+      '<div class="mi-kc"><span id="mik'+i+'">'+(unknown?"?":fmt(mItemKcal(it)))+'</span> <small>kcal</small></div>'+
       '<button class="mi-del" data-mid="'+i+'">✕</button></div>';
   }).join("");
   box.querySelectorAll("[data-mig]").forEach(inp=>inp.addEventListener("input", e=>{
@@ -1942,7 +1942,7 @@ async function renderMealQuick(){
   const saved = (profile.savedMeals||[]).filter(m=>!m.meal || m.meal===currentMeal).concat((profile.savedMeals||[]).filter(m=>m.meal && m.meal!==currentMeal));
   const recents = recentFoods().slice(0,8);
   let html = '<div class="quick-row">'+
-    saved.map(m=>'<button type="button" class="qchip meal" data-qmeal="'+m.id+'">'+escapeHtml(m.name)+' · '+fmt(m.items.reduce((s,e)=>s+(e.kcal||0),0))+'<span class="qx" data-qmealdel="'+m.id+'">✕</span></button>').join("")+
+    saved.map(m=>'<button type="button" class="qchip meal" data-qmeal="'+m.id+'">'+escapeHtml(m.name)+' · '+fmt(m.items.reduce((s,e)=>s+(e.kcal||0),0))+' kcal<span class="qx" data-qmealdel="'+m.id+'">✕</span></button>').join("")+
     '<button type="button" class="qchip" id="mCopyY">Même '+(MEALS.find(x=>x.id===currentMeal)||{label:"repas"}).label.toLowerCase()+' qu\'hier</button></div>';
   if(recents.length) html += '<div class="quick-label">Récents</div><div class="quick-row">'+recents.map((e,i)=>'<button type="button" class="qchip" data-qrec="'+i+'">'+escapeHtml(e.name)+' · '+fmt(e.grams)+'g</button>').join("")+'</div>';
   box.innerHTML = html;

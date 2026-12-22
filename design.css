@@ -389,3 +389,13 @@ div.list-row{cursor:default}
 body:has(.sheet-overlay.open) .toast{bottom:auto;top:calc(10px + env(safe-area-inset-top))}
 .view .ses-note{background:transparent;border:0;border-bottom:1px solid var(--sub);border-radius:0;padding:12px 0;resize:none}
 .view .ses-note:focus{outline:0;border-bottom-color:var(--ember);box-shadow:0 1px 0 var(--ember)}
+
+/* v102 : chaque chiffre porte son unité */
+.mi-kc small,.mi-g small{font-family:Archivo,Inter,sans-serif;font-stretch:100%;font-size:13px;font-weight:400;color:var(--sub)}
+.meal-item .mi-kc{flex:none}
+.mi-row{grid-template-columns:minmax(0,1fr) 70px 70px 32px}
+.mi-row .mi-kc{white-space:nowrap;font-size:15px}
+.mi-row .mi-del{width:32px}
+.mi-g{display:flex;align-items:baseline;gap:4px;margin:0;border-bottom:1px solid var(--sub)}
+.mi-g:focus-within{border-bottom-color:var(--ember);box-shadow:0 1px 0 var(--ember)}
+.sheet .mi-g input{flex:1;min-width:0;width:auto;border:0!important;box-shadow:none!important;padding:8px 0}
