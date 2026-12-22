@@ -476,7 +476,7 @@ function animateNum(el, to){
 const COLLAPSE_KEY = "fitcalc_collapsed";
 let collapsedCards = {};
 try{ collapsedCards = JSON.parse(localStorage.getItem(COLLAPSE_KEY)||"{}") || {}; }catch(e){ collapsedCards = {}; }
-const COLLAPSED_DEFAULT = { activityCard:1, sportCard:1, profHow:1, sesProgCard:1 }; // v98 : repliées tant qu'on ne les a pas ouvertes
+const COLLAPSED_DEFAULT = { activityCard:1, sportCard:1, sesProgCard:1 }; // v98 : repliées tant qu'on ne les a pas ouvertes
 function isCollapsed(id){ return id in collapsedCards ? !!collapsedCards[id] : !!COLLAPSED_DEFAULT[id]; }
 function applyCollapsed(){
   document.querySelectorAll("#view-today .card[id], #view-profil .card[id], #activityCard, #sesHistCard, #sesProgCard, #sportCard").forEach(c=>c.classList.toggle("collapsed", isCollapsed(c.id)));
@@ -3412,6 +3412,42 @@ document.getElementById("sesPill").addEventListener("click", ()=>{
   setTimeout(scrollToCurrentEx, 60);
 });
 setInterval(()=>{ try{ updateSessionProgress(); }catch(e){} }, 30000);
+/* exercice terminé : la carte se replie sur une ligne (nom + séries faites) ; on la touche pour la rouvrir */
+const exOpen = new WeakSet(); // exos terminés laissés ouverts : saisie en cours ou rouverts à la main
+const exAuto = new WeakSet(); // tout juste remplis : à replier dès que la saisie s'arrête
+let exFoldTimer = null;
+function exSetsTxt(ex){
+  const st = (ex.sets||[]).filter(x=>x.reps>0);
+  if(!st.length) return "Fait";
+  if(st.every(x=>!(x.weight>0))) return st.map(x=>x.reps).join(", ")+" reps";
+  if(st.every(x=>x.weight===st[0].weight)) return fmtKg(st[0].weight)+" kg × "+st.map(x=>x.reps).join(", ");
+  return st.map(x=>fmtKg(x.weight||0)+" kg × "+x.reps).join(" · ");
+}
+function exFolded(ex){ return exIsDone(ex) && !exOpen.has(ex); }
+/* met à jour les cartes sans les redessiner (le clavier reste ouvert) et sans faire sauter la page */
+function syncExFold(anchor){
+  if(!activeSeance) return;
+  const y = anchor && anchor.getBoundingClientRect().top;
+  document.querySelectorAll("#exerciseList .ex-card").forEach((card,i)=>{
+    const ex = activeSeance.exercises[i]; if(!ex) return;
+    const f = exFolded(ex);
+    card.classList.toggle("ex-done", exIsDone(ex)); card.classList.toggle("ex-fold", f);
+    card.querySelector(".ex-sum").textContent = exSetsTxt(ex);
+    card.querySelector("[data-exfold]").setAttribute("aria-expanded", String(!f));
+  });
+  if(anchor && anchor.isConnected) window.scrollBy(0, anchor.getBoundingClientRect().top - y);
+}
+function foldOthers(target){
+  if(!activeSeance) return;
+  const own = target.closest(".ex-card"), cards = [...document.querySelectorAll("#exerciseList .ex-card")];
+  const list = activeSeance.exercises.filter((ex,i)=>exOpen.has(ex) && cards[i] && cards[i]!==own);
+  if(!list.length) return;
+  clearTimeout(exFoldTimer);
+  list.forEach(ex=>{ exOpen.delete(ex); exAuto.delete(ex); });
+  syncExFold(target);
+}
+document.getElementById("activeSeanceCard").addEventListener("focusin", e=>{ if(e.target.matches("input,textarea")) foldOthers(e.target); });
+document.getElementById("activeSeanceCard").addEventListener("click", e=>{ if(e.target.isConnected) foldOthers(e.target); });
 const exFigOpen = new Set(); // exos dont le schéma est ouvert dans la séance
 function renderExercises(){
   const el = document.getElementById("exerciseList");
@@ -3437,8 +3473,9 @@ function renderExercises(){
     } else {
       prevHtml = "";
     }
-    return '<div class="ex-card '+(ex.done?"ex-done":"")+'">'+
-      '<div class="ex-head"><div class="ex-head-l"><button class="ex-done-check '+(ex.done?"on":"")+'" data-exdone="'+xi+'">'+(ex.done?"✓":"")+'</button><b data-exname="'+xi+'" title="Toucher pour renommer" style="cursor:pointer">'+escapeHtml(ex.name)+' <span style="font-size:11px;color:var(--sub)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></b></div>'+
+    return '<div class="ex-card'+(ex.done?" ex-done":"")+(exFolded(ex)?" ex-fold":"")+'">'+
+      '<div class="ex-head"><div class="ex-head-l"><button class="ex-done-check '+(ex.done?"on":"")+'" data-exdone="'+xi+'">'+(ex.done?"✓":"")+'</button><b data-exname="'+xi+'" title="Toucher pour renommer" style="cursor:pointer">'+escapeHtml(ex.name)+' <span style="font-size:11px;color:var(--sub)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></b><span class="ex-sum">'+exSetsTxt(ex)+'</span></div>'+
+      '<button type="button" class="ex-chev" data-exfold="'+xi+'" aria-expanded="'+!exFolded(ex)+'" aria-label="Ouvrir ou replier cet exercice"></button>'+
       '<button class="set-del" data-exdel="'+xi+'" aria-label="Retirer cet exercice">✕</button></div>'+
       '<div class="ex-tools"><span class="ex-target">'+escapeHtml(ex.target||"")+'</span>'+
       (exHasFig(ex.name)?'<button type="button" class="rest-btn" data-exfig="'+xi+'" aria-expanded="'+(exFigOpen.has(ex.name)?"true":"false")+'">Mouvement</button>':'')+
@@ -3448,6 +3485,15 @@ function renderExercises(){
   }).join("");
   updateSessionProgress();
   exFigStart(el);
+  el.querySelectorAll(".ex-card").forEach((card,xi)=>card.addEventListener("click", e=>{
+    const ex = activeSeance.exercises[xi]; if(!ex || !exIsDone(ex) || e.target.closest("[data-exdone]")) return;
+    const chev = e.target.closest("[data-exfold]");
+    if(!exFolded(ex) && !chev) return;
+    e.stopPropagation(); clearTimeout(exFoldTimer);
+    exAuto.delete(ex);
+    if(exFolded(ex)) exOpen.add(ex); else exOpen.delete(ex);
+    syncExFold(card);
+  }, true));
   el.querySelectorAll("[data-exfig]").forEach(b=>b.addEventListener("click", ()=>{
     const ex = activeSeance.exercises[Number(b.dataset.exfig)]; if(!ex) return;
     if(exFigOpen.has(ex.name)) exFigOpen.delete(ex.name); else exFigOpen.add(ex.name);
@@ -3495,7 +3541,7 @@ function renderExercises(){
   el.querySelectorAll("[data-exdone]").forEach(btn=>btn.addEventListener("click", e=>{
     const xi = Number(e.target.dataset.exdone);
     const ex = activeSeance.exercises[xi];
-    ex.done = !exIsDone(ex);
+    ex.done = !exIsDone(ex); exOpen.delete(ex);
     renderExercises();
     persistActive();
     if(ex.done) setTimeout(scrollToCurrentEx, 120); // on enchaîne sur l'exo suivant
@@ -3503,6 +3549,7 @@ function renderExercises(){
   el.querySelectorAll("[data-addset]").forEach(btn=>btn.addEventListener("click", e=>{
     const xi = Number(e.target.dataset.addset);
     const prev = activeSeance.exercises[xi].sets.slice(-1)[0];
+    exOpen.add(activeSeance.exercises[xi]);
     activeSeance.exercises[xi].sets.push({weight: prev?prev.weight:0, reps: prev?prev.reps:0});
     renderExercises();
     persistActive();
@@ -3524,13 +3571,24 @@ function autoMarkDone(xi){
   const ex = activeSeance.exercises[xi];
   const card = document.querySelectorAll("#exerciseList .ex-card")[xi];
   const wasCurrent = currentExIndex();
-  if(!ex.done && ex.sets.length && ex.sets.every(s=>s.weight>0 && s.reps>0)){
-    ex.done = true;
+  // sans charge (gainage, abdos, tractions…) : les répétitions suffisent, si aucune charge n'a été notée la dernière fois
+  const reps = ex.sets.length && ex.sets.every(s=>s.reps>0);
+  const noLoad = ()=>{ if(ex.sets.some(s=>s.weight>0)) return false; const p = prevPerformance(ex.name, activeSeance.templateId); return !!p && !p.sets.some(s=>s.weight>0); };
+  if(!ex.done && reps && (ex.sets.every(s=>s.weight>0) || noLoad())){
+    ex.done = true; exAuto.add(ex); exOpen.add(ex);
     if(card){
       card.classList.add("ex-done");
       const chk = card.querySelector("[data-exdone]"); if(chk){ chk.classList.add("on"); chk.textContent = "✓"; }
     }
   }
+  // tout est rempli : la carte se replie quand on arrête d'écrire, ou dès qu'on touche un autre exercice
+  clearTimeout(exFoldTimer);
+  if(exAuto.has(ex) && reps) exFoldTimer = setTimeout(()=>{
+    exAuto.delete(ex);
+    if(!activeSeance || !exOpen.has(ex)) return;
+    if(card && card.contains(document.activeElement)) document.activeElement.blur();
+    exOpen.delete(ex); syncExFold(); setTimeout(scrollToCurrentEx, 60);
+  }, 2500);
   persistActiveSoon();
   updateSessionProgress();
   return wasCurrent;

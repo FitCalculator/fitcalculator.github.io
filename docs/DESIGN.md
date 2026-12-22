@@ -1,4 +1,4 @@
-# Design de Fitcalculator (v103, 22/12/2026)
+# Design de Fitcalculator (v104, 22/12/2026)
 
 L'essentiel : une action principale par écran, une seule couleur vive (orange), un vrai blanc ou un vrai noir, des gris neutres.
 
@@ -16,7 +16,7 @@ Toutes sont dans `design.css`, en variables. Changer une valeur là-bas la chang
 |---|---|---|---|
 | Fond | `--bg` | `#FFFFFF` | `#000000` |
 | Cartes | `--bg2` | `#F2F2F2` | `#1E1E1E` |
-| Carte de la prochaine séance | `--hero-bg` | `#E2E2E2` | `#2E2E2E` |
+| Cartes des séances du programme | `--hero-bg` | `#E2E2E2` | `#2E2E2E` |
 | Fonds secondaires | `--bg3` | `#FFFFFF` | `#0F0F0F` |
 | Texte | `--ink` | `#0A0A0A` | `#F5F5F5` |
 | Texte secondaire | `--sub` | `#595959` | `#A8A8A8` |
@@ -39,7 +39,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 ## Écrans
 
 - **Aujourd'hui** : calories restantes, macros, « Ajouter un aliment », repas, puis pesée et compléments (cocher, ajouter, supprimer). Toucher un aliment ouvre sa fiche (macros, fibres, modifier, supprimer).
-- **Séances** : la prochaine séance avec « Démarrer la séance », puis séance libre ou sport, pas et cardio, et les 3 dernières séances.
+- **Séances** : la prochaine séance avec « Démarrer la séance », puis séance libre ou sport, pas et cardio, et les 3 dernières séances. Pendant une séance, un exercice rempli se replie sur une ligne (nom et séries) ; on le touche pour le rouvrir.
 - **Progrès** : courbes, bilan de la semaine, calendrier. La carte « Coach calories » n'apparaît que sur l'accueil, quand il y a un ajustement à valider ou à annuler.
 - **Profil** : objectif du jour, informations en lecture seule (tout se change dans « Modifier mes objectifs »), paramètres en rubriques repliées.
 
@@ -53,6 +53,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 | v101 | [#18](https://github.com/FitCalculator/fitcalculator.github.io/pull/18) | « Pas et cardio » passe d'Aujourd'hui à Séances, « Coach calories » retiré de Progrès, compléments sur Aujourd'hui, pages de saisie redessinées, objectifs et mensurations dans une seule fenêtre |
 | v102 | [#19](https://github.com/FitCalculator/fitcalculator.github.io/pull/19) | Unité (g ou kcal) à côté de chaque chiffre dans les repas, listes déroulantes lisibles en mode sombre |
 | v103 | [#20](https://github.com/FitCalculator/fitcalculator.github.io/pull/20) | Scan du code-barres dans « Nouveau complément » : nom, dose et macros de la marque |
+| v104 | [#21](https://github.com/FitCalculator/fitcalculator.github.io/pull/21) | Pendant la séance, un exercice rempli se replie sur une ligne ; même gris pour toutes les cartes de séance ; « Comment on calcule » retiré du Profil |
 
 ## Avant de modifier
 

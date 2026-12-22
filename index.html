@@ -822,18 +822,18 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=103" as="script">
-<link rel="preload" href="data/foods.js?v=103" as="script">
-<link rel="preload" href="data/exercises.js?v=103" as="script">
-<link rel="preload" href="data/exercise-figures.js?v=103" as="script">
-<link rel="preload" href="nutrition.js?v=103" as="script">
-<link rel="preload" href="journal.js?v=103" as="script">
-<link rel="preload" href="recherche-aliments.js?v=103" as="script">
-<link rel="preload" href="coach-repas.js?v=103" as="script">
-<link rel="preload" href="app.js?v=103" as="script">
+<link rel="preload" href="data/i18n-en.js?v=104" as="script">
+<link rel="preload" href="data/foods.js?v=104" as="script">
+<link rel="preload" href="data/exercises.js?v=104" as="script">
+<link rel="preload" href="data/exercise-figures.js?v=104" as="script">
+<link rel="preload" href="nutrition.js?v=104" as="script">
+<link rel="preload" href="journal.js?v=104" as="script">
+<link rel="preload" href="recherche-aliments.js?v=104" as="script">
+<link rel="preload" href="coach-repas.js?v=104" as="script">
+<link rel="preload" href="app.js?v=104" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="design.css?v=103">
+<link rel="stylesheet" href="design.css?v=104">
 <script>/* thème avant l'ouverture du compte : dernier choix connu, sinon celui du téléphone (évite l'éclair blanc) */
 (function(){ var m = null; try{ m = localStorage.getItem("fc_mode"); }catch(e){}
 document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; })();</script>
@@ -1006,13 +1006,6 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <div class="list-row"><dt>Objectif</dt><dd class="lr-v" id="psPhase"></dd></div>
       <div class="list-row"><dt>Entraînement</dt><dd class="lr-v" id="psTrain"></dd></div>
     </dl>
-    <h3 class="group-title">Plus</h3>
-    <div class="card" id="profHow">
-      <h3>Comment on calcule</h3>
-      <p style="font-size:13px;color:var(--sub);margin:0">
-        On estime tes calories au repos (Mifflin‑St Jeor) : 10×poids + 6,25×taille − 5×âge, <b>+5 (homme) / −161 (femme)</b>. On multiplie selon tes séances/semaine (×1,375 à 2 séances → ×1,64 à 5+), puis on ajuste selon l'objectif : <b>Sèche −18%, Maintien 0%, Prise de masse +10%</b>. Protéines ≈ 2,1g/kg (1,8 en prise de masse), lipides ≈ 0,9g/kg, le reste en glucides.
-      </p>
-    </div>
     <button type="button" class="card settings-link" id="btnOpenSettings">
       <span class="avatar-btn big" aria-hidden="true"><img id="avatarProf" alt="" hidden><span class="av-ini" id="avatarProfIni"></span></span>
       <span class="sl-txt"><b id="settingsName">Paramètres</b><small>Photo, prénom, couleurs, mot de passe</small></span>
@@ -1448,8 +1441,8 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=103","data/foods.js?v=103","data/exercises.js?v=103","data/exercise-figures.js?v=103","nutrition.js?v=103","journal.js?v=103","recherche-aliments.js?v=103","coach-repas.js?v=103","app.js?v=103"]</script>
-<script src="sync.js?v=103"></script>
-<script src="auth.js?v=103"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=104","data/foods.js?v=104","data/exercises.js?v=104","data/exercise-figures.js?v=104","nutrition.js?v=104","journal.js?v=104","recherche-aliments.js?v=104","coach-repas.js?v=104","app.js?v=104"]</script>
+<script src="sync.js?v=104"></script>
+<script src="auth.js?v=104"></script>
 </body>
 </html>
