@@ -1462,10 +1462,10 @@ const CARDIO_TYPES = [
   {id:"incline", label:"Tapis incliné", met:6, old:true},
   {id:"run8", label:"Course ~8 km/h", met:8.3, old:true},
   {id:"run10", label:"Course ~10 km/h", met:9.8, old:true},
-  {id:"bike", label:"Vélo d'appart (estimation)", met:7},
+  {id:"bike", label:"Vélo d'appart (estimation)", met:6.8},
   {id:"ellip", label:"Elliptique (estimation)", met:5},
-  {id:"row", label:"Rameur (estimation)", met:7},
-  {id:"stairs", label:"Escalier / StairMaster (estimation)", met:9},
+  {id:"row", label:"Rameur (estimation)", met:7.3},
+  {id:"stairs", label:"Escalier / StairMaster (estimation)", met:9.3},
   {id:"swim", label:"Natation", met:7, old:true},
   {id:"hiit", label:"HIIT / circuit", met:8, old:true},
   {id:"rope", label:"Corde à sauter", met:11, old:true},
@@ -1503,7 +1503,7 @@ function cardioMachineMet(t, v){
   }
   if(t.id==="roww"){
     const W = rowWatts(v.row); if(W==null) return null;
-    const netPerH = 4*W; // Concept2 : kcal/h ≈ 4 × watts (+ métabolisme de repos, retiré ici)
+    const netPerH = 4*0.8604*W; // Concept2 : kcal/h = 4 × 0,8604 × watts + 300 (le repos, retiré ici) ; 0,8604 = kcal/h par watt
     return { met: netPerH/w + 1, desc: Math.round(W)+" W" };
   }
   if(t.id==="stairw"){
@@ -3292,7 +3292,9 @@ function renderProgramGrid(){
 }
 
 /* ===== Sports libres : MET du Compendium des activités physiques 2024 (pacompendium.com) =====
-   kcal = MET × poids (kg) × durée (h). "est." = pas de ligne dédiée, valeur la plus proche. */
+   Un MET compte aussi le repos (1 MET), déjà dans l'objectif du jour : on garde la dépense nette, comme pour le cardio sur machine.
+   kcal = (MET − 1) × poids (kg) × durée (h). "est." = pas de ligne dédiée, valeur la plus proche.
+   tests/sports.test.mjs compare chaque valeur au code du Compendium dont elle vient. */
 const SPORT_TIPS = {
   grip: "Ta prise de main et ton dos ont beaucoup travaillé : évite le dos lourd (tractions, rowings, soulevé de terre) aujourd'hui ou demain, privilégie jambes ou pecs.",
   legs: "Tes jambes ont beaucoup travaillé : évite les jambes lourdes (squat, presse, fentes) aujourd'hui ou demain, privilégie le haut du corps.",
@@ -3301,40 +3303,40 @@ const SPORT_TIPS = {
 };
 const PLAYED = "Compte le temps réellement joué, sans les longues pauses ni l'échauffement.";
 const SPORTS = [
-  {id:"run", g:"Endurance", label:"Course à pied", tip:"legs", lv:[["Footing lent (~8 km/h)",8.3,"Tu peux parler en phrases complètes."],["Footing (~10 km/h)",9.8,"Tu peux parler, mais par phrases courtes."],["Soutenu (~12 km/h)",11.8,"Difficile de parler, respiration forte."],["Rapide / fractionné (~14 km/h)",12.3,"Impossible de parler, fractionné ou allure course."]]},
-  {id:"walk", g:"Endurance", label:"Marche", lv:[["Normale (~5 km/h)",3.5,"Allure de promenade."],["Rapide (~6 km/h)",4.3,"Tu marches vite, légèrement essoufflé."],["Marche nordique (est.)",5.0,"Avec bâtons, allure soutenue. Pas de valeur officielle : estimation."]]},
+  {id:"run", g:"Endurance", label:"Course à pied", tip:"legs", lv:[["Footing lent (~8 km/h)",8.5,"Tu peux parler en phrases complètes."],["Footing (~10 km/h)",9.3,"Tu peux parler, mais par phrases courtes."],["Soutenu (~12 km/h)",11.8,"Difficile de parler, respiration forte."],["Rapide / fractionné (~14 km/h)",12.5,"Impossible de parler, fractionné ou allure course."]]},
+  {id:"walk", g:"Endurance", label:"Marche", lv:[["Normale (~5 km/h)",3.8,"Allure de promenade."],["Rapide (~6 km/h)",4.8,"Tu marches vite, légèrement essoufflé."],["Marche nordique",5.3,"Avec bâtons, allure soutenue (~6 km/h)."]]},
   {id:"velo", g:"Endurance", label:"Vélo route / VTT", tip:"legs", lv:[["Balade (< 16 km/h)",4.0,"Tranquille, sur le plat."],["Modéré (19–22 km/h)",8.0,"Effort régulier, tu peux encore parler."],["Soutenu (22–25 km/h)",10.0,"Effort fort, respiration marquée."],["VTT",8.5,"Terrain, montées, relances."]]},
   {id:"spin", g:"Endurance", label:"Spinning / RPM", tip:"legs", lv:[["HIIT sur vélo",8.8,"Sprints courts et récupérations."],["Cours complet",9.0,"Cours de 45–60 min en salle, rythme musical."]]},
   {id:"swim", g:"Sports d'eau", label:"Natation", tip:"upper", lv:[["Brasse tranquille",5.3,"Rythme loisir, pauses au bord."],["Crawl lent",5.8,"Plus de 2 min 30 aux 100 m."],["Crawl rythmé",8.0,"Environ 2 min aux 100 m."],["Crawl rapide / entraînement",9.8,"Moins de 1 min 45 aux 100 m, séries avec peu de repos."]]},
   {id:"aquagym", g:"Sports d'eau", label:"Aquagym", lv:[["Cours",5.5,"Cours collectif dans l'eau."]]},
   {id:"surf", g:"Sports d'eau", label:"Surf / bodyboard", tip:"upper", lv:[["Loisir",3.0,"Beaucoup d'attente au line-up."],["Compétition",5.0,"Rame quasi continue, nombreuses vagues."]]},
-  {id:"jjb", g:"Sports de combat", label:"JJB / grappling", tip:"grip", lv:[["Technique / drills",5.3,"Répétitions à deux, sans opposition."],["Rolls (randori)",10.3,"Combats libres d'entraînement, quelques pauses."],["Rolls très intenses / compète",11.3,"Combats enchaînés à fond, presque sans pause."]]},
-  {id:"mma", g:"Sports de combat", label:"MMA", tip:"full", lv:[["Technique",5.3,"Drills, pao, sans opposition."],["Entraînement",10.3,"Circuits, sac, lutte, sparring léger."],["Sparring complet",12.3,"Rounds de combat à fond."]]},
+  {id:"jjb", g:"Sports de combat", label:"JJB / grappling", tip:"grip", lv:[["Technique / drills",5.3,"Répétitions à deux, sans opposition."],["Rolls (randori)",10.3,"Combats libres d'entraînement, quelques pauses."],["Rolls très intenses / compète (est.)",11.3,"Combats enchaînés à fond, presque sans pause."]]},
+  {id:"mma", g:"Sports de combat", label:"MMA (est.)", tip:"full", lv:[["Technique",5.3,"Drills, pao, sans opposition."],["Entraînement",10.3,"Circuits, sac, lutte, sparring léger."],["Sparring complet",12.3,"Rounds de combat à fond."]]},
   {id:"boxe", g:"Sports de combat", label:"Boxe anglaise", tip:"upper", lv:[["Sac de frappe",5.8,"Travail au sac ou aux pattes d'ours, rythme modéré."],["Sparring",7.8,"Opposition contrôlée."],["Combat / rounds intenses",12.3,"Rounds à fond, peu de récupération."]]},
   {id:"kick", g:"Sports de combat", label:"Kickboxing / Muay thaï", tip:"full", lv:[["Technique",5.3,"Drills, enchaînements lents."],["Cours",7.3,"Cours complet : pao, sac, conditionnement."],["Entraînement intense",10.3,"Rounds à fond, sparring."]]},
   {id:"judo", g:"Sports de combat", label:"Judo / lutte", tip:"grip", lv:[["Technique",5.3,"Uchi-komi, chutes, répétitions."],["Randori",11.3,"Combats libres."]]},
   {id:"karate", g:"Sports de combat", label:"Karaté / taekwondo", tip:"legs", lv:[["Technique",5.3,"Katas, techniques de base."],["Entraînement",10.3,"Combat, enchaînements rapides."]]},
   {id:"foot", g:"Sports collectifs", label:"Football / futsal", tip:"legs", dur:PLAYED, lv:[["Loisir",7.0,"Five ou match entre amis, rythme variable."],["Match",9.5,"Match officiel ou très engagé."]]},
-  {id:"basket", g:"Sports collectifs", label:"Basket", tip:"legs", dur:PLAYED, lv:[["Shoot / loisir",7.5,"Tirs, petits jeux."],["Match",8.0,"Match complet."]]},
-  {id:"hand", g:"Sports collectifs", label:"Handball", tip:"legs", dur:PLAYED, lv:[["Match",12.0,"Match complet."]]},
+  {id:"basket", g:"Sports collectifs", label:"Basket", tip:"legs", dur:PLAYED, lv:[["Shoot",5.0,"Tirs au panier, sans jeu."],["Loisir",7.5,"Petits matchs entre amis."],["Match",8.0,"Match complet."]]},
+  {id:"hand", g:"Sports collectifs", label:"Handball", tip:"legs", dur:PLAYED, lv:[["Match",8.0,"Match complet."]]},
   {id:"rugby", g:"Sports collectifs", label:"Rugby", tip:"full", dur:PLAYED, lv:[["Match / entraînement",8.3,"Contacts, courses, mêlées."]]},
   {id:"volley", g:"Sports collectifs", label:"Volley", tip:"legs", dur:PLAYED, lv:[["Loisir",4.0,"Échanges tranquilles."],["Compétition",6.0,"Match engagé, beaucoup de sauts."],["Beach-volley",8.0,"Dans le sable, plus exigeant."]]},
   {id:"tennis", g:"Raquettes", label:"Tennis", tip:"legs", dur:PLAYED, lv:[["Double",6.0,"Moins de déplacements."],["Simple",8.0,"Tu couvres tout le terrain."]]},
   {id:"padel", g:"Raquettes", label:"Padel (est.)", tip:"legs", dur:PLAYED, lv:[["Loisir",6.0,"Échanges tranquilles."],["Compétition",8.0,"Match engagé."]]},
-  {id:"squash", g:"Raquettes", label:"Squash", tip:"legs", dur:PLAYED, lv:[["Match",12.0,"Match complet."]]},
+  {id:"squash", g:"Raquettes", label:"Squash", tip:"legs", dur:PLAYED, lv:[["Loisir",7.3,"Échanges tranquilles."],["Match",12.0,"Match engagé."]]},
   {id:"badminton", g:"Raquettes", label:"Badminton", tip:"legs", dur:PLAYED, lv:[["Loisir",5.5,"Échanges tranquilles."],["Compétition",7.0,"Match engagé."]]},
   {id:"climb", g:"Autres", label:"Escalade", tip:"grip", lv:[["Voie",8.0,"Voies en moulinette ou en tête."],["Bloc",8.8,"Blocs courts et intenses."]]},
-  {id:"circuit", g:"Autres", label:"CrossFit / HIIT / circuit", tip:"full", lv:[["Modéré",5.0,"Tu enchaînes, mais avec des pauses régulières."],["Intense",7.5,"WOD ou HIIT à fond, très essoufflé."]]},
-  {id:"dance", g:"Autres", label:"Danse / zumba", tip:"legs", lv:[["Modéré",4.8,"Cours tranquille, chorégraphies."],["Intense",8.0,"Zumba ou cours cardio à fond."]]},
-  {id:"yoga", g:"Autres", label:"Yoga", lv:[["Hatha",2.3,"Postures tenues, respiration, calme."],["Power yoga",4.0,"Enchaînements dynamiques (vinyasa), tu transpires."]]},
+  {id:"circuit", g:"Autres", label:"CrossFit / HIIT / circuit", tip:"full", lv:[["Modéré",5.0,"Tu enchaînes, mais avec des pauses régulières."],["Intense",7.5,"Peu de repos, très essoufflé."],["HIIT à fond (burpees, Tabata)",11.0,"Efforts maximaux, récupérations très courtes."]]},
+  {id:"dance", g:"Autres", label:"Danse / zumba", tip:"legs", lv:[["Modéré",4.8,"Cours tranquille, chorégraphies."],["Zumba",6.5,"Cours collectif de zumba."],["Intense",8.0,"Cours cardio à fond, avec des sauts."]]},
+  {id:"yoga", g:"Autres", label:"Yoga", lv:[["Hatha",2.3,"Postures tenues, respiration, calme."],["Vinyasa",2.7,"Postures enchaînées au rythme de la respiration."],["Power yoga",4.0,"Version sportive et soutenue, tu transpires."]]},
   {id:"pilates", g:"Autres", label:"Pilates", lv:[["Tapis doux",1.8,"Mouvements lents, beaucoup de pauses."],["Cours classique",2.8,"Enchaînements continus, gainage qui brûle."],["Dynamique / reformer intense (est.)",3.8,"Rythme soutenu, tu transpires bien. Pas de valeur officielle : estimation."]]},
-  {id:"rope", g:"Autres", label:"Corde à sauter", tip:"legs", lv:[["Modéré",11.0,"Rythme régulier avec pauses."],["Soutenu",11.8,"Rythme rapide, sans pause."]]},
-  {id:"hike", g:"Autres", label:"Randonnée", tip:"legs", lv:[["Randonnée",6.0,"Avec dénivelé, sac léger."]]},
-  {id:"ski", g:"Autres", label:"Ski alpin", tip:"legs", lv:[["Modéré",5.3,"Pistes tranquilles."],["Soutenu",8.0,"Pistes difficiles, enchaînements."]]}
+  {id:"rope", g:"Autres", label:"Corde à sauter", tip:"legs", lv:[["Modéré",11.0,"Rythme régulier avec pauses."],["Soutenu",12.3,"Rythme rapide, sans pause."]]},
+  {id:"hike", g:"Autres", label:"Randonnée", tip:"legs", lv:[["Randonnée",6.0,"Terrain varié, sans gros sac."]]},
+  {id:"ski", g:"Autres", label:"Ski alpin", tip:"legs", dur:"Compte le temps de descente, sans les remontées ni les files d'attente.", lv:[["Modéré",6.3,"Pistes tranquilles."],["Soutenu",8.0,"Pistes difficiles, enchaînements."]]}
 ];
 const FEELS = [[1,"😫","Dur"],[2,"😕","Bof"],[3,"😐","Correct"],[4,"🙂","Bien"],[5,"🔥","Top"]];
 function feelEmoji(v){ const f = FEELS.find(x=>x[0]===v); return f ? f[1] : ""; }
-function sportKcal(met, min){ return Math.round(met * bodyWeight() * (min/60)); }
+function sportKcal(met, min){ return Math.round((met-1) * bodyWeight() * (min/60)); }
 function renderFeelRow(el, cur, onPick){
   el.innerHTML = FEELS.map(f=>'<button type="button" data-feel="'+f[0]+'"'+(cur===f[0]?' class="on"':'')+' aria-pressed="'+(cur===f[0])+'">'+f[2]+'</button>').join("");
   el.querySelectorAll("[data-feel]").forEach(b=>b.addEventListener("click", ()=>{ const v = +b.dataset.feel; onPick(cur===v ? null : v); }));
