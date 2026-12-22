@@ -63,6 +63,8 @@ Cinq étapes, une ou deux phrases chacune : calories restantes, ajouter un alime
 | v107 | [#24](https://github.com/FitCalculator/fitcalculator.github.io/pull/24) | « Démarrer la séance » plein, dans la couleur principale, sur toutes les cartes de séance |
 | v108 | [#25](https://github.com/FitCalculator/fitcalculator.github.io/pull/25) | Rien de visible : chaque erreur enregistrée indique l'écran ouvert et les derniers gestes, sans donnée personnelle |
 | v109 | [#26](https://github.com/FitCalculator/fitcalculator.github.io/pull/26) | Produit inconnu au scan : cherché sur internet, sinon saisi une fois ; visible par tous après 10 saisies identiques, bouton « Valeurs fausses » ; dose des compléments en grammes ou en gélules ; codes des boîtes de pharmacie lus |
+| v110 | [#27](https://github.com/FitCalculator/fitcalculator.github.io/pull/27) | Calories des sports : valeurs du Compendium 2024 corrigées, dépense de repos déduite, niveaux séparés (zumba, vinyasa, squash loisir…) |
+| v111 | [#29](https://github.com/FitCalculator/fitcalculator.github.io/pull/29) | Beaucoup plus de produits de marque dans la recherche d'aliments ; liste de suggestions lisible en mode clair |
 | v113 | [#30](https://github.com/FitCalculator/fitcalculator.github.io/pull/30) | Tuto refait : 5 étapes au lieu de 15, adapté aux nouveaux écrans |
 
 ## Avant de modifier

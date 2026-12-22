@@ -470,7 +470,7 @@ nav.tabbar button:active{transform:scale(.93)}
 .bar-track{background:rgba(255,255,255,.07);height:9px;border-radius:9px}
 .bar-fill{border-radius:9px}
 .p-fill{background:#fff}.c-fill{background:var(--ember)}.f-fill{background:#ffb27a}.fb-fill{background:#7be0a6}
-.suggest-list{background:#1c1c1f;border-color:rgba(255,255,255,.08);border-radius:16px}
+.suggest-list{border-radius:16px}
 .toast{background:#fff;color:#111}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
@@ -808,6 +808,7 @@ body.fc-ready #authScreen{opacity:1}
 <link rel="preload" href="nutrition.js?v=113" as="script">
 <link rel="preload" href="journal.js?v=113" as="script">
 <link rel="preload" href="recherche-aliments.js?v=113" as="script">
+<link rel="preload" href="produits.js?v=113" as="script">
 <link rel="preload" href="coach-repas.js?v=113" as="script">
 <link rel="preload" href="app.js?v=113" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
@@ -1035,7 +1036,7 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <h4 class="f-title">Ton ressenti</h4>
       <div class="feel-row" id="spFeel"></div>
       <textarea id="spNote" class="ses-note" maxlength="1000" placeholder="Une note sur ta séance ?" aria-label="Note"></textarea>
-      <p class="hint">Compte comme une séance de la semaine. Calories estimées avec le Compendium des activités physiques (2024).</p>
+      <p class="hint">Compte comme une séance de la semaine. Calories estimées avec le Compendium des activités physiques (2024), sans compter ce que tu brûles déjà au repos.</p>
       <div class="f-foot">
         <div class="f-sum" id="spEst" aria-live="polite"></div>
         <button class="btn btn-primary" id="spSave">Enregistrer</button>
@@ -1419,7 +1420,7 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=113","data/foods.js?v=113","data/exercises.js?v=113","data/exercise-figures.js?v=113","nutrition.js?v=113","journal.js?v=113","recherche-aliments.js?v=113","coach-repas.js?v=113","app.js?v=113"]</script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=113","data/foods.js?v=113","data/exercises.js?v=113","data/exercise-figures.js?v=113","nutrition.js?v=113","journal.js?v=113","recherche-aliments.js?v=113","produits.js?v=113","coach-repas.js?v=113","app.js?v=113"]</script>
 <script src="sync.js?v=113"></script>
 <script src="erreurs.js?v=113"></script>
 <script src="auth.js?v=113"></script>
