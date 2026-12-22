@@ -122,10 +122,26 @@ function suppDose(per100, grams){
   const g = Number(grams)>0 ? Number(grams) : 0, r1 = x=>Math.round(x*g/10)/10;
   return { k:Math.round(per100.k*g/100), p:r1(per100.p), c:r1(per100.c), f:r1(per100.f) };
 }
-/* même produit, même code : un UPC américain à 12 chiffres est un EAN-13 qui commence par 0 */
+/* même produit, même code : un UPC américain à 12 chiffres est un EAN-13 qui commence par 0. Le premier chiffre
+   d'un EAN-13 est imprimé à part, à gauche des barres : s'il est oublié, le chiffre de contrôle permet de le retrouver. */
 function barcodeOf(x){
   const c = String(x||"").replace(/\D/g, "");
-  return c.length===12 ? "0"+c : c;
+  return c.length===12 ? (10 - c.split("").reduce((s,n,i)=>s + Number(n)*(i%2 ? 1 : 3), 0)%10)%10 + c : c.length===14 && c[0]==="0" ? c.slice(1) : c;
+}
+/* chiffre de contrôle juste (EAN-8, EAN-13, GTIN-14) : évite d'enregistrer un code mal tapé */
+function barcodeOk(x){
+  const c = barcodeOf(x);
+  if(!/^(\d{8}|\d{13}|\d{14})$/.test(c)) return false;
+  const d = c.split("").map(Number), key = d.pop();
+  return (10 - d.reverse().reduce((s,n,i)=>s + n*(i%2 ? 1 : 3), 0)%10)%10 === key;
+}
+/* ce que lit la caméra → code du produit, ou "" si ce n'en est pas un. Les boîtes de pharmacie ont parfois
+   un Code 128 ou un carré Data Matrix (GS1 : « 01 » puis 14 chiffres) à la place du code-barres habituel. */
+function scannedCode(raw, format){
+  const t = String(raw||"").replace(/^\]\w\d/, "").replace(/[\x00-\x1f()]/g, "");
+  if(/ean|upc/i.test(format||"")) return barcodeOf(t);
+  const gs1 = t.match(/^01(\d{14})/), c = gs1 ? gs1[1] : /^\d{13,14}$/.test(t) || (/^\d{12}$/.test(t) && barcodeOf(t)[0]==="0") ? t : "";
+  return c && barcodeOk(c) ? barcodeOf(c) : "";
 }
 /* produit scanné → ligne de la base commune (table foods), ou null si les valeurs manquent ou sont douteuses :
    le premier envoi fixe les valeurs pour tout le monde. */
@@ -139,5 +155,6 @@ function sharedFoodRow(f){
     state:f.state==="cru" || f.state==="cuit" ? f.state : null,
     fiber:typeof f.fb==="number" && f.fb>=0 && f.fb<=100 ? Math.round(f.fb*10)/10 : null,
     serving:f.serving>0 && f.serving<=2000 ? Math.round(f.serving*10)/10 || null : null,
+    unit:f.unit==="gelule" ? "gelule" : null,
     estimated:f.source==="iafix" };
 }
