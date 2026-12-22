@@ -1966,7 +1966,8 @@ const UNIT_W = [
   [/abricots secs|pruneaux|dattes|figues seches/, {poignee:40}],
   [/riz.*cru|pates.*crues|quinoa.*cru|semoule.*crue|lentilles.*crues|pois chiches.*crus/, {cas:15, verre:170, bol:200}],
   [/riz.*cuit|pates.*cuites|semoule.*cuite|quinoa.*cuit|boulgour|lentilles.*cuites|pois chiches.*cuits|puree/, {cas:20, bol:200, assiette:250, portion:200}],
-  [/lait|boisson|jus|soda|biere|vin/, {verre:200, tasse:200, bol:250, cas:15}],
+  [/^vin\b/, {verre:125}],
+  [/lait|boisson|jus|soda|biere/, {verre:200, tasse:200, bol:250, cas:15}],
   [/skyr|fage|hipro|yopro/, {cas:20, pot:150, bol:200}],
   [/fromage blanc|yaourt|petit suisse|cottage|velouté|veloute/, {cas:20, pot:125, bol:200}],
   [/compote/, {pot:100, gourde:90, cas:20}],
@@ -2007,23 +2008,31 @@ function unitGrams(f, unit){
   return UNIT_GENERIC[unit] || 100;
 }
 function fmtQty(n){ const t = String(Math.round(n*100)/100); return LANG==="en" ? t : t.replace(".", ","); }
+/* poids d'une pièce : étiquette, puis poids connus de l'appli, puis table des pièces ; 0 = inconnu */
+function pieceWeight(f){
+  const n = normTxt(f.name);
+  return (f.piece && f.piece.g>0 ? f.piece.g : 0) || pieceGrams(f.name) || FOOD_PIECE[f.name] || FOOD_UNITS[f.name] || (/pain de mie/.test(n) ? unitGrams(f, "tranche") : 0) || (f.serving>0 && !f.unit && f.serving<=150 ? f.serving : 0) ||
+    (DEFAULT_PORTION[f.name] || 0);   // « une paella », « un poulet yassa » : une portion
+}
 function itemFromFood(f, parsed){
-  let grams = parsed.grams, est = false, note = "";
+  let grams = parsed.grams, est = false, note = "", ask = false;
   if(parsed.unit){
     const w = unitGrams(f, parsed.unit);
     grams = w * parsed.n;
     note = fmtQty(parsed.n)+" "+UNIT_LABEL[parsed.unit]+(parsed.n>1 && !/s$/.test(UNIT_LABEL[parsed.unit]) && !/c\. à/.test(UNIT_LABEL[parsed.unit]) ? "s" : "")+" ≈ "+fmt(Math.round(grams))+" g";
   } else if(grams==null){
-    const unit = (f.piece && f.piece.g>0 ? f.piece.g : 0) || FOOD_PIECE[f.name] || FOOD_UNITS[f.name] || (/pain de mie/.test(normTxt(f.name)) ? unitGrams(f, "tranche") : /^biscottes?\b/.test(normTxt(f.name)) ? 9 : 0);
+    const unit = pieceWeight(f);
     if(parsed.count!=null){
-      grams = (unit || 100) * parsed.count;
+      grams = unit ? unit * parsed.count : 0;   // poids d'une pièce inconnu : demandé, jamais 100 g en silence
+      ask = !unit;
       if(unit) note = fmtQty(parsed.count)+" × "+fmtQty(unit)+" g";
     }
-    else grams = DEFAULT_PORTION[f.name] || FOOD_UNITS[f.name] || unit || 100;
+    else grams = DEFAULT_PORTION[f.name] || portionGrams(f.name) || FOOD_UNITS[f.name] || unit || 100;
     est = parsed.count==null || !unit;
   }
   const num = x=>typeof x==="number" && isFinite(x) && x>=0 ? x : null, miss = f.miss||[];
-  const it = { name: f.name, grams: Math.max(1, Math.round(grams)), k: miss.includes("k") ? null : num(f.k), p:num(f.p)||0, c:num(f.c)||0, f:num(f.f)||0, src: f.custom ? (f.source==="iafix" ? "iafix" : "perso") : f.ciq ? "ciqual" : f.off ? "off" : "base", est, note };
+  const it = { name: f.name, grams: ask ? 0 : Math.max(1, Math.round(grams)), k: miss.includes("k") ? null : num(f.k), p:num(f.p)||0, c:num(f.c)||0, f:num(f.f)||0, src: f.custom ? (f.source==="iafix" ? "iafix" : "perso") : f.ciq ? "ciqual" : f.off ? "off" : "base", est, note };
+  if(ask){ it.ask = true; it.count = parsed.count; }
   if(f.fixedFrom) it.fixedFrom = f.fixedFrom;
   if(needsMacroFix(f)){ it.fixFood = f; it.doubt = macroIssue(f).type; }
   return it;
@@ -2040,15 +2049,15 @@ function renderMealItems(){
   box.innerHTML = mItems.map((it,i)=>{
     const unknown = it.k==null;
     // rien sur la source ni sur le calcul (demande d'Ilias) : seulement ce que la personne doit vérifier
-    const warn = unknown ? "valeurs inconnues" : it.doubt && !it.fixing && it.src!=="iafix" ? "valeurs à vérifier" : "";
+    const warn = unknown ? "valeurs inconnues" : it.ask && !it.grams ? "combien de grammes ?" : tooMuch(it.name, it.grams, it.k) ? "quantité à vérifier" : it.doubt && !it.fixing && it.src!=="iafix" ? "valeurs à vérifier" : "";
     const src = warn ? '<span class="mi-src warn">'+warn+'</span>' : "";
     return '<div class="mi-row'+(unknown?' unknown':'')+'"><div class="mi-n">'+escapeHtml(it.name)+src+'</div>'+
-      '<label class="mi-g"><input type="number" inputmode="decimal" value="'+it.grams+'" data-mig="'+i+'" aria-label="grammes"><small>g</small></label>'+
+      '<label class="mi-g"><input type="number" inputmode="decimal" value="'+(it.grams||"")+'" data-mig="'+i+'" aria-label="grammes"><small>g</small></label>'+
       '<div class="mi-kc"><span id="mik'+i+'">'+(unknown?"?":fmt(mItemKcal(it)))+'</span> <small>kcal</small></div>'+
       '<button class="mi-del" data-mid="'+i+'">✕</button></div>';
   }).join("");
   box.querySelectorAll("[data-mig]").forEach(inp=>inp.addEventListener("input", e=>{
-    const i = +e.target.dataset.mig; mItems[i].grams = parseFloat(e.target.value)||0; mItems[i].est = false; mItems[i].note = "";
+    const i = +e.target.dataset.mig; mItems[i].grams = parseFloat(e.target.value)||0; mItems[i].est = false; mItems[i].note = ""; mItems[i].ask = false;
     const k = document.getElementById("mik"+i); if(k && mItems[i].k!=null) k.textContent = fmt(mItemKcal(mItems[i]));
     renderMealTotal();
   }));
@@ -2215,7 +2224,15 @@ async function offBrandLookup(brand, generics, raw, est){
 /* aliment introuvable dans la base de l'appli : on cherche dans Ciqual puis Open Food Facts (tous les mots doivent y être) */
 const QTY_WORDS = /^(portion|part|tranche|morceau|piece|bol|verre|assiette|paquet|barquette|boite|pot|sachet|env|environ|gros|grosse|petit|petite)$/;
 const dbQueryToks = text=>foodQueryToks(text).filter(t=>!/^\d/.test(t) && !QTY_WORDS.test(t));
+/* la marque est-elle écrite ? son premier mot suffit, sauf s'il est banal (« Saint Jean » ≠ « saint-jacques ») */
+const BRAND_WORD = /^(saint|st|grand|petit|ferme|maison|bon|la|le|les|mon|bio|pain|cafe|the|fruit)s?$/;
+function brandIn(f, toks){
+  const b = (f.brand||"").split(" "), w = t=>toks.some(x=>x.length>=3 && b[t] && b[t].startsWith(x));
+  return !!b[0] && w(0) && !bestFoodMatch(b[0]) && (!BRAND_WORD.test(b[0]) || (b.length>1 && w(1)));
+}
+const sameHead = (a, b)=>{ const x = foodWords(a)[0], y = foodWords(b)[0]; return !!x && x===y; };
 function dbFoodMatch(text){
+  text = text.replace(/^noix de (?:saint|st)[ -]jacques/i, "coquille saint jacques noix");   // nom Ciqual
   const toks = dbQueryToks(text);
   if(!toks.length) return null;
   const q = toks.map(t=>t==="the" ? "thé" : t).join(" "), off = offHits(q, 3), ciq = ciqualHits(q, 20);
@@ -2225,14 +2242,23 @@ function dbFoodMatch(text){
     if(drink) return drink;
   }
   // « café » seul est la boisson, pas la marque « Cafés Méo » : il faut la marque et un autre mot
-  const brandAsked = off.some(f=>f.brand && toks.some(t=>f.brand.startsWith(t)) && toks.some(t=>!f.brand.startsWith(t)));
-  return (brandAsked ? off[0] : (ciq[0] || off[0])) || null;
+  const inBrand = (f, t)=>f.brand.split(" ").some(b=>b.startsWith(t));
+  const asked = off.find(f=>brandIn(f, toks) && toks.some(t=>!inBrand(f, t)));
+  if(asked) return asked;
+  const head = ciq.find(f=>sameHead(f.name, q));
+  if(head) return head;
+  const own = off.find(f=>f.brand && !BRAND_WORD.test(f.brand.split(" ")[0]) && toks.every(t=>inBrand(f, t)) && normTxt(f.name).startsWith(toks[0]));   // « coca », « nutella » : la marque est le produit
+  if(own) return own;
+  // pas de marque dans la phrase : jamais une marque au hasard, mais les valeurs du milieu des produits de ce nom
+  const alike = offHits(q, 15).filter(f=>sameHead(f.name, q) && typeof f.k==="number").sort((a,b)=>a.k-b.k);
+  if(alike.length){ const m = alike[alike.length>>1], t = text.trim(); return Object.assign({}, m, { name: t.charAt(0).toUpperCase()+t.slice(1), brand:"", piece:null, serving:0 }); }
+  return ciq[0] || null;
 }
 /* mots de la saisie absents de l'aliment trouvé (hors simples précisions, MATCH_IGNORE) : souvent une marque ou une variante */
 function extraWords(text, f){
   const have = tokens([f.name].concat(FOOD_ALIASES[f.name]||[], f.aliases||[]).join(" "));
   if(LANG==="en") have.push(...tokens(tr(f.name)));
-  return tokens(text).filter(w=>w.length>=3 && !/^\d/.test(w) && !MATCH_IGNORE.has(w) && !have.some(h=>h===w || (w.length>=4 && (h.startsWith(w) || w.startsWith(h)))));
+  return tokens(text).filter(w=>w.length>=3 && !/^\d/.test(w) && !MATCH_IGNORE.has(w) && !have.some(h=>h===w || (w.length>=4 && (h.startsWith(w) || (h.length>=4 && w.startsWith(h))))));
 }
 /* aliment des bases qui correspond au texte, sans l'IA (null si aucun n'est sûr) */
 function resolveFood(name){
@@ -2244,12 +2270,36 @@ function resolveFood(name){
   }
   return f;
 }
+/* mots des aliments connus, pour corriger une faute de frappe ; un mot de marque (« Fleury ») n'est pas une faute */
+let mealWordsSet = null;
+function mealWords(){
+  if(LANG==="en") return null;
+  if(!mealWordsSet || mealWordsSet.n!==ciqualFoods.length) mealWordsSet = { n:ciqualFoods.length, v:mealVocab(FOOD_DB.map(f=>f.name).concat(Object.values(FOOD_ALIASES).flat(), ciqualFoods.map(f=>f.name))) };
+  return { words:mealWordsSet.v, isBrand:w=>offFoods.some(f=>f.brand && f.brand.split(" ").includes(w)) };
+}
+/* le repas écrit, un texte par aliment ; les produits de marque utiles sont chargés d'abord */
+async function readMealText(txt){
+  const load = l=>offReady([...new Set(l.map(x=>dbQueryToks(parsePart(x).name).join(" ")).filter(Boolean))]);
+  await load(mealParts(txt, null, mItems).concat(mealParts(txt, t=>!/\s/.test(t.trim()), mItems)));
+  await load(mealParts(txt, resolveFood, mItems, mealWords()));
+  return mealParts(txt, resolveFood, mItems, mealWords());
+}
+/* poids d'une pièce inconnu de l'appli : l'IA l'estime ; sans réponse plausible, la ligne le demande */
+async function askPieceWeights(list){
+  list = list.filter(it=>it.ask);
+  if(!list.length || !sampleFn) return;
+  try{
+    const data = await sampleFn.json("Donne le poids moyen en grammes d'UNE pièce de chaque aliment, partie mangeable seule (sans coquille, os ni noyau).\n"+
+      list.map((it,i)=>(i+1)+". "+it.name).join("\n")+"\nRéponds UNIQUEMENT avec un JSON {\"grams\":[nombre]} dans le même ordre, sans texte autour.", { modelTier:"quick", cache:false });
+    const arr = data && Array.isArray(data.grams) && data.grams.length===list.length ? data.grams.map(Number) : [];
+    list.forEach((it,i)=>{ const g = Math.round(arr[i]*it.count); if(it.ask && !it.grams && arr[i]>0 && arr[i]<=1000 && !tooMuch(it.name, g, it.k)){ it.grams = Math.max(1, g); it.ask = false; } });
+  }catch(e){}
+  renderMealItems();
+}
 async function analyzeMealText(){
   const txt = document.getElementById("mText").value.trim();
   if(!txt) { document.getElementById("mText").focus(); return; }
-  // les morceaux possibles sont lus deux fois : la première pour charger leurs produits de marque
-  await offReady(mealParts(txt, null, mItems).concat(mealParts(txt, t=>!/\s(et|avec|with)\s/i.test(t), mItems)).map(x=>dbQueryToks(parsePart(x).name).join(" ")));
-  const parts = mealParts(txt, resolveFood, mItems);
+  const parts = await readMealText(txt);
   const status = document.getElementById("mStatus");
   const unknown = [], first = mItems.length;
   parts.forEach(part=>{
@@ -2263,6 +2313,7 @@ async function analyzeMealText(){
   renderMealItems();
   if(!unknown.length) status.textContent = "";
   fixMealItems(mItems.slice(first));
+  askPieceWeights(mItems.slice(first));
   if(!unknown.length) return;
   if(!sampleFn){
     // sans IA : l'aliment le plus proche de la base, signalé comme approximation
@@ -2281,20 +2332,30 @@ async function analyzeMealText(){
       "(références CIQUAL/USDA, fiches des enseignes pour le fast-food). Donne TOUJOURS des chiffres : pour un plat composé (burger, sandwich, plat maison…), "+
       "décompose-le mentalement en ingrédients et portions typiques et additionne. Vérifie que kcal ≈ 4×protéines + 4×glucides + 9×lipides.\n"+
       "Éléments :\n"+unknown.map((u,i)=>{ const refs = aiRefsFor(u.raw, 4); return (i+1)+". "+u.raw+(refs.length?"\n   Aliments proches dans la base de l'app (pour te caler) : "+refs.map(foodLine).join(" | "):""); }).join("\n")+
-      "\nSi une MARQUE est citée (ex. Bulk, Myprotein, Danone, Lidl…), donne les valeurs de l'étiquette de ce produit telles que tu les connais, et remplis brand.\n"+
-      "Réponds UNIQUEMENT avec un JSON {\"items\":[{\"name\":texte,\"brand\":marque ou null,\"generic_fr\":nom générique court en français,\"generic_en\":nom générique court en anglais,\"grams\":nombre,\"state\":\"cru\"|\"cuit\",\"kcal\":nombre,\"protein\":nombre,\"carbs\":nombre,\"fat\":nombre}]} dans le même ordre, sans texte autour.",
+      "\nSi un élément contient plusieurs aliments distincts (ex. « blanquette avec du boulgour »), renvoie une entrée par aliment, avec le même n et la quantité de chacun ; l'huile, le beurre ou la sauce ajoutés sont des aliments à part. Un plat composé connu (carbonara, sandwich, gratin…) reste une seule entrée. Ne renvoie jamais deux fois le même aliment.\n"+
+      "Si une MARQUE est citée (ex. Bulk, Myprotein, Danone, Lidl…), donne les valeurs de l'étiquette de ce produit telles que tu les connais, et remplis brand.\n"+
+      "Réponds UNIQUEMENT avec un JSON {\"items\":[{\"n\":numéro de l'élément,\"name\":texte,\"brand\":marque ou null,\"generic_fr\":nom générique court en français,\"generic_en\":nom générique court en anglais,\"grams\":nombre,\"state\":\"cru\"|\"cuit\",\"kcal\":nombre,\"protein\":nombre,\"carbs\":nombre,\"fat\":nombre}]} dans le même ordre, sans texte autour.",
       { modelTier:"quick", cache:false }
     );
     const arr = (data && Array.isArray(data.items)) ? data.items : [];
+    // plusieurs aliments dans un même élément : une ligne pour chacun
+    const byN = unknown.map((u,i)=>arr.filter(a=>a && Number(a.n)===i+1));
+    const numbered = arr.length>0 && arr.every(a=>a && Number(a.n)>=1 && Number(a.n)<=unknown.length);
+    const answers = unknown.map((u,i)=>numbered ? byN[i][0] : arr[i]);
+    if(numbered) unknown.slice().forEach((u,i)=>byN[i].slice(1).forEach(a=>{
+      const it = { name:String(a.name||""), grams:Math.round(Number(a.grams))||100, k:null, p:0, c:0, f:0, src:"?", est:true, raw:String(a.name||""), extra:true };
+      mItems.splice(mItems.indexOf(u)+1, 0, it); unknown.push(it); answers.push(a);
+      u.shared = true;
+    }));
     unknown.forEach((u,i)=>{
-      const a = arr[i]; if(!a) return;
+      const a = answers[i]; if(!a) return;
       const k = Number(a.kcal), p = Number(a.protein), c = Number(a.carbs), f = Number(a.fat), g = Number(a.grams);
       if(![k,p,c,f].every(Number.isFinite) || k<0 || k>900) return;
-      const asked = u.name;
+      const asked = u.extra || u.shared ? String(a.name||u.name) : u.name;   // « asked » sert à retrouver l'aliment la prochaine fois
       u.name = String(a.name||u.name).slice(0,80);
       Object.assign(u, fixMacros(k,p,c,f));
       u.asked = asked;
-      if(u.est && Number.isFinite(g) && g>0) u.grams = Math.round(g);
+      if(u.est && Number.isFinite(g) && g>0) u.grams = tooMuch(u.name, g, u.k) ? portionGrams(u.name) || 100 : Math.max(1, Math.round(g));
       u.src = "ia"; u.brand = a.brand && String(a.brand).trim() && String(a.brand).toLowerCase()!=="null" ? String(a.brand).trim() : ""; u.gen = [a.generic_en, a.generic_fr].map(x=>String(x||"").trim()).filter(Boolean); u.state = a.state==="cru"?"cru":"cuit";
     });
     // produits de marque : on va chercher l'étiquette
@@ -2323,8 +2384,8 @@ function addOneFromRow(f){
   const nameEl = document.getElementById("mAddName"), gEl = document.getElementById("mAddGrams");
   const name = nameEl.value.trim(); if(!name && !f) return;
   const grams = parseFloat(gEl.value)||null;
-  const food = f || bestFoodMatch(name);
-  if(food){ const it = itemFromFood(food, {grams, count:null}); mItems.push(it); setTimeout(()=>fixMealItems([it]), 0); }
+  const pr = parsePart(name), food = f || resolveFood(pr.name);   // « 2 gousses d'ail » : la quantité écrite compte aussi
+  if(food){ const it = itemFromFood(food, f || grams ? {grams, count:null} : pr); mItems.push(it); setTimeout(()=>{ fixMealItems([it]); askPieceWeights([it]); }, 0); }
   else { document.getElementById("mText").value = (grams?grams+"g ":"")+name; nameEl.value=""; gEl.value=""; document.getElementById("mAddSuggest").classList.remove("open"); analyzeMealText(); return; }
   nameEl.value = ""; gEl.value = "";
   document.getElementById("mAddSuggest").classList.remove("open");
@@ -2344,6 +2405,9 @@ document.getElementById("mAddName").addEventListener("input", e=>{
 });
 document.getElementById("mSave").addEventListener("click", async ()=>{
   if(mFixPending){ const b = document.getElementById("mSave"); b.disabled = true; try{ await mFixPending; }catch(e){} b.disabled = false; }
+  // un aliment sans poids n'est jamais oublié en silence
+  const noG = mItems.findIndex(it=>it.k!=null && !(it.grams>0));
+  if(noG>=0){ document.getElementById("mStatus").textContent = "Indique le poids de « "+tr(mItems[noG].name)+" » ou retire-le."; document.querySelector('[data-mig="'+noG+'"]').focus(); return; }
   const known = mItems.filter(it=>it.k!=null && it.grams>0);
   if(!known.length) return;
   const t = nowTime();

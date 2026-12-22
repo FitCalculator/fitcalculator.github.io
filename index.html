@@ -801,19 +801,21 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=116" as="script">
-<link rel="preload" href="data/foods.js?v=116" as="script">
-<link rel="preload" href="data/exercises.js?v=116" as="script">
-<link rel="preload" href="data/exercise-figures.js?v=116" as="script">
-<link rel="preload" href="nutrition.js?v=116" as="script">
-<link rel="preload" href="journal.js?v=116" as="script">
-<link rel="preload" href="recherche-aliments.js?v=116" as="script">
-<link rel="preload" href="produits.js?v=116" as="script">
-<link rel="preload" href="coach-repas.js?v=116" as="script">
-<link rel="preload" href="app.js?v=116" as="script">
+<link rel="preload" href="data/i18n-en.js?v=117" as="script">
+<link rel="preload" href="data/foods.js?v=117" as="script">
+<link rel="preload" href="data/exercises.js?v=117" as="script">
+<link rel="preload" href="data/exercise-figures.js?v=117" as="script">
+<link rel="preload" href="nutrition.js?v=117" as="script">
+<link rel="preload" href="journal.js?v=117" as="script">
+<link rel="preload" href="recherche-aliments.js?v=117" as="script">
+<link rel="preload" href="repas-ecrit.js?v=117" as="script">
+<link rel="preload" href="portions.js?v=117" as="script">
+<link rel="preload" href="produits.js?v=117" as="script">
+<link rel="preload" href="coach-repas.js?v=117" as="script">
+<link rel="preload" href="app.js?v=117" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="design.css?v=116">
+<link rel="stylesheet" href="design.css?v=117">
 <script>/* thème avant l'ouverture du compte : dernier choix connu, sinon celui du téléphone (évite l'éclair blanc) */
 (function(){ var m = null; try{ m = localStorage.getItem("fc_mode"); }catch(e){}
 document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; })();</script>
@@ -1421,9 +1423,9 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=116","data/foods.js?v=116","data/exercises.js?v=116","data/exercise-figures.js?v=116","nutrition.js?v=116","journal.js?v=116","recherche-aliments.js?v=116","produits.js?v=116","coach-repas.js?v=116","app.js?v=116"]</script>
-<script src="sync.js?v=116"></script>
-<script src="erreurs.js?v=116"></script>
-<script src="auth.js?v=116"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=117","data/foods.js?v=117","data/exercises.js?v=117","data/exercise-figures.js?v=117","nutrition.js?v=117","journal.js?v=117","recherche-aliments.js?v=117", "repas-ecrit.js?v=117","portions.js?v=117","produits.js?v=117","coach-repas.js?v=117","app.js?v=117"]</script>
+<script src="sync.js?v=117"></script>
+<script src="erreurs.js?v=117"></script>
+<script src="auth.js?v=117"></script>
 </body>
 </html>
