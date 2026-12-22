@@ -88,3 +88,37 @@ function readMacroFix(f, a){
   return macroIssue(out) ? null : { k:out.k, p:out.p, c:out.c, f:out.f };
 }
 /* ===== fin du contrôle des macros ===== */
+
+/* ===== Étiquette Open Food Facts et compléments scannés ===== */
+/* fiche produit → valeurs pour 100 g (k, p, c, f, fb), portion en grammes, et la liste de ce qui manque */
+function offLabel(pr){
+  const n = (pr && pr.nutriments) || {};
+  const has = x=>x!=null && x!=="" && isFinite(Number(x));
+  const r1 = x=>Math.round((Number(x)||0)*10)/10;
+  let k = n["energy-kcal_100g"];
+  if(!has(k) && has(n["energy_100g"])) k = n["energy_100g"]/4.184;
+  const miss = [[k,"k"],[n.proteins_100g,"p"],[n.carbohydrates_100g,"c"],[n.fat_100g,"f"]].filter(([x])=>!has(x)).map(([,m])=>m);
+  return { k:Math.round(Number(k)||0), p:r1(n.proteins_100g), c:r1(n.carbohydrates_100g), f:r1(n.fat_100g),
+    fb:has(n.fiber_100g) ? r1(n.fiber_100g) : null, serving:r1(pr && pr.serving_quantity), miss };
+}
+/* produit scanné → complément. type : famille reconnue d'après le nom ({id, grams}) ou null.
+   grams = 0 quand la dose n'est indiquée nulle part ; doseFrom : "label", "type" (dose habituelle) ou null. */
+function suppFromLabel(food, type){
+  const miss = (food.miss||[]).slice();
+  const per100 = { k:food.k||0, p:food.p||0, c:food.c||0, f:food.f||0 };
+  const powder = !!type && type.id!=="none";
+  let grams = food.serving>0 ? food.serving : 0;
+  if(grams > 100 && !(type && type.id==="gainer")) grams = 0;   // poids du pot saisi à la place de la dose
+  let doseFrom = grams ? "label" : null;
+  // poudre protéinée dont les macros « pour 100 g » tiennent dans une seule dose : la fiche a été remplie par dose
+  const sum = per100.p + per100.c + per100.f;
+  const perDose = powder && grams>0 && grams<=60 && sum>=grams*0.5 && sum<=grams*1.02;
+  if(perDose) for(const x of ["k","p","c","f"]) per100[x] = per100[x]*100/grams;
+  if(!grams && powder){ grams = type.grams; doseFrom = "type"; }
+  if(miss.length===1 && miss[0]==="k"){ per100.k = 4*per100.p + 4*per100.c + 9*per100.f; miss.pop(); }
+  return { name:String(food.name||"").replace(/\s*\([^()]*\d[^()]*\)$/, ""), grams, doseFrom, per100, miss, perDose };
+}
+function suppDose(per100, grams){
+  const g = Number(grams)>0 ? Number(grams) : 0, r1 = x=>Math.round(x*g/10)/10;
+  return { k:Math.round(per100.k*g/100), p:r1(per100.p), c:r1(per100.c), f:r1(per100.f) };
+}
