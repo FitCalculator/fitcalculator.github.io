@@ -59,7 +59,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 | v107 | [#24](https://github.com/FitCalculator/fitcalculator.github.io/pull/24) | « Démarrer la séance » plein, dans la couleur principale, sur toutes les cartes de séance |
 | v108 | [#25](https://github.com/FitCalculator/fitcalculator.github.io/pull/25) | Rien de visible : chaque erreur enregistrée indique l'écran ouvert et les derniers gestes, sans donnée personnelle |
 | v109 | [#26](https://github.com/FitCalculator/fitcalculator.github.io/pull/26) | Produit inconnu au scan : cherché sur internet, sinon saisi une fois ; visible par tous après 10 saisies identiques, bouton « Valeurs fausses » ; dose des compléments en grammes ou en gélules ; codes des boîtes de pharmacie lus |
-| v112 | — | « Valeurs fausses » envoie un ticket à vérifier (table `food_reports`), le produit reste visible ; « 3 tranches de pain de mie Jacquet » dans « Ajouter un aliment » remplit les grammes et les valeurs sans l'IA ; suggestions lisibles en mode clair |
+| v112 | [#28](https://github.com/FitCalculator/fitcalculator.github.io/pull/28) | « Valeurs fausses » envoie un ticket à vérifier (table `food_reports`), le produit reste visible ; « 3 tranches de pain de mie Jacquet » dans « Ajouter un aliment » remplit les grammes et les valeurs sans l'IA ; suggestions lisibles en mode clair |
 
 ## Avant de modifier
 
