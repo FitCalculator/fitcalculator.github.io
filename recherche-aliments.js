@@ -133,7 +133,9 @@ const FOOD_ALIASES = {
   "Loubia (haricots blancs en sauce)": ["loubia", "lobia"],
   "Foul (fèves en sauce)": ["foul", "ful", "ful medames"],
   "Riz blanc (cuit)": ["riz","riz blanc","riz cuit","rice","white rice","cooked rice"],
-  "Pâtes (cuites)": ["pates","pate","pasta"],
+  "Pâtes (cuites)": ["pates","pate","pasta","spaghetti","spaghettis","tagliatelles","coquillettes","penne","macaroni","fusilli","farfalle","linguine","torsades"],
+  "Ail": ["ail", "gousse d ail", "gousses d ail", "garlic"],
+  "Crevettes (cuites)": ["crevettes", "crevettes decortiquees", "gambas", "shrimp"],
   "Pommes de terre (cuites)": ["pommes de terre","patates","potatoes","potato"],
   "Poulet (blanc, cuit)": ["poulet","blanc de poulet","filet de poulet","chicken","chicken breast"],
   "Bœuf haché 15% (cuit)": ["steak hache","steak hache 15%","steaks haches","ground beef","minced beef","burger patty","beef patty","mince"],
@@ -157,7 +159,7 @@ const MATCH_IGNORE = new Set("cuit cuite cuits cuites cru crue crus crues nature
 function matchScore(q, label){
   const ft = tokens(label); if(!ft.length) return 0;
   let hit = 0;
-  q.forEach(w=>{ if(ft.includes(w)) hit += 1; else if(w.length>=4 && ft.some(x=>x.startsWith(w) || w.startsWith(x))) hit += 0.8; });
+  q.forEach(w=>{ if(ft.includes(w)) hit += 1; else if(w.length>=4 && ft.some(x=>x.startsWith(w) || (x.length>=4 && w.startsWith(x)))) hit += 0.8; });
   if(!hit) return 0;
   // le nom commence par l'aliment principal (« Thon (boîte) », pas « Brick au thon ») : bonus s'il correspond à la saisie,
   // pénalité si aucun mot tapé n'en est le début (« café » ne doit pas donner « Éclair (chocolat ou café) »)
@@ -171,6 +173,9 @@ function bestMatchIn(foods, text, trName){
   if(same) return same;   // nom exact : pas de classement
   let best = null, bestScore = 0;
   foods.forEach(f=>{
+    // produit de marque de la base commune (« Gousses d'ail – Regalo ») : seulement si la marque est écrite
+    const b = f.name.split(" – ")[1];
+    if(b && !f.custom && !tokens(b).some(w=>q.includes(w))) return;
     let sc = matchScore(q, f.name);
     if(trName) sc = Math.max(sc, matchScore(q, trName(f.name)));
     (FOOD_ALIASES[f.name]||[]).concat(f.aliases||[]).forEach(a=>{ sc = Math.max(sc, matchScore(q, a) - 0.1); });
@@ -194,6 +199,8 @@ function parsePart(part){
   t = t.replace(/^(?:une?\s+)?omelette\s+(?:de\s+|a\s+|à\s+)?(\d+)\s*(?:oeufs?|œufs?)\b/i, (m0,n)=>(Number(n)*55)+"g omelette");
   // « pain de mie 3 tranches » → « 3 tranches de pain de mie »
   t = t.replace(/^([^\d].*?)[\s:]+(\d+(?:[.,]\d+)?)\s*(tranches?|poign[eé]es?|bols?|verres?|tasses?|scoops?|doses?|pots?|portions?|parts?|carr[eé]s?|morceaux?|slices?|pieces?)$/i, "$2 $3 de $1");
+  // « 1 gousse d'ail » : la gousse est la pièce ; « noix de saint-jacques » : idem
+  t = t.replace(/\b(?:gousses?|t[eê]tes?|brins?|feuilles?|pi[eè]ces?|unit[eé]s?) (?:de |d'|d’)(?=\S)/i, x=>/^t/i.test(x) ? "12 " : "").replace(/^(?:\d+|une?) 12 /, "12 ").trim();
   let m = t.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|gr|grammes?|grams?|ml|cl|l)\b\.?\s*(?:de |d'|d’|of )?(.*)$/i);
   if(m){
     const n = parseFloat(m[1].replace(",", ".")), u = m[2].toLowerCase();
@@ -242,97 +249,4 @@ function parsePart(part){
     if(unit) return { raw: part.trim(), name: t.trim(), grams: null, count: null, unit, n };
   }
   return { raw: part.trim(), name: t.trim(), grams: grams!=null ? grams : spoon, count };
-}
-
-/* ===== Repas écrit en une fois → un texte par aliment =====
-   « 150g de poulet, le poulet a été cuit avec 1 cas d'huile » → « 150g de poulet », « 1 cas d'huile » :
-   ce qui sert à cuire ou à accompagner devient une ligne à part, et un aliment redit pour préciser sa cuisson
-   n'est pas compté deux fois. */
-const MEAL_COOK = "cuit|cuisin[eé]|grill[eé]|po[eê]l[eé]|saut[eé]|revenu|r[oô]ti|fait|pr[eé]par[eé]|assaisonn[eé]|arros[eé]|servi|accompagn[eé]|mijot[eé]|napp[eé]|cooked|fried|grilled|served";
-const COOK_END = new RegExp("(?:^|\\s)(?:"+MEAL_COOK+")(?:es|e|s)?(?:\\s+(?:à la po[eê]le|a la po[eê]le|au four))?$", "i");
-const ADDED = /^(huile|beurre|margarine|ghee|creme(?= fraiche| liquide| entiere| legere| epaisse|$)|sauce|mayonnaise|mayo|ketchup|moutarde|vinaigrette|miel(?! pops)|confiture|sirop|pesto|parmesan|sucre|olive oil|oil|butter|honey)\b/;
-const NO_KCAL = /^(sel|gros sel|poivre|epices?|herbes?( de provence)?|paprika|curcuma|cumin|persil|basilic|salt|pepper)$/;
-const CUTS = new Set("blanc filet escalope cuisse haut steak pave tranche dos aiguillette emince morceau".split(" "));
-const ARTICLE = /^(?:du |de la |de l['’]\s?|des |de |d['’]|le |la |les |l['’]|mon |ma |mes |ce |cette |some |the )/i;
-const noArticle = t=>t.trim().replace(ARTICLE, "").trim();
-const hasQty = pr=>pr.grams!=null || pr.count!=null || !!pr.unit;
-/* mots qui désignent l'aliment, sans les simples précisions (« blanc de poulet cuit » → blanc, poulet) */
-const foodWords = t=>tokens(t).filter(w=>!MATCH_IGNORE.has(w) && !/^\d/.test(w));
-/* « le poulet » reparle-t-il de « blanc de poulet cuit Carrefour » ? (mais pas de « pâtes au poulet ») */
-function sameFood(short, long){
-  const a = foodWords(short), b = foodWords(long), main = b.find(w=>!CUTS.has(w)) || b[0];
-  if(/\s(?:à|a|au|aux|et)\s/i.test(long) && a.length<b.length) return false;   // « café au lait » n'est pas « café »
-  return a.length>0 && a.includes(main) && a.every(w=>b.includes(w));
-}
-/* huile, beurre, sauce… : « un filet d'huile », « du beurre » → une quantité de cuillère, jamais 100 g */
-function addedText(t){
-  t = noArticle(t.trim());
-  const pr = parsePart(t), bare = noArticle(t.replace(/^(?:une?|1)\s+(?!c)/i, ""));
-  // un sucre = un morceau (5 g), pas une cuillère
-  if(ADDED.test(normTxt(bare)) && !/^sucre/i.test(bare) && (!hasQty(pr) || (pr.count===1 && !/^\d/.test(t))))
-    return (/^sauce/.test(normTxt(bare)) ? "2 cas " : "1 cas ")+(/^[aeiouh]/.test(normTxt(bare)) ? "d'" : "de ")+bare;
-  return t;
-}
-/* « riz avec poulet » : un seul aliment s'il est connu sous ce nom ; un plat de marque ne compte que si sa marque est écrite */
-function oneDish(text, find){
-  const name = parsePart(text).name, f = find(name);
-  return !!f && (!f.off || (!!f.brand && tokens(name).includes(f.brand.split(" ")[0])));
-}
-/* un morceau de phrase → { base, added:[…], cook } ; base = l'aliment lui-même, "" si la phrase dit seulement « cuit avec… » */
-function splitAdded(part, find){
-  const re = /\s*\(?(?:^|\s|\()(avec|dans|with|in|à|a|au|aux)\s+/gi;
-  let m;
-  while((m = re.exec(part))){
-    const left = part.slice(0, m.index).replace(/[\s(]+$/, ""), word = m[1].toLowerCase();
-    let right = part.slice(re.lastIndex).replace(/\)\s*$/, "").trim();
-    re.lastIndex = m.index + m[0].length - 1;
-    if(!right) continue;
-    const cook = COOK_END.test(left), pr = parsePart(noArticle(right));
-    const isAdded = ADDED.test(normTxt(noArticle(pr.name))), qty = hasQty(pr);
-    let ok;
-    if(/^(avec|with)$/.test(word)) ok = isAdded || (cook && qty) || (!oneDish(part, find) && !!left && !!find(parsePart(left).name) && !!find(pr.name));
-    else if(/^(dans|in)$/.test(word)) ok = isAdded && (cook || qty);
-    else ok = isAdded && cook;   // « cuit au beurre », mais pas « thon à l'huile » ni « sandwich au beurre »
-    if(!ok) continue;
-    const added = (isAdded && !/^sauce/.test(normTxt(pr.name)) ? right.split(/\s+et\s+/i) : [right])
-      .filter(x=>!NO_KCAL.test(normTxt(noArticle(x)))).map(addedText);
-    // « le poulet a été cuit » → « le poulet » ; « poulet cuit » garde « cuit » (sinon le riz serait cru)
-    let base = left.replace(new RegExp("\\s*(?:que j['’]ai|qui (?:a|à|ont) [eé]t[eé]|(?:a|à|ont) [eé]t[eé]|qui est|est|sont|[eé]tait|was|were)\\s+(?:"+MEAL_COOK+")(?:es|e|s)?(?=\\s|$)", "i"), " cuit")
-      .replace(new RegExp("(^|\\s)(?:"+MEAL_COOK.replace("cuit|", "").replace("grill[eé]|", "").replace("r[oô]ti|", "")+")(?:es|e|s)?(?:\\s+(?:à|a) la po[eê]le)?$", "i"), "$1")
-      .replace(/\s+(?:à|a) la po[eê]le$/i, "").replace(/\s+/g, " ").replace(/\(([^()]*)$/, "$1").trim();
-    if(!foodWords(parsePart(base).name).filter(w=>!/^(tout|il|elle|ils|elles|ca|cela|je|ai|it)$/.test(w)).length) base = "";
-    return { base, added, cook: cook || isAdded };
-  }
-  return { base: part, added: [], cook: false };
-}
-/* find(texte) → aliment des bases ou null ; already : aliments déjà dans la liste ({ name, grams }) */
-function mealParts(text, find, already){
-  find = find || (()=>null);
-  const chunks = String(text)
-    .replace(/(?:^|[\s,;.])(?:et\s+)?j['’]ai\s+(?:aussi\s+)?(?:mang[eé]|pris|bu|ajout[eé]|mis|cuit)\s+/gi, "\n")
-    .replace(/(?:une?|1)\s+(?:petite?\s+)?(?:filet|peu|trait|goutte|soup[cç]on)\s+(?=(?:de |d['’])\s*(?:l['’])?(?:huile|beurre|cr[eè]me|miel|vinaigrette|margarine))/gi, "1 cac ")
-    // virgule entre deux chiffres = nombre (« 1,5 kg ») ; point après « c. », « s. », « g. » = abréviation.
-    // Pas de (?<!…) dans les expressions : l'app ne s'ouvrirait plus sur les iPhone d'avant iOS 16.4.
-    .replace(/(^|\D),(?=\d)/g, "$1\n")
-    .replace(/(\S+)\.\s+/g, (m0, w)=>/^(?:.*\.)?(?:c|s|à|a|\d*g|\d*gr|env|cuil)$/i.test(w) ? m0 : w+"\n")
-    .split(/\n|,(?!\d)|;|\s\+\s|\s+(?:et\s+)?puis\s+|\s+et\s+(?=\d|une? |du |de la |de l['’]|des |le |la |les |l['’])/i)
-    .map(x=>(x||"").trim().replace(/^(?:et|puis)\s+/i, "").replace(/[.!]+$/, "").trim()).filter(Boolean)
-    .map(x=>x.replace(/(\s(?:cuit|r[oô]ti|grill[eé])(?:es|e|s)?)\s+(?:au four|(?:à|a) la (?:po[eê]le|vapeur)|(?:à|a) l['’]eau)$/i, "$1"))
-    .filter((x,i,l)=>l.length===1 || !NO_KCAL.test(normTxt(noArticle(x))))
-    .map(x=>/^sauce/.test(normTxt(noArticle(x))) ? x : addedText(x))
-    // « poulet et brocoli » : deux aliments si chacun est connu et pas l'ensemble
-    .flatMap(x=>{ const two = x.split(/\s+et\s+/i); return two.length>1 && !/\s(?:avec|with|à|au|aux)\s/i.test(x) && !oneDish(x, find) && two.every(t=>find(parsePart(t).name)) ? two : [x]; });
-  const rows = chunks.map(c=>splitAdded(c, t=>find(t)));
-  const out = rows.map(r=>({ text: noArticle(r.base), row: r }));
-  out.forEach((o,i)=>{
-    if(!o.text || !o.row.cook) return;
-    const pr = parsePart(o.text), qty = hasQty(pr);
-    const same = x=>{ const q = parsePart(x); return sameFood(pr.name, q.name) && (!qty || !hasQty(q) || (pr.grams!=null && pr.grams===q.grams)); };
-    const twin = out.find((x,j)=>j!==i && x.text && same(x.text));
-    if(twin){
-      if(qty && !hasQty(parsePart(twin.text))) twin.text = pr.raw.slice(0, pr.raw.length-pr.name.length)+twin.text;
-      o.text = "";
-    } else if((already||[]).some(it=>sameFood(pr.name, it.name) && (!qty || pr.grams===it.grams))) o.text = "";
-  });
-  return out.flatMap(o=>[o.text].concat(o.row.added)).filter(Boolean);
 }
