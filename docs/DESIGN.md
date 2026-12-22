@@ -1,4 +1,4 @@
-# Design de Fitcalculator (v109, 22/12/2026)
+# Design de Fitcalculator (v113, 22/12/2026)
 
 L'essentiel : une action principale par écran, une seule couleur vive (orange), un vrai blanc ou un vrai noir, des gris neutres.
 
@@ -43,6 +43,10 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 - **Progrès** : courbes, bilan de la semaine, calendrier. La carte « Coach calories » n'apparaît que sur l'accueil, quand il y a un ajustement à valider ou à annuler.
 - **Profil** : objectif du jour, informations en lecture seule (tout se change dans « Modifier mes objectifs »), paramètres en rubriques repliées.
 
+## Tuto
+
+Cinq étapes, une ou deux phrases chacune : calories restantes, ajouter un aliment, démarrer une séance, courbes, objectifs. La carte reste en bas, au-dessus des onglets, et la partie montrée est entourée. Il s'ouvre après le questionnaire de départ et se relance dans Paramètres. Si un écran change, mettre à jour `TOUR_STEPS` dans `app.js` (`tests/tuto.test.mjs` signale une partie disparue).
+
 ## Historique
 
 | Version | PR | Contenu |
@@ -59,6 +63,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 | v107 | [#24](https://github.com/FitCalculator/fitcalculator.github.io/pull/24) | « Démarrer la séance » plein, dans la couleur principale, sur toutes les cartes de séance |
 | v108 | [#25](https://github.com/FitCalculator/fitcalculator.github.io/pull/25) | Rien de visible : chaque erreur enregistrée indique l'écran ouvert et les derniers gestes, sans donnée personnelle |
 | v109 | [#26](https://github.com/FitCalculator/fitcalculator.github.io/pull/26) | Produit inconnu au scan : cherché sur internet, sinon saisi une fois ; visible par tous après 10 saisies identiques, bouton « Valeurs fausses » ; dose des compléments en grammes ou en gélules ; codes des boîtes de pharmacie lus |
+| v113 | PRLINK | Tuto refait : 5 étapes au lieu de 15, adapté aux nouveaux écrans |
 
 ## Avant de modifier
 

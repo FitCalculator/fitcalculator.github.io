@@ -5108,90 +5108,71 @@ document.getElementById("btnTour").addEventListener("click", ()=>{ closeSheet("s
 if(/[?&]tuto=1\b/.test(location.search)) setTimeout(()=>{ if(!document.getElementById("onb") || document.getElementById("onb").hidden) startTour(); }, 1200);
 
 
-/* ========== TUTO GUIDÉ (nouveaux utilisateurs, ou Paramètres → Revoir le tuto) ========== */
-const TOUR_STEPS = [[null, null, "Bienvenue sur Fitcalculator 👋", "En une minute, je te montre chaque partie de l'appli. Tu peux passer à tout moment et revoir ce tuto dans Paramètres.", "", "Les chiffres (kcal, macros, dépense) sont des estimations et les conseils sont des repères de coach, pas des avis médicaux ou de diététicien. Si tu as un souci de santé, demande à un professionnel.", ""], ["today", "#view-today .label-card", "Ton budget du jour", "Les kcal qu'il te reste à manger aujourd'hui. La barre se remplit à chaque repas noté.", "Les jours d'entraînement ont un peu plus de glucides, les jours de repos un peu moins : ta moyenne de la semaine reste la même.", "", ""], ["today", "#weightCard", "Ta pesée", "Pèse-toi le matin, à jeun, après les toilettes. L'appli suit la tendance sur plusieurs jours et ajuste tes kcal si tu ne progresses pas.", "Le poids peut varier de 1 à 2 kg d'un jour à l'autre (eau, sel, repas) : c'est normal, regarde la moyenne.", "", "#wSave"], ["today", "#coachChatCard", "Le coach repas", "Il te propose des repas qui rentrent dans ce qu'il te reste, avec les portions déjà calculées.", "", "Ce sont des idées, pas un plan imposé. Quand une valeur vient d'une estimation IA, elle est marquée « estimé IA » : vérifie-la si besoin.", "#ccOpen"], ["today", "#macroBars", "Tes macros", "Protéines, glucides, lipides et fibres de la journée.", "Priorité : atteindre tes protéines et rester dans tes kcal. Le reste peut varier d'un jour à l'autre.", "", ""], ["today", "#mealsPanel", "Tes repas", "Ajoute ce que tu manges : cherche un aliment, écris librement (« 200 g riz, 150 g poulet ») ou scanne un code-barres.", "Regarde si l'aliment est indiqué cru ou cuit : 100 g de riz cru font environ 250 à 300 g une fois cuit.", "", "#btnAddMealTop, #mealList .mg-add"], ["today", "#suppCard", "Tes compléments", "Créatine, whey, vitamines… Ajoute-les avec une heure de rappel. Ceux qui ont des calories s'ajoutent à tes repas quand tu les coches.", "", "L'appli ne conseille aucune dose : suis l'étiquette ou l'avis d'un professionnel.", "#btnAddSupp"], ["agenda", "#weekCard", "Ta semaine", "Le résumé de ta semaine : séances faites, kcal moyennes, jours dans l'objectif.", "Juge tes progrès sur une semaine ou plus, jamais sur une seule journée.", "", "#wkPrev, #wkNext"], ["agenda", "#progCard", "Tes courbes", "L'évolution de ton poids et de tes charges sur les exercices.", "", "", "#pgTabs button, #pgTabs .chip"], ["agenda", "#calGrid", "Le calendrier", "Touche un jour pour revoir ou corriger ce que tu as mangé et fait ce jour-là.", "", "", "#calPrev, #calNext"], ["seances", "#programsWrap", "Ton programme", "Des séances prêtes selon ton nombre de séances par semaine. Touche une séance pour la lancer : l'appli te propose des charges d'après tes dernières fois.", "Échauffe-toi et privilégie une bonne exécution plutôt que la charge.", "En cas de douleur, arrête l'exercice : l'appli ne remplace pas un coach sur place ou un professionnel de santé.", "#programGrid .pg-next, #btnNewSeance"], ["seances", "#btnSportOpen", "Sport ou cardio", "Foot, course, boxe, vélo… Choisis le sport, l'intensité et la durée : ça compte comme une séance de la semaine.", "", "", "#btnSportOpen"], ["seances", "#activityCard", "Ton activité", "Tes pas et le cardio sur machine. Ces kcal ne s'ajoutent pas à ton budget repas : elles creusent ton déficit.", "", "Les dépenses sont des estimations, comme celles affichées par les machines.", "#aAdd"], ["profil", "#profSummary", "Tes objectifs", "Calculés automatiquement à partir de ton profil : objectif (sèche, maintien, prise de masse), kcal, macros et régime alimentaire.", "Tu peux les modifier à la main ; ils restent alors fixes jusqu'à ce que tu repasses en automatique.", "", "#btnOpenGoals"], [null, null, "C'est parti !", "Commence par noter ton premier repas ou ta pesée de demain matin. Tu peux revoir ce tuto à tout moment dans Paramètres.", "", "", ""]];
+/* ========== TUTO GUIDÉ (nouveaux utilisateurs, ou Paramètres → Revoir le tuto) ==========
+   Cinq étapes : ce que chaque onglet permet de faire, en une ou deux phrases.
+   Chaque étape : onglet, partie(s) à entourer (la première visible), titre, texte. */
+const TOUR_STEPS = [
+  ["today", [".label-card"], "Ce qu'il te reste", "Les calories que tu peux encore manger aujourd'hui, avec tes protéines, glucides et lipides."],
+  ["today", ["#btnAddFoodMain"], "Note tes repas", "Cherche un aliment, écris ton repas ou scanne un code-barres. Le compteur se met à jour tout seul."],
+  ["seances", ["#programGrid .program-card", "#activeSeanceCard", "#btnNewSeance"], "Fais ta séance", "Touche « Démarrer la séance », puis note tes charges et tes répétitions."],
+  ["agenda", ["#progCard"], "Suis tes progrès", "Ton poids, tes calories et tes charges au fil des semaines. Pèse-toi le matin, à jeun."],
+  ["profil", ["#btnOpenGoals"], "Règle tes objectifs", "Ton poids ou ton objectif change ? Modifie-le ici. Les chiffres sont des estimations, pas un avis médical."]
+];
 let tourI = 0, tourEl = null;
 function startTour(){
-  closeAllSheetsForTour();
-  tourI = 0;
+  document.querySelectorAll(".sheet-overlay.open").forEach(o=>closeSheet(o.id));
   if(!tourEl){
-    tourEl = document.createElement("div"); tourEl.id = "tour"; tourEl.setAttribute("role","dialog"); tourEl.setAttribute("aria-modal","true");
-    tourEl.innerHTML = '<div class="tour-hole"></div><div class="tour-bubble"><div class="tour-count"></div><h3 class="tour-t"></h3><p class="tour-x"></p>'+
-      '<div class="tour-tip"></div><div class="tour-warn"></div><div class="tour-nav"><button type="button" class="btn btn-ghost btn-sm tour-skip">Passer le tuto</button>'+
-      '<span class="tour-sp"></span><button type="button" class="btn btn-ghost btn-sm tour-prev">Précédent</button><button type="button" class="btn btn-primary btn-sm tour-next">Suivant</button></div></div>';
+    tourEl = document.createElement("div"); tourEl.id = "tour";
+    tourEl.setAttribute("role","dialog"); tourEl.setAttribute("aria-modal","true"); tourEl.setAttribute("aria-labelledby","tourTitle"); tourEl.setAttribute("aria-describedby","tourText");
+    tourEl.innerHTML = '<div class="tour-hole"></div><div class="tour-card"><div class="tour-count"></div><h3 id="tourTitle"></h3><p id="tourText"></p>'+
+      '<div class="tour-nav"><button type="button" class="linkbtn tour-skip">Passer</button><button type="button" class="btn btn-primary tour-next"></button></div></div>';
     document.body.appendChild(tourEl);
-    tourEl.querySelector(".tour-skip").addEventListener("click", ()=>endTour());
-    tourEl.querySelector(".tour-prev").addEventListener("click", ()=>tourGo(-1));
+    tourEl.querySelector(".tour-skip").addEventListener("click", endTour);
     tourEl.querySelector(".tour-next").addEventListener("click", ()=>tourGo(1));
-    window.addEventListener("resize", ()=>{ if(tourEl && !tourEl.hidden) placeTour(); });
+    window.addEventListener("resize", ()=>{ if(!tourEl.hidden) placeTour(); });
   }
   tourEl.hidden = false; document.body.classList.add("touring");
-  showTourStep();
+  tourI = 0; showTourStep();
 }
-function closeAllSheetsForTour(){ try{ document.querySelectorAll(".sheet-overlay.open").forEach(o=>closeSheet(o.id)); }catch(e){} }
-function tourTarget(st){
-  if(!st[1]) return null;
-  let el = document.querySelector(st[1]); if(!el) return null;
-  if(st[1]==="#calGrid") el = el.closest(".card") || el;
-  const r = el.getBoundingClientRect();
-  return (r.width && r.height && getComputedStyle(el).display!=="none") ? el : null;
+function tourTarget(){
+  return TOUR_STEPS[tourI][1].map(s=>document.querySelector(s)).find(el=>el && el.getBoundingClientRect().height) || null;
 }
 function tourGo(d){
-  let i = tourI + d;
-  // une partie absente (carte masquée) est sautée
-  while(i > 0 && i < TOUR_STEPS.length-1 && TOUR_STEPS[i][1] && (()=>{ if(TOUR_STEPS[i][0]) tourView(TOUR_STEPS[i][0]); return !tourTarget(TOUR_STEPS[i]); })()) i += d;
-  if(i >= TOUR_STEPS.length) return endTour(true);
-  if(i < 0) i = 0;
-  tourI = i; showTourStep();
+  if(tourI + d >= TOUR_STEPS.length) return endTour();
+  tourI = Math.max(0, tourI + d); showTourStep();
 }
 function tourView(v){
   const b = document.querySelector('.tab-btn[data-view="'+v+'"]');
   if(b && !b.classList.contains("active")) b.click();
 }
 function showTourStep(){
-  const st = TOUR_STEPS[tourI];
-  if(st[0]) tourView(st[0]);
+  const [view, , title, text] = TOUR_STEPS[tourI], last = tourI===TOUR_STEPS.length-1;
   const q = s=>tourEl.querySelector(s);
-  q(".tour-count").textContent = tourI===0 || tourI===TOUR_STEPS.length-1 ? "" : tourI+" / "+(TOUR_STEPS.length-2);
-  q(".tour-t").textContent = st[2]; q(".tour-x").textContent = st[3];
-  q(".tour-tip").innerHTML = st[4] ? '<b>Conseil</b> '+escapeHtml(st[4]) : ""; q(".tour-tip").style.display = st[4] ? "" : "none";
-  q(".tour-warn").innerHTML = st[5] ? '<b>À savoir</b> '+escapeHtml(st[5]) : ""; q(".tour-warn").style.display = st[5] ? "" : "none";
-  document.querySelectorAll(".tour-glow").forEach(x=>x.classList.remove("tour-glow"));
-  if(st[6]) document.querySelectorAll(st[6]).forEach(x=>x.classList.add("tour-glow"));
-  q(".tour-prev").style.visibility = tourI===0 ? "hidden" : "";
-  q(".tour-next").textContent = tourI===TOUR_STEPS.length-1 ? "Terminer" : "Suivant";
-  q(".tour-skip").style.visibility = tourI===TOUR_STEPS.length-1 ? "hidden" : "";
-  const el = tourTarget(st);
-  if(el){
-    // carte en haut de l'écran (sous la barre du haut), la bulle se place dessous
-    const r = el.getBoundingClientRect(), bh = tourEl.querySelector(".tour-bubble").offsetHeight || 260;
-    const fits = r.height + bh + 110 < window.innerHeight;
-    window.scrollTo(0, window.scrollY + r.top - (fits ? Math.max(70, (window.innerHeight - r.height - bh - 20)/2) : 70));
-  } else window.scrollTo(0,0);
-  setTimeout(placeTour, 60);
+  tourView(view);
+  q(".tour-count").textContent = (tourI+1)+" / "+TOUR_STEPS.length;
+  q("#tourTitle").textContent = title; q("#tourText").textContent = text;
+  q(".tour-skip").style.visibility = last ? "hidden" : "";
+  q(".tour-next").textContent = last ? "C'est parti" : "Suivant";
+  q(".tour-next").focus({preventScroll:true});
+  placeTour();
+  setTimeout(()=>{ if(!tourEl.hidden) placeTour(); }, 80);   // une carte peut finir de se dessiner après le changement d'onglet
 }
+// la carte du tuto reste en bas, au-dessus des onglets ; la partie montrée se place dans l'espace libre au-dessus
 function placeTour(){
-  const st = TOUR_STEPS[tourI], el = tourTarget(st), hole = tourEl.querySelector(".tour-hole"), bub = tourEl.querySelector(".tour-bubble");
-  const W = window.innerWidth, H = window.innerHeight, pad = 8;
-  bub.style.left = bub.style.top = bub.style.bottom = "";
-  if(!el){ hole.style.display = "none"; tourEl.classList.add("dim"); bub.classList.add("center"); return; }
-  tourEl.classList.remove("dim"); bub.classList.remove("center");
-  const r = el.getBoundingClientRect();
-  bub.style.width = Math.min(380, W - 24)+"px";
-  const bh0 = bub.offsetHeight;
-  const top = Math.max(r.top - pad, 4), bottom = Math.min(r.bottom + pad, H - bh0 - 22, H - 4);
-  Object.assign(hole.style, { display:"block", left:(r.left-pad)+"px", top:top+"px", width:(r.width+pad*2)+"px", height:Math.max(bottom-top, 20)+"px" });
-  const bh = bub.offsetHeight, bw = Math.min(380, W - 24);
-  bub.style.width = bw+"px"; bub.style.left = Math.max(12, Math.min(W - bw - 12, r.left + r.width/2 - bw/2))+"px";
-  if(H - bottom > bh + 16) bub.style.top = (bottom + 10)+"px";
-  else if(top > bh + 16) bub.style.top = (top - bh - 10)+"px";
-  else bub.style.top = Math.max(12, H - bh - 12)+"px";
+  const el = tourTarget(), hole = tourEl.querySelector(".tour-hole"), pad = 8, gap = 12;
+  hole.hidden = !el; tourEl.classList.toggle("dim", !el);
+  window.scrollTo(0, 0);
+  if(!el) return;
+  const limit = tourEl.querySelector(".tour-card").getBoundingClientRect().top - gap;
+  let r = el.getBoundingClientRect();
+  if(r.bottom + pad > limit){ window.scrollTo(0, Math.min(r.bottom + pad - limit, r.top - pad - gap)); r = el.getBoundingClientRect(); }
+  const top = Math.max(r.top - pad, 4), bottom = Math.min(r.bottom + pad, limit);
+  Object.assign(hole.style, { left:(r.left-pad)+"px", top:top+"px", width:(r.width+pad*2)+"px", height:Math.max(bottom-top, 20)+"px" });
 }
-function endTour(done){
-  if(tourEl) tourEl.hidden = true;
+function endTour(){
+  tourEl.hidden = true;
   document.body.classList.remove("touring");
-  document.querySelectorAll(".tour-glow").forEach(x=>x.classList.remove("tour-glow"));
-  profile.tourDone = true; try{ saveProfile(); }catch(e){}
+  profile.tourDone = true; saveProfile();
   tourView("today"); window.scrollTo(0,0);
 }
 document.addEventListener("keydown", e=>{ if(tourEl && !tourEl.hidden){ if(e.key==="Escape") endTour(); else if(e.key==="ArrowRight") tourGo(1); else if(e.key==="ArrowLeft") tourGo(-1); } });
