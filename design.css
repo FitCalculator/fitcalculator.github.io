@@ -132,7 +132,7 @@ nav.tabbar button.active::after{content:"";width:18px;height:3px;border-radius:2
 .lr-v{color:var(--sub);font-size:15px;text-align:right}
 .sheet .card{padding:0;margin-bottom:16px;background:transparent!important}
 .sheet{max-height:92dvh;overflow:auto}
-:root{--hero-bg:#FFFFFF;--hero-ink:#151816}
+:root{--hero-bg:#E0E3DD;--hero-ink:#151816}
 :root[data-theme=dark]{--hero-bg:#2A2E2B;--hero-ink:#F1F2EF}
 .program-card.pg-next{background:var(--hero-bg)!important;color:var(--hero-ink);border-color:var(--hero-bg)!important}
 .program-card.pg-next .pg-t{color:var(--hero-ink)}
