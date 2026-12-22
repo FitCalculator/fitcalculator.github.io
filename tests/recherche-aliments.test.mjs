@@ -8,7 +8,7 @@ import vm from "node:vm";
 const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
 const ctx = vm.createContext({});
 vm.runInContext(read("../data/foods.js") + "\n" + read("../nutrition.js") + "\n" + read("../recherche-aliments.js") +
-  "\n;globalThis.__r = { FOOD_DB, FOOD_ALIASES, parsePart, bestMatchIn, foodQueryToks, listHits, normTxt };", ctx);
+  "\n;globalThis.__r = { FOOD_DB, FOOD_ALIASES, parsePart, mealParts, bestMatchIn, foodQueryToks, listHits, normTxt };", ctx);
 const R = ctx.__r;
 const plain = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 const best = (q) => { const f = R.bestMatchIn(R.FOOD_DB, q, null); return f ? f.name : null; };
@@ -90,4 +90,64 @@ test("quantité écrite après le nom : « pain de mie Jacquet 3 tranches »", (
     assert.deepEqual([r.name, r.unit, r.n], ["pain de mie Jacquet", "tranche", 3], q);
   }
   assert.equal(R.parsePart("pizza 4 fromages").name, "pizza 4 fromages");
+});
+
+const find = (t) => R.bestMatchIn(R.FOOD_DB, t, null);
+const parts = (t, already) => plain(R.mealParts(t, find, already || []));
+
+test("repas écrit : un aliment redit pour sa cuisson n'est compté qu'une fois, l'huile est à part", () => {
+  assert.deepEqual(parts("150g de blanc de poulet cuit de carrefour, 200g riz basmati, yaourt grec nature, blanc de poulet cuit avec 1 cas d'huile d'olive"),
+    ["150g de blanc de poulet cuit de carrefour", "200g riz basmati", "yaourt grec nature", "1 cas d'huile d'olive"]);
+  assert.deepEqual(parts("J'ai mangé du blanc de poulet cuit de carrefour et le blanc de poulet à été cuit avec 1 cas d'huile d'olive"),
+    ["blanc de poulet cuit de carrefour", "1 cas d'huile d'olive"]);
+  assert.deepEqual(parts("150g poulet, le tout cuit au beurre"), ["150g poulet", "1 cas de beurre"]);
+  assert.deepEqual(parts("poulet carrefour, 150g de poulet cuit avec 1 cas d'huile"), ["150g de poulet carrefour", "1 cas d'huile"]);
+  // écrit en deux fois : le poulet est déjà dans la liste
+  assert.deepEqual(parts("blanc de poulet cuit avec 1 cas d'huile d'olive", [{ name: "Blanc de poulet cuit (Carrefour)", grams: 150 }]), ["1 cas d'huile d'olive"]);
+});
+
+test("repas écrit : deux vraies portions ou deux plats différents restent séparés", () => {
+  assert.deepEqual(parts("150g de poulet, 200g de poulet cuit avec 1 cas d'huile"), ["150g de poulet", "200g de poulet cuit", "1 cas d'huile"]);
+  assert.deepEqual(parts("100g pâtes au saumon, saumon avec 1 cas d'huile"), ["100g pâtes au saumon", "saumon", "1 cas d'huile"]);
+  assert.deepEqual(parts("café au lait, café avec un sucre"), ["café au lait", "café", "un sucre"]);
+});
+
+test("repas écrit : matière grasse et sauce deviennent une ligne à part", () => {
+  assert.deepEqual(parts("150g de poulet cuit dans du beurre"), ["150g de poulet cuit", "1 cas de beurre"]);
+  assert.deepEqual(parts("poulet cuit avec un filet d'huile d'olive et du sel"), ["poulet cuit", "1 cac d'huile d'olive"]);
+  assert.deepEqual(parts("200g de pâtes avec sauce tomate"), ["200g de pâtes", "2 cas de sauce tomate"]);
+  assert.deepEqual(parts("2 œufs cuits dans 10g de beurre"), ["2 œufs cuits", "10g de beurre"]);
+  assert.deepEqual(parts("pommes de terre sautées à l'huile d'olive"), ["pommes de terre", "1 cas d'huile d'olive"]);
+  assert.deepEqual(parts("blanc de poulet (cuit avec 1 cas d'huile d'olive)"), ["blanc de poulet cuit", "1 cas d'huile d'olive"]);
+  assert.deepEqual(parts("café avec un sucre"), ["café", "un sucre"]);
+});
+
+test("repas écrit : noms contenant « à l'huile », « avec » et nombres à virgule intacts", () => {
+  for (const t of ["thon à l'huile", "œuf au plat avec matière grasse", "poulet rôti entier avec peau", "1,5 kg de pommes de terre", "pain au chocolat", "sauce tomate", "crème de riz", "50 g de crème de riz"])
+    assert.deepEqual(parts(t), [t]);
+  assert.deepEqual(parts("1 c. à s. d'huile d'olive. 200 g de riz"), ["1 c. à s. d'huile d'olive", "200 g de riz"]);
+  assert.deepEqual(parts("200g riz,150g poulet"), ["200g riz", "150g poulet"]);
+});
+
+test("« yaourt grec nature » est le yaourt grec, sans passer par l'IA", () => {
+  assert.equal(best("yaourt grec nature"), "Yaourt grec");
+  assert.equal(best("yaourt nature"), "Yaourt nature");
+});
+
+test("« riz avec poulet », « poulet et brocoli » : deux aliments, pas un plat tout prêt d'une marque non citée", () => {
+  const dish = { name: "Poulet et brocoli – Fleury Michon", off: 1, brand: "fleury michon" };
+  const f = (t) => (/ (et|avec) /.test(t) ? dish : find(t));
+  assert.deepEqual(plain(R.mealParts("riz avec poulet", f, [])), ["riz", "poulet"]);
+  assert.deepEqual(plain(R.mealParts("poulet et brocoli", f, [])), ["poulet", "brocoli"]);
+  assert.deepEqual(plain(R.mealParts("poulet et brocoli Fleury Michon", f, [])), ["poulet et brocoli Fleury Michon"]);
+});
+
+test("« thé » est cherché, « the » anglais est ignoré", () => {
+  assert.deepEqual([...R.foodQueryToks("thé vert")], ["the", "vert"]);
+  assert.deepEqual([...R.foodQueryToks("the rice")], ["rice"]);
+});
+
+test("pas de (?<=…) ni (?<!…) : l'app ne s'ouvrirait plus sur les iPhone d'avant iOS 16.4", () => {
+  for (const f of ["nutrition.js", "recherche-aliments.js", "coach-repas.js", "journal.js", "produits.js", "app.js"])
+    assert.ok(!/\(\?<[=!][^…]/.test(read("../" + f)), f);
 });

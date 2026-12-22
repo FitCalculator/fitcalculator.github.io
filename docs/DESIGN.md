@@ -68,6 +68,7 @@ Cinq étapes, une ou deux phrases chacune : calories restantes, ajouter un alime
 | v112 | [#28](https://github.com/FitCalculator/fitcalculator.github.io/pull/28) | « Valeurs fausses » envoie un ticket à vérifier (table `food_reports`), le produit reste visible ; « 3 tranches de pain de mie Jacquet » dans « Ajouter un aliment » remplit les grammes et les valeurs sans l'IA ; suggestions lisibles en mode clair |
 | v113 | [#30](https://github.com/FitCalculator/fitcalculator.github.io/pull/30) | Tuto refait : 5 étapes au lieu de 15, adapté aux nouveaux écrans |
 | v114 | [#31](https://github.com/FitCalculator/fitcalculator.github.io/pull/31) | « Nouveau complément » propose les produits de toutes les marques d'Open Food Facts en tapant leur nom |
+| v115 | [#32](https://github.com/FitCalculator/fitcalculator.github.io/pull/32) | Repas écrit en une phrase : « poulet cuit avec 1 cas d'huile » = le poulet une seule fois et l'huile à part ; plus aucune mention de source ni de calcul sous les aliments (sources citées dans Confidentialité) |
 
 ## Avant de modifier
 
