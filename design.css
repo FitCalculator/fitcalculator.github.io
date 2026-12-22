@@ -303,6 +303,8 @@ body:has(.sheet-overlay.open) .rest-timer{visibility:hidden}
 .sheet .f-row input[type=time]{font-size:22px!important;width:130px;text-align:right}
 .sheet .f-row input::placeholder{font-weight:700;color:var(--sub)}
 .sheet .f-row select{padding-right:24px!important;text-align-last:right;max-width:60%}
+.sheet .f-row #sBrand{width:58%;font-family:inherit;font-stretch:100%;font-size:16px!important;font-weight:600!important}
+.sheet .f-row #sBrand::placeholder{font-weight:400}
 .f-row:focus-within{border-bottom-color:var(--ember);box-shadow:0 1px 0 var(--ember)}
 
 /* choix : des mots sur une ligne */

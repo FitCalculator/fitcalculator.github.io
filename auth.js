@@ -137,7 +137,7 @@
       list: async () => {
         const all = [], page = 1000;
         for(let from = 0; from < 50000; from += page){
-          const r = await sb.from("foods").select("name,kcal,protein,carbs,fat,fiber,serving,estimated,state,source,barcode").order("name").order("id").range(from, from + page - 1);
+          const r = await sb.from("foods").select("name,kcal,protein,carbs,fat,fiber,serving,unit,estimated,state,source,barcode").order("name").order("id").range(from, from + page - 1);
           if(r.error) throw r.error;
           all.push(...(r.data || []));
           if((r.data || []).length < page) break;
@@ -149,6 +149,11 @@
       add: async row => {
         const r = await sb.from("foods").insert(Object.assign({ created_by: uid }, row));
         if(r.error && r.error.code !== "23505") throw r.error;   // 23505 : produit déjà présent, on garde ses valeurs
+      },
+      // nom et marque trouvés sur internet (fonction code-barres), ou null
+      lookup: async code => {
+        const { data, error } = await sb.functions.invoke("code-barres", { body: { code } });
+        return !error && data && data.found ? data : null;
       }
     };
     // utilisé par la feuille Paramètres de l'app (section Compte)
