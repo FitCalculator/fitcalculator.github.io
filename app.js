@@ -377,7 +377,7 @@ document.querySelectorAll("[data-close]").forEach(b=>{
 });
 document.querySelectorAll(".sheet-overlay").forEach(ov=>{
   // le coach (plein écran) se ferme seulement par sa croix
-  ov.addEventListener("click", e=>{ if(e.target===ov && ov.id!=="sheetChat") ov.classList.remove("open"); });
+  ov.addEventListener("click", e=>{ if(e.target===ov && ov.id!=="sheetChat") closeSheet(ov.id); });
 });
 
 /* confirm()/alert() sont bloqués dans ce bac à sable : on remplace par une vraie confirmation dans la page */
@@ -1053,7 +1053,7 @@ document.addEventListener("click", e=>{
   showUndoToast("Plan ajouté au journal", ()=>{ const ids = new Set(added.map(x=>x.id)); todayLog.entries = todayLog.entries.filter(x=>!ids.has(x.id)); renderToday(); saveTodayLog(); renderCoachCard(); b.textContent = "Ajouter tout le plan au journal"; b.disabled = false; });
 });
 /* ----- Scan code-barres (Open Food Facts) ----- */
-let scanStream = null, scanReader = null, scanLoop = null, scanBusy = false;
+let scanStream = null, scanReader = null, scanLoop = null, scanBusy = false, scanFor = "food"; // scanFor : "food" (repas) ou "supp" (complément)
 function setScanMsg(t, err){ const m = document.getElementById("scanMsg"); m.textContent = t; m.className = "hint"+(err?" err":""); }
 function loadScript(src, integrity){ return new Promise((res, rej)=>{ const sc = document.createElement("script"); if(integrity){ sc.integrity = integrity; sc.crossOrigin = "anonymous"; } sc.src = src; sc.onload = res; sc.onerror = ()=>rej(new Error("load")); document.head.appendChild(sc); }); }
 function stopScan(){
@@ -1062,7 +1062,8 @@ function stopScan(){
   if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream = null; }
   const v = document.getElementById("scanVideo"); if(v) v.srcObject = null;
 }
-async function openScan(){
+async function openScan(target){
+  scanFor = target==="supp" ? "supp" : "food";
   scanBusy = false;
   document.getElementById("scanCode").value = "";
   setScanMsg("Ouverture de la caméra…");
@@ -1102,35 +1103,44 @@ async function onScanCode(code){
   scanBusy = true; stopScan();
   try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
   setScanMsg("Code "+code+" : recherche du produit…");
+  const forSupp = scanFor==="supp";
   const known = customFoods.find(f=>f.barcode===code) || baseFoods.find(f=>f.barcode===code);
-  if(known){ closeSheet("sheetScan"); useScannedFood(known); return; }
+  const use = f=>{ closeSheet("sheetScan"); if(forSupp) useScannedSupp(f); else useScannedFood(f); };
+  // un complément a aussi besoin de la dose : sans elle, on relit la fiche du produit
+  if(known && (!forSupp || known.serving)){ use(known); return; }
+  const still = ()=>scanBusy && document.getElementById("sheetScan").classList.contains("open"); // fenêtre fermée entre-temps : on n'ouvre rien
   try{
     const r = await withTimeout(fetch("https://world.openfoodfacts.org/api/v2/product/"+code+".json?fields=product_name,product_name_fr,product_name_en,abbreviated_product_name,generic_name_fr,generic_name,brands,quantity,nutriments,serving_quantity"), 9000);
     if(!r) throw new Error("timeout");
     const j = await r.json();
-    const pr = j && j.product, n = (pr && pr.nutriments) || {};
-    let k = n["energy-kcal_100g"];
-    if(k==null && n["energy_100g"]!=null) k = n["energy_100g"]/4.184;
-    const has = x=>x!=null && x!=="" && isFinite(Number(x));
-    const miss = [[k,"k"],[n.proteins_100g,"p"],[n.carbohydrates_100g,"c"],[n.fat_100g,"f"]].filter(([x])=>!has(x)).map(([,m])=>m);
-    // kcal absentes : l'IA peut les compléter si le produit a un nom et au moins une autre valeur
-    if(!pr || (!has(k) && !(sampleFn && miss.length < 4 && (pr.product_name || pr.product_name_fr)))){ scanBusy = false; setScanMsg("Produit "+code+" introuvable sur Open Food Facts (ou sans valeurs nutritionnelles). Saisis-le à la main.", true); return; }
-    const name = scanProductName(pr, code);
-    const r1 = x=>Math.round((Number(x)||0)*10)/10;
-    const food = { name:name.slice(0,70), k:Math.round(Number(k)||0), p:r1(n.proteins_100g), c:r1(n.carbohydrates_100g), f:r1(n.fat_100g), fb:(n.fiber_100g!=null && n.fiber_100g!=="" && isFinite(Number(n.fiber_100g))) ? r1(n.fiber_100g) : null, barcode:code, serving:Math.round(Number(pr.serving_quantity)||0) };
+    if(!still()) return;
+    const pr = j && j.product;
+    const { miss, ...label } = offLabel(pr);
+    if(known){ use(Object.assign({}, known, { serving:label.serving })); return; }
+    const named = !!(pr && (pr.product_name || pr.product_name_fr));
+    // un complément sans valeurs (créatine, vitamines) reste utile pour son nom et sa dose ;
+    // pour un aliment sans kcal, l'IA peut les compléter si le produit a un nom et au moins une autre valeur
+    const usable = pr && (!miss.includes("k") || (named && (forSupp || (sampleFn && miss.length < 4))));
+    if(!usable){ scanBusy = false; setScanMsg("Produit "+code+" introuvable sur Open Food Facts (ou sans valeurs nutritionnelles). Saisis-le à la main.", true); return; }
+    const food = Object.assign({ name:scanProductName(pr, code).slice(0,70) }, label, { barcode:code });
     if(miss.length) food.miss = miss;
     // étiquette incomplète ou incohérente : l'IA la corrige (et l'enregistre) ; sinon on garde l'étiquette telle quelle
-    if(!(sampleFn && needsMacroFix(Object.assign({ source:"user" }, food)))) saveCustomFood(Object.assign({ source:"user" }, food));
-    closeSheet("sheetScan");
-    useScannedFood(Object.assign({ custom:true, source:"user" }, food));
-  }catch(e){ scanBusy = false; setScanMsg("Impossible de joindre Open Food Facts (connexion ?). Réessaie ou saisis le produit à la main.", true); }
+    const keep = forSupp ? !macroIssue(food) && !suppFromLabel(food, suppTypeOf(food.name)).perDose
+      : !(sampleFn && needsMacroFix(Object.assign({ source:"user" }, food)));
+    if(keep) saveCustomFood(Object.assign({ source:"user" }, food));
+    use(Object.assign({ custom:true, source:"user" }, food));
+  }catch(e){
+    if(!still()) return;
+    if(known){ use(known); return; }
+    scanBusy = false; setScanMsg("Impossible de joindre Open Food Facts (connexion ?). Réessaie ou saisis le produit à la main.", true);
+  }
 }
 function scanProductName(pr, code){
   const clean = x=>String(x||"").replace(/\s+/g," ").trim();
   let base = clean(pr.product_name_fr) || clean(pr.product_name) || clean(pr.product_name_en) || clean(pr.abbreviated_product_name) || clean(pr.generic_name_fr) || clean(pr.generic_name);
   if(base && base === base.toUpperCase() && /[A-Z]/.test(base)) base = base.charAt(0) + base.slice(1).toLowerCase();
   if(!base) base = "Produit "+code;
-  let brand = clean(String(pr.brands||"").split(",")[0]).replace(/\b(SA\/NV|S\.?A\.?S?|N\.?V|SARL|SERVICES|GMBH|LTD|INC|S\.?P\.?A|B\.?V|AG|CO)\b\.?/gi, "").replace(/[\s,.\-–]+$/,"").trim();
+  let brand = clean(String(pr.brands||"").split(",")[0]).replace(/(^|[^&\w])(SA\/NV|S\.?A\.?S?|N\.?V|SARL|SERVICES|GMBH|LTD|INC|S\.?P\.?A|B\.?V|AG|CO)\b\.?/gi, "$1").replace(/[\s,.\-–]+$/,"").trim();
   if(brand && brand === brand.toUpperCase() && brand.length > 4) brand = brand.toLowerCase().replace(/(^|[\s\-'])\S/g, m=>m.toUpperCase());
   let name = base;
   const bt = tokens(brand)[0] || normTxt(brand);
@@ -1149,7 +1159,7 @@ function useScannedFood(f){
   scannedFood = f;
   document.getElementById("fMatchHint").textContent = "✓ Produit scanné · valeurs pour 100 g (Open Food Facts)"+(f.serving ? " · portion indiquée sur le paquet : "+f.serving+" g" : "")+". Ajuste la quantité si besoin. Le nom est modifiable : il sera retenu pour ce code-barres.";
 }
-document.addEventListener("click", e=>{ if(e.target.closest("[data-openscan]")) openScan(); });
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-openscan]"); if(b) openScan(b.dataset.openscan); });
 document.getElementById("scanGo").addEventListener("click", ()=>{ scanBusy = false; onScanCode(document.getElementById("scanCode").value); });
 document.getElementById("scanCode").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); document.getElementById("scanGo").click(); } });
 
@@ -3812,7 +3822,10 @@ const SUPP_TYPES = [
   { id:"custom", label:"Autre / personnalisé",                 grams:0,   kcal:0,   p:0,  c:0,  f:0 }
 ];
 let suppTypeSelected = "none";
+let suppMiss = [];     // valeurs absentes de la fiche du produit scanné
+let suppPer100 = null; // valeurs pour 100 g du produit scanné : la dose recalcule calories et macros
 function selectSuppType(typeId){
+  suppPer100 = null;
   suppTypeSelected = typeId;
   const t = SUPP_TYPES.find(x=>x.id===typeId);
   if(t && t.id!=="custom"){
@@ -3827,18 +3840,20 @@ function selectSuppType(typeId){
   hint.textContent = "Type : "+(t?t.label:"—")+" (modifiable ci-dessous)";
 }
 /* classe chaque type par pertinence par rapport à ce qui est tapé, pour un menu qui "s'adapte" en direct */
-function suppTypeMatches(name){
+function suppTypeScore(t, name){
   const n = name.toLowerCase();
-  const score = t=>{
-    if(t.id==="clear" && /clear/.test(n)) return 3;
-    if(t.id==="isolate" && /isolate|iso\b/.test(n)) return 3;
-    if(t.id==="gainer" && /gainer|mass/.test(n)) return 3;
-    if(t.id==="none" && /créatine|creatine|bcaa|eaa|pre-?workout|vitamine|oméga|magnésium|zma/.test(n)) return 3;
-    if(t.id==="classic" && /whey|prot[ée]ine/.test(n)) return 2;
-    return 0;
-  };
-  return SUPP_TYPES.map(t=>({t, s:score(t)})).sort((a,b)=>b.s-a.s).map(x=>x.t);
+  if(t.id==="clear" && /clear/.test(n)) return 3;
+  if(t.id==="isolate" && /isolate|iso\b/.test(n)) return 3;
+  if(t.id==="gainer" && /gainer|mass/.test(n)) return 3;
+  if(t.id==="none" && /créatine|creatine|bcaa|eaa|pre-?workout|vitamin|om[ée]ga|magn[ée]sium|zma/.test(n)) return 3;
+  if(t.id==="classic" && /whey|prot[ée]in/.test(n)) return 2;
+  return 0;
 }
+function suppTypeMatches(name){
+  return SUPP_TYPES.map(t=>({t, s:suppTypeScore(t, name)})).sort((a,b)=>b.s-a.s).map(x=>x.t);
+}
+/* famille reconnue d'après le nom, ou null */
+function suppTypeOf(name){ const t = suppTypeMatches(name)[0]; return suppTypeScore(t, name) ? t : null; }
 /* Produits du commerce : valeurs approximatives par dose d'après les étiquettes courantes (à vérifier sur ton pot). */
 const SUPP_PRODUCTS = [
   {n:"Optimum Nutrition Gold Standard 100% Whey", k:"whey on gold standard optimum", t:"classic", g:30, kcal:120, p:24, c:3, f:1.5},
@@ -3891,6 +3906,7 @@ function suppProductMatches(name){
   return SUPP_PRODUCTS.filter(pr=>{ const hay = normTxt(pr.n+" "+pr.k); return words.every(w=>hay.includes(w)); });
 }
 function selectSuppProduct(pr){
+  suppPer100 = null;
   suppTypeSelected = pr.t;
   document.getElementById("sName").value = pr.n;
   document.getElementById("sGrams").value = pr.g;
@@ -3902,6 +3918,34 @@ function selectSuppProduct(pr){
   hint.style.display = "";
   hint.textContent = pr.n+" : valeurs approximatives pour "+pr.g+" g, vérifie ton étiquette.";
 }
+function fillSuppDose(miss){
+  const d = suppDose(suppPer100, parseFloat(document.getElementById("sGrams").value));
+  [["sKcal","k"],["sProt","p"],["sCarb","c"],["sFat","f"]].forEach(([id,x])=>{ document.getElementById(id).value = (miss||[]).includes(x) ? "" : d[x]; });
+}
+function useScannedSupp(food){
+  const type = suppTypeOf(food.name), s = suppFromLabel(food, type);
+  suppTypeSelected = type ? type.id : "custom";
+  document.getElementById("sName").value = s.name;
+  document.getElementById("sTypeSuggest").classList.remove("open");
+  document.getElementById("sGrams").value = s.grams || "";
+  suppPer100 = s.per100;
+  suppMiss = s.miss;
+  fillSuppDose(suppMiss);
+  document.getElementById("sMacros").open = true;
+  const msg = [s.miss.length===4 ? "✓ Produit trouvé, sans valeurs nutritionnelles sur Open Food Facts : recopie celles de ton pot s'il y en a."
+    : "✓ Produit scanné. Si tu changes la dose, les calories et macros suivent."];
+  if(s.doseFrom==="type") msg.push("Dose non indiquée : "+s.grams+" g par défaut, vérifie ton pot.");
+  if(!s.doseFrom) msg.push("Dose non indiquée : regarde sur ton pot.");
+  if(s.miss.length && s.miss.length<4) msg.push("Il manque des valeurs : complète avec ton pot.");
+  if(s.perDose) msg.push("La fiche donnait les valeurs par dose au lieu de 100 g, j'ai corrigé : vérifie ton pot.");
+  else if(!s.miss.length && macroIssue(Object.assign({ name:s.name }, s.per100))) msg.push("Les calories ne collent pas avec les macros : vérifie ton pot.");
+  const hint = document.getElementById("sTypeHint");
+  hint.style.display = "";
+  hint.textContent = msg.join(" ");
+}
+document.getElementById("sGrams").addEventListener("input", ()=>{ if(suppPer100) fillSuppDose(suppMiss); });
+// valeurs corrigées à la main : la dose ne les écrase plus
+["sKcal","sProt","sCarb","sFat"].forEach(id=>document.getElementById(id).addEventListener("input", ()=>{ suppPer100 = null; }));
 function renderSuppTypeSuggest(){
   const name = document.getElementById("sName").value;
   const box = document.getElementById("sTypeSuggest");
@@ -3943,7 +3987,8 @@ document.getElementById("btnAddSupp").addEventListener("click", ()=>{
   document.getElementById("sTime3").value = "";
   document.getElementById("sTypeHint").style.display = "none";
   document.getElementById("sTypeSuggest").classList.remove("open");
-  suppTypeSelected = "none";
+  document.getElementById("sMacros").open = false;
+  suppTypeSelected = "none"; suppPer100 = null;
   openSheet("sheetSupp");
   setTimeout(()=>document.getElementById("sName").focus(), 100);
 });
@@ -3954,7 +3999,7 @@ document.getElementById("btnSaveSupp").addEventListener("click", ()=>{
     .filter(Boolean).sort();
   const supp = {
     id:"sup"+Date.now(), name,
-    dose: (parseFloat(document.getElementById("sGrams").value)||0) + "g",
+    dose: parseFloat(document.getElementById("sGrams").value)>0 ? parseFloat(document.getElementById("sGrams").value) + " g" : "",
     grams: parseFloat(document.getElementById("sGrams").value)||0,
     kcal: parseFloat(document.getElementById("sKcal").value)||0,
     protein: parseFloat(document.getElementById("sProt").value)||0,

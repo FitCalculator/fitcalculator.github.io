@@ -1359,6 +1359,7 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
 <div class="sheet-overlay" id="sheetSupp">
   <div class="sheet">
     <div class="sheet-head"><h3>Nouveau complément</h3><button class="sheet-close" data-close="sheetSupp">✕</button></div>
+    <button type="button" class="btn btn-ghost btn-block scan-btn" data-openscan="supp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Scanner un code-barres</button>
     <label>Nom</label>
     <div style="position:relative">
       <input type="text" id="sName" autocomplete="off" placeholder="Ex: Whey, Clear Whey, Créatine...">
@@ -1371,7 +1372,7 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
       <label class="f-row"><span>2e prise (facultatif)</span><input type="time" id="sTime2"></label>
       <label class="f-row"><span>3e prise (facultatif)</span><input type="time" id="sTime3"></label>
     </div>
-    <details class="fold"><summary>Calories et macros par dose</summary>
+    <details class="fold" id="sMacros"><summary>Calories et macros par dose</summary>
       <div class="f-rows">
         <label class="f-row"><span>Calories</span><input type="number" id="sKcal"><i>kcal</i></label>
         <label class="f-row"><span>Protéines</span><input type="number" id="sProt" step="0.1"><i>g</i></label>
