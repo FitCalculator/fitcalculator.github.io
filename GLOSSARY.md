@@ -20,4 +20,4 @@ Les mots du domaine, tels qu'ils sont employés dans l'app et dans le code. À r
 - **Coach** : l'assistant IA (Edge Function `ai`), modèles gratuits uniquement.
 - **Base commune** : table Supabase `foods`, lue par tous les comptes. Une fiche Open Food Facts complète y va tout de suite, relue à la source par la fonction `code-barres`. Aucun compte n'y écrit directement.
 - **Saisie en attente** : produit scanné saisi à la main, visible par son auteur seulement. Il rejoint la base commune quand `food_votes_needed()` comptes (10) ont saisi les mêmes valeurs. Ce seuil est défini uniquement dans la base.
-- **Signalement** : « Valeurs fausses » retire un produit de la base commune jusqu'à une nouvelle vérification (une fois par compte et par produit, 5 par jour).
+- **Signalement** : « Valeurs fausses » envoie un ticket dans la table `food_reports`, avec les bonnes valeurs si la personne les a. Le produit reste visible. Dans Supabase, passer `status` à `corrige` recopie `good_kcal`, `good_protein`, `good_carbs` et `good_fat` dans `foods` ; `rejete` ne change rien.

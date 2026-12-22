@@ -41,9 +41,10 @@ test("un même produit a un seul code : UPC à 12 chiffres = EAN-13 avec un 0", 
 test("les colonnes envoyées et lues existent dans le schéma", () => {
   const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
   const sql = read("supabase/migrations/20261214190000_schema_snapshot.sql").match(/create table public\.foods \(([\s\S]*?)\n\);/)[1]
-    + read("supabase/migrations/20261222100000_foods_scan_details.sql") + read("supabase/migrations/20261222110000_foods_unit.sql");
+    + read("supabase/migrations/20261222100000_foods_scan_details.sql") + read("supabase/migrations/20261222110000_foods_unit.sql")
+    + read("supabase/migrations/20261222130000_signalements.sql");
   const cols = [...Object.keys(sharedFoodRow(jacquet)), ...read("auth.js").match(/from\("foods"\)\.select\("([^"]+)"/)[1].split(",")];
-  for (const c of cols) assert.match(sql, new RegExp("\\b" + c + " (text|numeric|uuid|boolean)"), c);
+  for (const c of cols) assert.match(sql, new RegExp("\\b" + c + " (text|numeric|uuid|boolean|timestamptz)"), c);
 });
 
 test("aucune écriture directe dans la base commune : fonction relue à la source, ou saisie comptée", () => {
@@ -51,6 +52,10 @@ test("aucune écriture directe dans la base commune : fonction relue à la sourc
   assert.doesNotMatch(read("auth.js"), /from\("foods"\)\s*\.(insert|upsert|update|delete)/);
   const sql = read("supabase/migrations/20261222120000_foods_confiance.sql");
   assert.match(sql, /revoke insert, update, delete on public\.foods from authenticated/);
+  // un signalement est un ticket : il ne modifie et ne masque aucun produit
+  const report = read("supabase/migrations/20261222130000_signalements.sql").match(/create function public\.food_report\([\s\S]*?end \$\$;/)[0];
+  assert.match(report, /insert into public\.food_reports/);
+  assert.doesNotMatch(report, /(update|delete from|insert into) public\.foods\b/);
   // les paramètres envoyés par l'app sont ceux de la fonction SQL
   const params = sql.match(/function public\.food_submit\(([\s\S]*?)\)\n/)[1].match(/p_\w+/g);
   const sent = read("auth.js").match(/rpc\("food_submit", \{([^}]*)\}/)[1].match(/p_\w+/g);
