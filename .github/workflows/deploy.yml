@@ -42,6 +42,20 @@ jobs:
             --exclude .git --exclude .github --exclude _site \
             --exclude tests --exclude supabase --exclude scripts \
             --exclude package.json --exclude README.md --exclude GLOSSARY.md
+      # Grande base de marques, refaite chaque semaine par base-marques.yml et gardée dans la version « base-produits ».
+      # Tant qu'elle n'existe pas, l'app se sert de off.json.
+      - name: Ajouter la base de marques
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view base-produits --json assets --jq '.assets[].name' 2>/dev/null | grep -qx produits.tar.gz; then
+            for i in 1 2 3; do gh release download base-produits -p produits.tar.gz --clobber && break; sleep 10; done
+            tar -xzf produits.tar.gz -C _site
+            ls _site/produits | wc -l
+          else
+            echo "::warning::Base de marques absente : le site utilisera off.json"
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

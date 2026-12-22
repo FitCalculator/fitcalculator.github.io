@@ -183,7 +183,7 @@ function fiberIndex(){
   fibIdx = nameIndex([customFoods, baseFoods, ciqualFoods, offFoods], f=>typeof f.fb==="number" ? f.fb : undefined); fibIdxSig = sig; return fibIdx;
 }
 /* Fibres des produits Open Food Facts mémorisées sur l'appareil (nom -> g/100 g, null = absent / sans fibres connues),
-   pour ne pas recharger off.json (4 Mo) à chaque ouverture juste pour afficher les fibres du journal. */
+   pour ne pas relire la base de marques à chaque ouverture juste pour afficher les fibres du journal. */
 const OFF_FIB_KEY = "fc_off_fib";
 let offFibCache = {};
 try{ offFibCache = JSON.parse(localStorage.getItem(OFF_FIB_KEY)||"{}") || {}; }catch(e){ offFibCache = {}; }
@@ -201,12 +201,12 @@ function entryFiber(e){
   let v = fiberIndex().get(k);
   if(v==null && k){
     if(Object.prototype.hasOwnProperty.call(offFibCache, k)) v = offFibCache[k];
-    else if(offLoaded) rememberOffFib(k, null);   // base complète chargée : vraiment inconnu, on ne recharge plus pour lui
-    else if(/ – /.test(e.name||"") || ciqualFoods.length) setTimeout(ensureOff, 0); // produit de marque, ou nom absent de l'appli et de Ciqual
-  } else if(v!=null && offLoaded && offFoods.length && !Object.prototype.hasOwnProperty.call(offFibCache, k) && offFibOf(k)!==undefined) rememberOffFib(k, v);
+    else if(offPret(e.name)) rememberOffFib(k, null);   // base de marques lue pour ce nom : vraiment inconnu, on ne la relit plus pour lui
+    else if(/ – /.test(e.name||"") || ciqualFoods.length) wantOffFib(e.name); // produit de marque, ou nom absent de l'appli et de Ciqual
+  } else if(v!=null && offFoods.length && !Object.prototype.hasOwnProperty.call(offFibCache, k) && offFibOf(k)!==undefined) rememberOffFib(k, v);
   return typeof v==="number" ? v*g/100 : null;
 }
-/* fibres d'un produit OFF par nom (undefined s'il n'est pas dans off.json) */
+/* fibres d'un produit OFF par nom (undefined s'il n'est pas dans la base de marques lue) */
 let offFibIdx = null;
 function offFibOf(k){
   if(!offFibIdx){ offFibIdx = new Map(); offFoods.forEach(f=>{ const n = normTxt(f.name); if(!offFibIdx.has(n)) offFibIdx.set(n, f.fb); }); }
@@ -254,24 +254,30 @@ function findFood(name){
     || ciqualFoods.find(f=>f.name.toLowerCase()===n || f.en.toLowerCase()===n)
     || offFoods.find(f=>f.name.toLowerCase()===n) || null;
 }
-/* ===== Produits de marque vendus en France : Open Food Facts (ODbL), vérifiés (kcal cohérentes avec les macros)
-   et dédoublonnés. Gros fichier (72 000 produits) : chargé seulement quand une recherche ou une analyse en a besoin. ===== */
-let offPromise = null, offLoaded = false;
-function ensureOff(){
-  if(!offPromise) offPromise = new Promise(done=>{
-    try{
-      fetch("off.json").then(r=>r.ok ? r.json() : []).then(rows=>{
-        offFoods = rows.map(([n,b,k,p,c,f,fb])=>({ name: b ? n+" – "+b : n, k, p, c, f, fb, off:1, brand: normTxt(b), hay:" "+normTxt(n+" "+b) }));
-        offLoaded = true;
-        fibIdx = null; offFibIdx = null; microIdx = null; try{ renderToday(); }catch(e){}
-        try{ refreshOpenSearch(); }catch(e){}
-      }).catch(()=>{}).finally(done);
-    }catch(e){ done(); }
-  });
-  return offPromise;
+/* ===== Produits de marque : Open Food Facts (ODbL), triés (kcal cohérentes avec les macros, comparés aux produits
+   semblables) et dédoublonnés. Plus de 500 000 produits, refaits chaque semaine (scripts/base-marques.mjs) : on ne lit
+   que le petit fichier utile à la recherche en cours (produits.js). off.json, l'ancienne base, sert de secours. ===== */
+const offDb = makeProduits(
+  chemin=>fetch("produits/"+chemin).then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }),
+  neufs=>{ offFoods = offFoods.concat(neufs); fibIdx = null; offFibIdx = null; microIdx = null; },
+  ()=>fetch("off.json").then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }));
+function offPret(q){ return offDb.pret(q); }
+/* recherche en cours de frappe : on attend une petite pause, puis la liste affichée est relancée avec les produits arrivés */
+let offTypeT = 0;
+function ensureOff(q){
+  clearTimeout(offTypeT);
+  offTypeT = setTimeout(()=>{ offDb.preparer(q||"").then(()=>{ if(q && offPret(q)) try{ refreshOpenSearch(); }catch(e){} }); }, 200);
 }
-/* attend la base de produits (au plus quelques secondes, ex. réseau lent) avant une recherche qui doit être complète */
-function offReady(ms){ return offLoaded ? Promise.resolve() : Promise.race([ensureOff(), new Promise(r=>setTimeout(r, ms||5000))]); }
+/* fibres du journal : les noms inconnus sont cherchés ensemble, puis l'écran est redessiné une fois */
+const offFibWanted = new Set(); let offFibT = 0;
+function wantOffFib(name){
+  if(offFibWanted.has(name)) return;   // demandé une seule fois par ouverture (hors ligne : à la prochaine)
+  offFibWanted.add(name);
+  clearTimeout(offFibT);
+  offFibT = setTimeout(()=>offReady([...offFibWanted], 15000).then(()=>{ try{ renderToday(); }catch(e){} }), 300);
+}
+/* attend les produits utiles à ces recherches (au plus quelques secondes, ex. réseau lent) */
+function offReady(qs, ms){ return Promise.race([Promise.all([].concat(qs).map(q=>offDb.preparer(q))), new Promise(r=>setTimeout(r, ms||5000))]); }
 /* la base vient d'arriver : la recherche en cours (liste de suggestions ouverte) est relancée avec les produits de marque */
 function refreshOpenSearch(){
   const a = document.activeElement, id = a && a.id;
@@ -298,12 +304,12 @@ function foodSrcNote(list){
   return a.length ? '<div class="ciq-src" data-notr>'+escapeHtml((LANG==="en" ? "Sources: " : "Sources : ")+a.join(" · "))+'</div>' : "";
 }
 function ciqualHits(q, limit){ return listHits(ciqualFoods, q, limit, f=>LANG==="en" ? f.en : f.name); }
-function offHits(q, limit){ return listHits(offFoods, q, limit, f=>f.name); }
+function offHits(q, limit){ return listHits(offPret(q) ? offDb.liste(q) : offFoods, q, limit, f=>f.name); }
 /* recherche d'aliments : ceux de l'appli d'abord, puis la table Ciqual */
 function searchFoods(q, limit){
   limit = limit || 6;
   const nq = normTxt(q); if(nq.length < 2) return [];
-  if(!offLoaded) ensureOff();
+  if(!offPret(q)) ensureOff(q);
   const base = allFoods().filter(f=>foodHit(f, nq));
   const ciq = ciqualHits(q, limit), off = offHits(q, limit);
   // une marque tapée (« harrys », « danone ») : les produits de marque passent devant
@@ -996,7 +1002,7 @@ async function coachAI(q, local){
     "Ne suppose jamais qu'il manque un aliment à l'utilisateur : donne la recette complète avec tous ses ingrédients. Un déjeuner ou un dîner est une recette complète (protéine + féculent + légumes + matière grasse) de 800 kcal maximum ; s'il reste plus à manger, ajoute une collation à côté (meal \"snack\") pour compléter. "+
     "Si la question porte sur les calories d'un plat, donne le total chiffré dans text (kcal et macros de la portion).";
   const data = await sampleFn.json(prompt, { modelTier:"quick", cache:false });
-  await offReady();
+  await offReady([].concat(data && data.meals || [], data && data.foods || []).slice(0,8).flatMap(m=>m && Array.isArray(m.items) ? m.items : [m]).map(x=>String(x && x.name || "")).filter(Boolean).slice(0,20));
   const options = [];
   (Array.isArray(data && data.meals) ? data.meals : []).slice(0,4).forEach(m=>{
     const items = (Array.isArray(m.items)?m.items:[]).map(it=>{
@@ -2204,8 +2210,9 @@ async function offBrandLookup(brand, generics, raw, est){
 }
 /* aliment introuvable dans la base de l'appli : on cherche dans Ciqual puis Open Food Facts (tous les mots doivent y être) */
 const QTY_WORDS = /^(portion|part|tranche|morceau|piece|bol|verre|assiette|paquet|barquette|boite|pot|sachet|env|environ|gros|grosse|petit|petite)$/;
+const dbQueryToks = text=>foodQueryToks(text).filter(t=>!/^\d/.test(t) && !QTY_WORDS.test(t));
 function dbFoodMatch(text){
-  const toks = foodQueryToks(text).filter(t=>!/^\d/.test(t) && !QTY_WORDS.test(t));
+  const toks = dbQueryToks(text);
   if(!toks.length) return null;
   const q = toks.join(" "), off = offHits(q, 3), ciq = ciqualHits(q, 3);
   const brandAsked = off.some(f=>f.brand && toks.some(t=>f.brand.startsWith(t)));
@@ -2224,15 +2231,15 @@ function resolveFood(name){
   if(f && extraWords(name, f).length) f = null; // ex. une marque : « beurre de cacahuète Bulk » ≠ beurre de cacahuète générique
   if(!f || (f.custom && f.source==="ia")){ // Ciqual / Open Food Facts avant l'IA, mots entiers seulement (« mon plat » ≠ eau du Mont-Blanc plate)
     const d = dbFoodMatch(name), words = d ? d.hay.split(" ") : [];
-    if(d && foodQueryToks(name).every(t=>/^\d/.test(t) || QTY_WORDS.test(t) || words.some(w=>w===t || (w.startsWith(t) && /^(s|x|e|es)$/.test(w.slice(t.length)))))) f = d;
+    if(d && dbQueryToks(name).every(t=>words.some(w=>w===t || (w.startsWith(t) && /^(s|x|e|es)$/.test(w.slice(t.length)))))) f = d;
   }
   return f;
 }
 async function analyzeMealText(){
   const txt = document.getElementById("mText").value.trim();
   if(!txt) { document.getElementById("mText").focus(); return; }
-  await offReady();
   const parts = txt.split(/\n|,|;|\s\+\s|\s+et\s+(?=\d|un |une |du |de la |des )/i).map(x=>x.trim()).filter(Boolean);
+  await offReady(parts.map(x=>dbQueryToks(parsePart(x).name).join(" ")));
   const status = document.getElementById("mStatus");
   const unknown = [], first = mItems.length;
   parts.forEach(part=>{
@@ -2449,7 +2456,7 @@ function onFoodNameInput(e){
 document.getElementById("fName").addEventListener("input", onFoodNameInput);
 /* nom terminé : l'aliment trouvé dans les bases remplit tout ; sinon seulement, estimation par l'IA */
 async function finishFoodName(){
-  await offReady();   // pas d'estimation IA pour un produit qui est dans la base Open Food Facts
+  await offReady(dbQueryToks(parsePart(document.getElementById("fName").value).name).join(" "));   // pas d'estimation IA pour un produit qui est dans la base Open Food Facts
   const nameEl = document.getElementById("fName"), name = nameEl.value.trim();
   if(name.length<3 || scannedFood || findFood(name)) return;
   if(document.getElementById("fKcal100").value && !fAuto) return; // valeurs déjà saisies : on n'écrase pas
@@ -2687,7 +2694,7 @@ function renderEditSuggest(){
 }
 document.getElementById("eName").addEventListener("input", renderEditSuggest);
 document.getElementById("eName").addEventListener("change", async ()=>{
-  await offReady();
+  await offReady(document.getElementById("eName").value);
   const f = findFood(document.getElementById("eName").value) || bestFoodMatch(document.getElementById("eName").value);
   if(f){ setEditFood(f); }
 });

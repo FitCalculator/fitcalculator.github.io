@@ -1,7 +1,7 @@
 /* Fitcalculator — fonctionnement hors ligne : l'app et ses scripts sont gardés en cache.
    Les données (Supabase) ne passent jamais par ce cache : la file d'attente d'auth.js s'en charge. */
 const CACHE = "fitcalc-v112";
-const SHELL = ["./", "index.html", "design.css?v=112", "config.js", "sync.js?v=112", "erreurs.js?v=112", "auth.js?v=112", "data/i18n-en.js?v=112", "data/foods.js?v=112", "data/exercises.js?v=112", "data/exercise-figures.js?v=112", "nutrition.js?v=112", "journal.js?v=112", "recherche-aliments.js?v=112", "coach-repas.js?v=112", "app.js?v=112",
+const SHELL = ["./", "index.html", "design.css?v=112", "config.js", "sync.js?v=112", "erreurs.js?v=112", "auth.js?v=112", "data/i18n-en.js?v=112", "data/foods.js?v=112", "data/exercises.js?v=112", "data/exercise-figures.js?v=112", "nutrition.js?v=112", "journal.js?v=112", "recherche-aliments.js?v=112", "produits.js?v=112", "coach-repas.js?v=112", "app.js?v=112",
   "manifest.webmanifest", "ciqual.json", "icon-192.png", "icon-512.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"];
 self.addEventListener("install", e => {
@@ -16,7 +16,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
   if(!same && url.hostname !== "cdn.jsdelivr.net") return;   // Supabase, Open Food Facts… : toujours en direct
-  if(req.mode === "navigate" || (same && /\.(html|js|webmanifest)$|\/$/.test(url.pathname))){
+  if(req.mode === "navigate" || (same && /\.(html|js|webmanifest)$|\/$|\/produits\/index\.json$/.test(url.pathname))){
     // réseau d'abord (pour avoir la dernière version), cache si hors ligne
     e.respondWith(fetch(req).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return res; })
       .catch(() => caches.match(req).then(r => r || caches.match("index.html"))));

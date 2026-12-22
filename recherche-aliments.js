@@ -3,7 +3,8 @@
    Aucune dépendance au DOM ni aux bases chargées : les listes d'aliments sont passées en paramètre
    (normTxt vient de nutrition.js). Testé tel quel par tests/recherche-aliments.test.mjs. */
 
-/* ===== Recherche dans une liste (Ciqual, Open Food Facts) : chaque aliment a un champ hay (" mots normalisés") ===== */
+/* ===== Recherche dans une liste (Ciqual, Open Food Facts) : chaque aliment a un champ hay (" mots normalisés").
+   Les produits de marque arrivent du plus au moins scanné : à nom comparable, le plus courant passe devant. ===== */
 function foodQueryToks(q){
   const STOP = /^(de|du|des|la|le|les|au|aux|en|et|un|une|d|l|a|with|of|the|and|in)$/;
   return normTxt(q).split(" ").filter(t=>t.length>1 && !STOP.test(t)).map(t=>t.length>3 ? t.replace(/(s|x)$/, "") : t);
@@ -13,7 +14,7 @@ function listHits(list, q, limit, labOf){
   if(!toks.length || !list.length) return [];
   const out = [];
   for(const f of list){ if(toks.every(t=>f.hay.includes(" "+t))){ out.push(f); if(out.length > 400) break; } }
-  return out.map((f,i)=>{ const lab = normTxt(labOf(f)); return { f, sc:(lab.startsWith(qn)?3:0) + (lab.startsWith(toks[0])?1:0) + (f.brand && toks.some(t=>f.brand.startsWith(t))?2:0) + (/\b(nature|plain)\b/.test(lab) && !/\b(nature|plain)\b/.test(qn) ? 0.5 : 0) - lab.length/120 - i/2000 }; })
+  return out.map((f,i)=>{ const lab = normTxt(labOf(f)); return { f, sc:(lab.startsWith(qn)?3:0) + (lab.startsWith(toks[0])?1:0) + (f.brand && toks.some(t=>f.brand.startsWith(t))?2:0) + (/\b(nature|plain)\b/.test(lab) && !/\b(nature|plain)\b/.test(qn) ? 0.5 : 0) - lab.length/120 - (f.off ? Math.min(i*0.03, 0.45) : i/2000) }; })
     .sort((a,b)=>b.sc-a.sc).slice(0, limit).map(x=>x.f);
 }
 
