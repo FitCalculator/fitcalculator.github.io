@@ -383,7 +383,7 @@ document.querySelectorAll(".sheet-overlay").forEach(ov=>{
 /* confirm()/alert() sont bloqués dans ce bac à sable : on remplace par une vraie confirmation dans la page */
 let confirmCallback = null;
 function askConfirm(message, onYes, okLabel){
-  document.getElementById("confirmMsg").textContent = message;
+  document.getElementById("confirmMsg").textContent = LANG==="en" ? message : String(message).replace(/ ([?!:;»])/g, "\u00a0$1"); // pas de « ? » seul en début de ligne
   document.getElementById("confirmOk").textContent = okLabel || "Confirmer";
   confirmCallback = onYes;
   openSheet("sheetConfirm");
