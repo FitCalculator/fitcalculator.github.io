@@ -18,3 +18,4 @@ Les mots du domaine, tels qu'ils sont employés dans l'app et dans le code. À r
 - **Saisie libre** : texte tapé comme « 200 g de riz, 2 œufs », découpé par `parsePart` puis relié à un aliment par `bestFoodMatch`.
 - **File hors ligne** : écritures en attente de réseau, gardées sur l'appareil (`sync.js`).
 - **Coach** : l'assistant IA (Edge Function `ai`), modèles gratuits uniquement.
+- **Base commune** : table Supabase `foods`, lue par tous les comptes. Tout produit scanné y va dès que ses macros sont complètes et cohérentes (`sharedFoodRow`) ; un produit déjà présent n'est ni doublé ni écrasé. Un aliment saisi à la main reste dans le compte.

@@ -821,18 +821,18 @@ body.fc-ready #authScreen{opacity:1}
 .au-lang button.on{color:var(--ink);font-weight:600}
 .au-switch button{background:none;border:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:4px}
 </style>
-<link rel="preload" href="data/i18n-en.js?v=105" as="script">
-<link rel="preload" href="data/foods.js?v=105" as="script">
-<link rel="preload" href="data/exercises.js?v=105" as="script">
-<link rel="preload" href="data/exercise-figures.js?v=105" as="script">
-<link rel="preload" href="nutrition.js?v=105" as="script">
-<link rel="preload" href="journal.js?v=105" as="script">
-<link rel="preload" href="recherche-aliments.js?v=105" as="script">
-<link rel="preload" href="coach-repas.js?v=105" as="script">
-<link rel="preload" href="app.js?v=105" as="script">
+<link rel="preload" href="data/i18n-en.js?v=106" as="script">
+<link rel="preload" href="data/foods.js?v=106" as="script">
+<link rel="preload" href="data/exercises.js?v=106" as="script">
+<link rel="preload" href="data/exercise-figures.js?v=106" as="script">
+<link rel="preload" href="nutrition.js?v=106" as="script">
+<link rel="preload" href="journal.js?v=106" as="script">
+<link rel="preload" href="recherche-aliments.js?v=106" as="script">
+<link rel="preload" href="coach-repas.js?v=106" as="script">
+<link rel="preload" href="app.js?v=106" as="script">
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="design.css?v=105">
+<link rel="stylesheet" href="design.css?v=106">
 <script>/* thème avant l'ouverture du compte : dernier choix connu, sinon celui du téléphone (évite l'éclair blanc) */
 (function(){ var m = null; try{ m = localStorage.getItem("fc_mode"); }catch(e){}
 document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; })();</script>
@@ -1342,7 +1342,7 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
     <p>Les données sont stockées chez Supabase (hébergement de base de données) et en cache sur ton appareil pour fonctionner hors ligne. Elles servent uniquement à faire fonctionner l'app : calcul des objectifs, suivi, coach repas. Chaque compte ne peut lire que ses propres données.</p>
     <p>Coach IA : quand tu poses une question au coach ou que l'app estime un plat inconnu, ta question, tes objectifs et ce que tu as mangé aujourd'hui sont envoyés via le service OpenRouter au modèle Nemotron de NVIDIA (offre gratuite), sans ton e-mail ni ton nom. Sur cette offre gratuite, NVIDIA peut utiliser ces échanges pour améliorer ses services : n'écris pas d'informations personnelles dans tes questions au coach.</p>
     <h4>Ce qui est partagé</h4>
-    <p>Rien n'est vendu ni utilisé pour de la publicité. Seuls les produits que tu scannes (nom, code-barres et valeurs pour 100 g) rejoignent la base commune visible par les autres utilisateurs, sans ton nom ; les aliments saisis à la main restent dans ton compte. Quand tu scannes un produit, seul le code-barres est envoyé à Open Food Facts.</p>
+    <p>Rien n'est vendu ni utilisé pour de la publicité. Seuls les produits que tu scannes (nom, code-barres, portion et valeurs pour 100 g) rejoignent la base commune visible par les autres utilisateurs, sans ton nom ; les aliments saisis à la main restent dans ton compte. Quand tu scannes un produit, seul le code-barres est envoyé à Open Food Facts.</p>
     <h4>Tes droits</h4>
     <p>Dans Paramètres → Mes données : exporte toutes tes données ou supprime ton compte à tout moment ; la suppression efface tout définitivement. Pour une question, contacte la personne qui t'a donné accès à l'app.</p>
     <h4>Santé</h4>
@@ -1435,8 +1435,8 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=105","data/foods.js?v=105","data/exercises.js?v=105","data/exercise-figures.js?v=105","nutrition.js?v=105","journal.js?v=105","recherche-aliments.js?v=105","coach-repas.js?v=105","app.js?v=105"]</script>
-<script src="sync.js?v=105"></script>
-<script src="auth.js?v=105"></script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=106","data/foods.js?v=106","data/exercises.js?v=106","data/exercise-figures.js?v=106","nutrition.js?v=106","journal.js?v=106","recherche-aliments.js?v=106","coach-repas.js?v=106","app.js?v=106"]</script>
+<script src="sync.js?v=106"></script>
+<script src="auth.js?v=106"></script>
 </body>
 </html>

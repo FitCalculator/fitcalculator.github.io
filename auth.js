@@ -128,21 +128,22 @@
     window.claude = { use: async n => n === "db" ? db : n === "user" ? { id: async () => uid, email: async () => email } : n === "sample" ? sample : null };
     // base commune d'aliments (table foods) : lue par tous les comptes, enrichie par les produits scannés
     window.fcShared = {
+      // par pages : le serveur ne renvoie pas plus de 1000 lignes à la fois
       list: async () => {
-        const r = await sb.from("foods").select("name,kcal,protein,carbs,fat,state,source,barcode").order("name").limit(10000);
-        if(r.error) throw r.error; return r.data || [];
+        const all = [], page = 1000;
+        for(let from = 0; from < 50000; from += page){
+          const r = await sb.from("foods").select("name,kcal,protein,carbs,fat,fiber,serving,estimated,state,source,barcode").order("name").order("id").range(from, from + page - 1);
+          if(r.error) throw r.error;
+          all.push(...(r.data || []));
+          if((r.data || []).length < page) break;
+        }
+        return all;
       },
-      // seuls les produits scannés (code-barres) rejoignent la base commune ; les saisies manuelles restent dans le compte
-      add: async f => {
-        const code = String(f.barcode || "").replace(/\D/g, "");
-        if(code.length < 8 || code.length > 14) return;
-        const r = await sb.from("foods").upsert({
-          name: String(f.name).slice(0, 80), name_key: (String(f.key).slice(0, 64) + " #" + code).slice(0, 80),
-          kcal: f.k, protein: f.p || 0, carbs: f.c || 0, fat: f.f || 0,
-          state: f.state === "cru" || f.state === "cuit" ? f.state : null,
-          source: "scan", barcode: code, created_by: uid
-        }, { onConflict: "barcode", ignoreDuplicates: true });
-        if(r.error) throw r.error;
+      // seuls les produits scannés (code-barres) rejoignent la base commune ; les saisies manuelles restent dans le compte.
+      // Un simple insert : l'index unique du code-barres est partiel, un upsert dessus est refusé par la base.
+      add: async row => {
+        const r = await sb.from("foods").insert(Object.assign({ created_by: uid }, row));
+        if(r.error && r.error.code !== "23505") throw r.error;   // 23505 : produit déjà présent, on garde ses valeurs
       }
     };
     // utilisé par la feuille Paramètres de l'app (section Compte)
