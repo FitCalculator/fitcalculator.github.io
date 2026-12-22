@@ -60,7 +60,7 @@ Même style que l'étiquette calories : titre et trait épais, puis des lignes. 
 | v108 | [#25](https://github.com/FitCalculator/fitcalculator.github.io/pull/25) | Rien de visible : chaque erreur enregistrée indique l'écran ouvert et les derniers gestes, sans donnée personnelle |
 | v109 | [#26](https://github.com/FitCalculator/fitcalculator.github.io/pull/26) | Produit inconnu au scan : cherché sur internet, sinon saisi une fois ; visible par tous après 10 saisies identiques, bouton « Valeurs fausses » ; dose des compléments en grammes ou en gélules ; codes des boîtes de pharmacie lus |
 | v110 | [#27](https://github.com/FitCalculator/fitcalculator.github.io/pull/27) | Calories des sports : valeurs du Compendium 2024 corrigées, dépense de repos déduite, niveaux séparés (zumba, vinyasa, squash loisir…) |
-| v111 | [#29](https://github.com/FitCalculator/fitcalculator.github.io/pull/29) | Rien de visible, sauf beaucoup plus de produits de marque dans la recherche d'aliments |
+| v111 | [#29](https://github.com/FitCalculator/fitcalculator.github.io/pull/29) | Beaucoup plus de produits de marque dans la recherche d'aliments ; liste de suggestions lisible en mode clair |
 
 ## Avant de modifier
 
