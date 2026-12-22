@@ -29,8 +29,8 @@ Police : Archivo, en version étroite pour les chiffres.
 ## Écrans
 
 - **Aujourd'hui** : calories restantes, macros, « Ajouter un aliment », repas, puis ce qu'il reste à faire. Toucher un aliment ouvre sa fiche (macros, fibres, modifier, supprimer).
-- **Séances** : la prochaine séance avec « Démarrer la séance », puis séance libre ou sport, et les 3 dernières séances.
-- **Progrès** : courbes, coach calories, bilan de la semaine, calendrier. Le coach calories revient sur l'accueil quand il y a un ajustement à valider ou à annuler.
+- **Séances** : la prochaine séance avec « Démarrer la séance », puis séance libre ou sport, pas et cardio, et les 3 dernières séances.
+- **Progrès** : courbes, bilan de la semaine, calendrier. La carte « Coach calories » n'apparaît que sur l'accueil, quand il y a un ajustement à valider ou à annuler.
 - **Profil** : objectif du jour, informations, compléments, paramètres en rubriques repliées.
 
 ## Historique
@@ -40,6 +40,7 @@ Police : Archivo, en version étroite pour les chiffres.
 | v98 | [#15](https://github.com/FitCalculator/fitcalculator.github.io/pull/15) | Design épuré, thème clair ou sombre, accueil simplifié, 4 onglets |
 | v99 | [#16](https://github.com/FitCalculator/fitcalculator.github.io/pull/16) | Séances, Profil et leurs fenêtres |
 | v100 | [#17](https://github.com/FitCalculator/fitcalculator.github.io/pull/17) | Écrans simplifiés, défauts d'affichage corrigés, vrai blanc et vrai noir |
+| v101 | [#18](https://github.com/FitCalculator/fitcalculator.github.io/pull/18) | « Pas et cardio » passe d'Aujourd'hui à Séances, « Coach calories » retiré de Progrès |
 
 ## Avant de modifier
 
