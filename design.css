@@ -3,15 +3,15 @@
    Ce fichier passe après les styles d'index.html et les remplace. */
 :root,:root[data-theme=light]{
   color-scheme:light;
-  --bg:#F3F4F1;--bg2:#FFFFFF;--bg3:#F3F4F1;--ink:#151816;--sub:#5B605C;--line:#DFE2DD;--track:#E7E9E4;
-  --strong:#151816;--on-strong:#FFFFFF;--on-ember:#151816;--glass:#E7E9E4;
-  --mint:#1F9D63;--mint-dim:#DDF3E8;--amber:#C9781A;--blue:#2F6FDB;--r:18px;
+  --bg:#FFFFFF;--bg2:#F2F2F2;--bg3:#FFFFFF;--ink:#0A0A0A;--sub:#595959;--line:#DADADA;--track:#DEDEDE;
+  --strong:#0A0A0A;--on-strong:#FFFFFF;--on-ember:#0A0A0A;--glass:#E6E6E6;
+  --mint:#1F9D63;--mint-dim:#C6EAD7;--amber:#C9781A;--blue:#2F6FDB;--r:18px;
   --orange-panel:var(--bg2);
 }
 :root[data-theme=dark]{
   color-scheme:dark;
-  --bg:#121413;--bg2:#1D201E;--bg3:#121413;--ink:#F1F2EF;--sub:#A3A8A4;--line:#2E322F;--track:#2E322F;
-  --strong:#F1F2EF;--on-strong:#121413;--glass:#2E322F;
+  --bg:#000000;--bg2:#1E1E1E;--bg3:#0F0F0F;--ink:#F5F5F5;--sub:#A8A8A8;--line:#383838;--track:#383838;
+  --strong:#F5F5F5;--on-strong:#000000;--glass:#383838;
   --mint:#3DDC97;--mint-dim:#163428;--amber:#FFB25C;--blue:#7CB4FF;
 }
 html,body{background:var(--bg)}
@@ -132,11 +132,146 @@ nav.tabbar button.active::after{content:"";width:18px;height:3px;border-radius:2
 .lr-v{color:var(--sub);font-size:15px;text-align:right}
 .sheet .card{padding:0;margin-bottom:16px;background:transparent!important}
 .sheet{max-height:92dvh;overflow:auto}
-:root{--hero-bg:#151816;--hero-ink:#FFFFFF}
-:root[data-theme=dark]{--hero-bg:#2A2E2B;--hero-ink:#F1F2EF}
+:root{--hero-bg:#E2E2E2;--hero-ink:#0A0A0A}
+:root[data-theme=dark]{--hero-bg:#2E2E2E;--hero-ink:#F5F5F5}
 .program-card.pg-next{background:var(--hero-bg)!important;color:var(--hero-ink);border-color:var(--hero-bg)!important}
 .program-card.pg-next .pg-t{color:var(--hero-ink)}
 .program-card.pg-next :is(.pg-n,.pg-s,.pg-meta,small,.hint){color:color-mix(in srgb,var(--hero-ink) 72%,transparent)}
 .program-card.pg-next .btn-ghost,.program-card.pg-next button:not(.btn-primary){color:var(--hero-ink);border-color:color-mix(in srgb,var(--hero-ink) 30%,transparent)}
 .cc-pill{background:var(--bg2);border:1px solid var(--line);color:var(--sub)}
 .settings-link .sl-chev{flex:none;box-sizing:content-box;transform:rotate(-45deg)!important}
+
+/* ===== v100 : moins d'éléments par écran, états lisibles en clair comme en sombre ===== */
+/* une fenêtre ouverte occupe l'écran : la barre d'onglets s'efface */
+body:has(.sheet-overlay.open) nav.tabbar{display:none!important}
+.sheet-head{background:var(--bg2)}
+.sheet{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.mg-add,.mi-del,.set-del,.sheet-close,.rest-btn{flex:none}
+
+/* accueil */
+#macroBars{gap:14px}
+#macroBars .val{font-size:26px;line-height:1.05;display:flex;flex-direction:column;gap:1px}
+#macroBars .bar-track{align-self:stretch;width:100%;margin-top:3px}
+.lc-day{font-size:14px;color:var(--sub)}
+.lc-day:empty{display:none}
+.meal-group{padding:6px 0}
+.mg-head{min-height:44px}
+.mg-title{font-size:16px}
+.mg-add{width:44px;height:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.meal-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:4px 14px 4px 0;background:none;border:0;color:var(--ink);font:inherit;text-align:left}
+button.meal-item{cursor:pointer}
+.meal-item .mi-name,.meal-item .mi-sub{display:block}
+.meal-item .mi-name{font-size:15px;font-weight:500}
+.meal-item .mi-sub{font-size:13px}
+.meal-item .mi-kc{font-stretch:80%;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.supp-check,.ex-done-check{width:32px;height:32px;border:2px solid var(--sub);color:#fff}
+.supp-check.due{border-color:var(--ember)}
+.supp-check.done,.ex-done-check.on{background:var(--mint);border-color:var(--mint)}
+.coach{background:var(--bg2)!important}
+
+/* ajouter un repas : d'abord dire ce qu'on a mangé, puis vérifier et valider */
+#sheetMeal .sheet:not(.has-items) :is(.m-add-row,#mTotal,.m-remember,#mSave){display:none}
+#sheetMeal .sheet.has-items:not(.has-text) :is(#mText,label[for=mText],#mAnalyze){display:none}
+#sheetMeal .sheet.has-items.has-text #mAnalyze{background:transparent;color:var(--ink);border:1px solid var(--line)}
+#sheetMeal .scan-btn{margin-top:20px}
+#mealTypeRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#mealTypeRow .chip{padding:0 4px}
+.quick-label{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;font-weight:400;color:var(--sub);margin-top:14px}
+.mi-row{grid-template-columns:minmax(0,1fr) 72px 48px 40px}
+.mi-row .mi-del,.set-row .set-del,.ex-head .set-del{background:transparent;color:var(--sub)}
+.mi-row .mi-src{font-size:13px}
+
+/* séances */
+.prog-head:empty{display:none}
+.pg-block{background:none;border:0;padding:0;border-radius:0}
+.pg-slide{padding:0}
+.program-card{padding:20px}
+.program-card .pg-t{font-size:30px;line-height:1.1;font-weight:700;font-stretch:80%;margin:6px 0 4px}
+.program-card .pg-s{font-size:15px}
+.pg-actions{display:flex;flex-direction:column;gap:4px;margin-top:18px}
+.pg-actions .btn{min-height:52px;font-size:17px;width:100%}
+.program-card .pg-more,.program-card.pg-next button.pg-more:not(.btn-primary){min-height:44px;background:none;border:0;color:inherit;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.program-card:not(.pg-next) [data-start-tpl]{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.pg-nav{margin-top:10px}
+.program-card.pg-next :is(.pg-ex-row,.pg-ex-target,.pg-details){color:var(--hero-ink);border-color:color-mix(in srgb,var(--hero-ink) 18%,transparent)}
+.program-card.pg-next .pg-ex-row[style]{color:color-mix(in srgb,var(--hero-ink) 72%,transparent)!important}
+.linkbtn,.hist-edit{font-family:inherit}
+.linkbtn{font-size:15px;min-height:44px;text-underline-offset:3px}
+details.hist-item{padding:0}
+details.hist-item>summary{display:flex;justify-content:space-between;align-items:center;min-height:52px;cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details.hist-item .ht-title{margin:0;font-weight:500}
+.ht-date{font-size:14px;color:var(--sub)}
+details.hist-item[open]{padding-bottom:12px}
+.hist-ex{font-size:14px;margin-bottom:4px}
+.hist-edit{font-size:14px;min-height:40px;margin-right:18px}
+
+/* séance en cours : l'exercice, les séries, rien d'autre */
+body.in-seance #view-seances :is(.group-title,.other-grid){display:none}
+.ses-bar{top:0;background:var(--bg2)!important;color:var(--ink);box-shadow:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0;margin:calc(-1*max(18px,env(safe-area-inset-top))) -20px 14px;padding:max(14px,env(safe-area-inset-top)) 20px 14px}
+.ses-bar input{color:var(--ink);font-size:20px;background:none}
+.ses-bar .ses-meta{color:var(--sub);font-size:14px}
+.ses-bar .btn-primary{background:var(--strong)!important;color:var(--on-strong)!important}
+.ses-bar .ses-prog{background:var(--track)}
+.ses-bar .ses-prog i{background:var(--ember)!important}
+.ex-card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:16px;scroll-margin-top:110px}
+.ex-card.ex-current{border:2px solid var(--ink)!important;box-shadow:none!important}
+.ex-card.ex-done{opacity:1}
+.ex-card.ex-done:not(:focus-within)>:not(.ex-head){display:none}
+.ex-card.ex-done .ex-head b{color:var(--sub);font-weight:500}
+.ex-head b{font-size:17px;line-height:1.25}
+.ex-head-l{gap:12px}
+.ex-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.ex-tools .ex-target{font-size:20px;font-weight:700;font-stretch:80%;color:var(--ink);margin:0 auto 0 0}
+.rest-btn{min-height:40px;font-size:14px;padding:0 14px;background:transparent}
+.ex-prev{font-size:14px;line-height:1.45;border:0;border-radius:12px;padding:12px;flex-direction:column;align-items:stretch}
+.ex-prev>div:last-child:has(.btn){flex-direction:row!important;gap:8px!important}
+.ex-prev .btn{flex:1;font-size:14px;min-height:40px}
+.ex-prev .btn-primary{background:var(--strong);color:var(--on-strong)}
+.set-row input{min-height:48px;font-size:18px;text-align:center}
+.set-row .snum{font-size:15px}
+.add-set{background:transparent;border:0;min-height:44px;font-size:15px;font-weight:600;color:var(--ink)}
+.rest-timer{color:var(--on-ember)}
+.rest-timer button{color:var(--on-ember);background:rgba(0,0,0,.12)}
+.feel-row button{background:var(--bg3)}
+.feel-row button.on{background:var(--strong);color:var(--on-strong);border-color:var(--strong)}
+.feel-row button.on small{color:inherit}
+.feel-row button small{font-size:12px}
+
+/* progrès */
+.wk-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.wk-row:first-child{margin-top:6px}
+.wk-v{display:flex;align-items:baseline;gap:6px}
+.wk-v b{font-size:20px;font-stretch:80%;font-variant-numeric:tabular-nums}
+.wk-v small{font-size:14px;color:var(--sub)}
+.wk-head button,.cal-nav button{width:44px;height:44px;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:50%;font-size:20px}
+.cal-cell{border:0!important;background:transparent;font-size:15px;border-radius:10px}
+.cal-cell.cal-hit{background:var(--mint-dim)}
+.cal-cell.cal-off{background:color-mix(in srgb,var(--amber) 20%,transparent)}
+.cal-cell.cal-today{box-shadow:0 0 0 2px var(--ink) inset;font-weight:700}
+.cal-dot{left:50%;right:auto;bottom:4px;margin-left:-3px;width:6px;height:6px}
+.cal-legend{font-size:14px;gap:8px 16px}
+.cal-legend b{color:var(--ink)}
+.cal-legend .lg{border:0;border-radius:4px;width:14px;height:14px}
+.cal-legend .lg.hit{background:var(--mint-dim)}
+.cal-legend .lg.off{background:color-mix(in srgb,var(--amber) 20%,transparent)}
+.pg-sum{font-size:14px}
+
+/* réglages fins : repliés */
+.fold{border-top:1px solid var(--line);margin-top:16px}
+.fold>summary,#sheetSettings .set-title{display:flex;align-items:center;justify-content:space-between;min-height:52px;margin:0;cursor:pointer;list-style:none;font-size:16px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0}
+.fold>summary::after,#sheetSettings .set-title[role=button]::after{content:"";width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);margin-right:6px;flex:none}
+.fold[open]>summary::after,#sheetSettings .set-sec:not(.closed)>.set-title::after{transform:rotate(-135deg)}
+#sheetSettings .set-sec{padding:0;margin:0;border-top:1px solid var(--line)}
+#sheetSettings .set-sec:first-of-type{border-top:0}
+#sheetSettings .set-sec.closed>:not(.set-title){display:none!important}
+#sheetSettings .set-sec:not(.closed){padding-bottom:18px}
+.rest-timer,.rest-timer button{white-space:nowrap}
+.rest-timer button{min-height:40px;padding:0 14px}
+:root{--ember:#FF6A39}
+.au-brand,.au-card h2{font-family:inherit;font-weight:700}
+.au-brand .dot{box-shadow:none}
+:root[data-theme=dark] nav.tabbar,:root[data-theme=dark] #sheetChat .chat-sheet,:root[data-theme=dark] #sheetChat .sheet-head,:root[data-theme=dark] .ses-bar{background:#000!important}
+:root[data-theme=light] :is(nav.tabbar,.sheet,.sheet-head,#sheetChat .chat-sheet,.ses-bar){background:#fff!important}
+:root[data-theme=light] .sheet{--bg2:#FFFFFF;--bg3:#F2F2F2}
+body:has(.sheet-overlay.open) .rest-timer{visibility:hidden}
