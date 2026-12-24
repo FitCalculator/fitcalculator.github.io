@@ -427,7 +427,8 @@ document.querySelectorAll("[data-close]").forEach(b=>{
 });
 document.querySelectorAll(".sheet-overlay").forEach(ov=>{
   // le coach (plein écran) se ferme seulement par sa croix
-  ov.addEventListener("click", e=>{ if(e.target===ov && ov.id!=="sheetChat") closeSheet(ov.id); });
+  ov.addEventListener("click", e=>{ if(e.target!==ov || ov.id==="sheetChat") return;
+    if(ov.id==="sheetSeance") closeSeanceEditor(); else closeSheet(ov.id); });
 });
 
 /* confirm()/alert() sont bloqués dans ce bac à sable : on remplace par une vraie confirmation dans la page */
@@ -3112,18 +3113,21 @@ const PROGRAM_LIB = {
 };
 function profileFreq(){ const f = parseInt(profile.freq)||4; return Math.min(5, Math.max(2, f)); }
 /* programme actif = bibliothèque (sexe × fréquence) + modifications de l'utilisateur, conservées même si on change de programme */
-function getTemplates(){
+/* opt.base : le programme de l'appli, sans les modifications ; opt.raw : sans la série retirée en semaine de décharge */
+function getTemplates(opt){
+  opt = opt || {};
   const key = (profile.gender==="femme"?"femme":"homme")+"_"+profileFreq();
-  const edits = profile.programEdits || {};
-  const renames = profile.exerciseRenames || {};
+  const edits = opt.base ? {} : profile.programEdits || {};
+  const renames = opt.base ? {} : profile.exerciseRenames || {};
   const goal = trainingGoal();
-  const hidden = profile.hiddenTpls || [], titles = profile.tplTitles || {};
+  const hidden = profile.hiddenTpls || [], titles = opt.base ? {} : profile.tplTitles || {};
   const lib = (PROGRAM_LIB[key]||PROGRAM_LIB.homme_4).filter(t=>!hidden.includes(t.id));
   const custom = (profile.customTpls||[]).map(c=>({ id:c.id, title:c.title, sub:"Séance perso", custom:true,
     exercises:(c.exercises||[]).map(e=>({name:e.name, sets:e.sets||3, reps:e.reps||"10-12"})) }));
-  return lib.concat(custom).map((t,i)=>{
+  const all = lib.concat(custom), days = assignDays(all.map(t=>t.id), trainDays(), profile.tplDays);
+  return all.sort((a,b)=>(days[a.id]||9)-(days[b.id]||9)).map((t,i)=>{
     const base = edits[t.id] || t.exercises.map(e=>({orig:e.name, name:e.name, sets:t.custom?e.sets:null, reps:t.custom?e.reps:null}));
-    return { id:t.id, num:i+1, title: titles[t.id] || t.title, sub:t.sub, custom: !!t.custom, edited: !!edits[t.id] || !!titles[t.id],
+    return { id:t.id, num:i+1, day:days[t.id], title: titles[t.id] || t.title, sub: edits[t.id] ? "" : t.sub, custom: !!t.custom, edited: !!edits[t.id] || !!titles[t.id],
       exercises: base.map(e=>{
         const orig = e.orig||e.name;
         const name = (edits[t.id] ? e.name : (renames[orig] || e.name)) || orig;
@@ -3134,14 +3138,14 @@ function getTemplates(){
         const ref = replaced ? {sets:info.sets, reps:info.reps} : {sets:libOrig.sets, reps:libOrig.reps};
         const sch = goalScheme(replaced ? name : orig, ref, goal, replaced ? info.kind : null);
         // valeur perso seulement si l'utilisateur l'a vraiment changée ; sinon on suit l'objectif (physique/force)
-        const customSets = e.sets!=null && (t.custom || e.sets!==ref.sets);
-        const customReps = e.reps!=null && (t.custom || e.reps!==ref.reps);
+        const customSets = e.sets!=null && (t.custom || e.own || e.sets!==ref.sets);
+        const customReps = e.reps!=null && (t.custom || e.own || e.reps!==ref.reps);
         return { orig, name,
           sets: customSets ? e.sets : sch.sets,
           reps: customReps ? e.reps : sch.reps,
           rest: sch.rest, next: sch.next };
       }).map(e=>{
-        if(deloadActive()) e.sets = Math.max(2, e.sets-1);
+        if(deloadActive() && !opt.raw) e.sets = Math.max(2, e.sets-1);
         return e;
       }) };
   });
@@ -3166,11 +3170,10 @@ function saveProgramEdit(tplId, exercises){
     // si la valeur = celle proposée pour cet exo et l'objectif actuel, on ne la fige pas (elle suivra physique/force)
     const sch = goalScheme(replaced ? name : orig, ref, null, replaced ? info.kind : null);
     if(!lib && !libT) return {orig, name, sets, reps};
-    return {orig, name, sets: sets===sch.sets ? null : sets, reps: reps===sch.reps ? null : reps};
+    return {orig, name, own:true, sets: sets===sch.sets ? null : sets, reps: reps===sch.reps ? null : reps}; // own : valeur choisie, même si c'est celle du mode physique
   });
   saveProfile();
 }
-let editingProgram = null, editDraft = null, editTitle = "";
 function saveTplTitle(id, title){
   title = String(title||"").trim().slice(0,60);
   const ct = (profile.customTpls||[]).find(c=>c.id===id);
@@ -3190,22 +3193,14 @@ function progExtrasHtml(tpls){
 }
 function bindProgExtras(grid){
   const nb = document.getElementById("btnNewTpl");
-  if(nb) nb.addEventListener("click", ()=>{
-    profile.customTpls = (profile.customTpls||[]).slice();
-    const id = "c"+Date.now();
-    profile.customTpls.push({ id, title: "Ma séance "+(profile.customTpls.length+1), exercises: [] });
-    saveProfile();
-    expandedPrograms.add(id); editingProgram = id; editTitle = profile.customTpls[profile.customTpls.length-1].title;
-    editDraft = [{orig:"", name:"", sets:3, reps:"10-12"}];
-    renderProgramGrid();
-    setTimeout(()=>{ const i = document.getElementById("edTitle"); if(i){ i.scrollIntoView({block:"center"}); } }, 50);
-  });
+  if(nb) nb.addEventListener("click", ()=>openSeanceEditor(null));
   grid.querySelectorAll("[data-hide-tpl]").forEach(b=>b.addEventListener("click", ()=>{
-    const id = b.dataset.hideTpl;
+    const id = b.dataset.hideTpl, daysBefore = profile.tplDays;
+    freezeDays();
     profile.hiddenTpls = [...new Set((profile.hiddenTpls||[]).concat([id]))];
-    saveProfile(); expandedPrograms.delete(id); if(editingProgram===id){ editingProgram=null; editDraft=null; }
+    saveProfile(); expandedPrograms.delete(id);
     renderProgramGrid();
-    showUndoToast("Séance masquée", ()=>{ profile.hiddenTpls = (profile.hiddenTpls||[]).filter(x=>x!==id); saveProfile(); renderProgramGrid(); });
+    showUndoToast("Séance masquée", ()=>{ profile.tplDays = daysBefore; profile.hiddenTpls = (profile.hiddenTpls||[]).filter(x=>x!==id); saveProfile(); renderProgramGrid(); });
   }));
   grid.querySelectorAll("[data-unhide]").forEach(b=>b.addEventListener("click", ()=>{
     profile.hiddenTpls = (profile.hiddenTpls||[]).filter(x=>x!==b.dataset.unhide); saveProfile(); renderProgramGrid();
@@ -3213,10 +3208,14 @@ function bindProgExtras(grid){
   grid.querySelectorAll("[data-del-tpl]").forEach(b=>b.addEventListener("click", ()=>{
     const id = b.dataset.delTpl, ct = (profile.customTpls||[]).find(c=>c.id===id);
     askConfirm("Supprimer la séance « "+(ct?ct.title:"")+" » de ton programme ? Ton historique est conservé.", ()=>{
+      freezeDays();
+      const day = profile.tplDays[id], left = trainDays().filter(d=>d!==day);
+      if(day && left.length) profile.trainDays = left; // le jour ajouté pour cette séance redevient un jour de repos
+      delete profile.tplDays[id];
       profile.customTpls = (profile.customTpls||[]).filter(c=>c.id!==id);
       if(profile.programEdits){ profile.programEdits = Object.assign({}, profile.programEdits); delete profile.programEdits[id]; }
-      saveProfile(); expandedPrograms.delete(id); if(editingProgram===id){ editingProgram=null; editDraft=null; }
-      renderProgramGrid();
+      saveProfile(); expandedPrograms.delete(id);
+      renderProgramGrid(); renderToday();
     }, "Supprimer");
   }));
 }
@@ -3292,6 +3291,8 @@ function nextTemplateId(tpls){
   const order = [];
   for(let k=0; k<tpls.length; k++){ const t = tpls[(i0+k) % tpls.length]; if(!done.has(t.id)) order.push(t); }
   if(!order.length) return null; // tout le programme est fait cette semaine
+  const today = order.findIndex(t=>t.day===weekdayOf(DKEY));
+  if(today>0) order.unshift(order.splice(today,1)[0]); // la séance prévue aujourd'hui passe devant
   let tip = null; try{ const r = recentSportTip(); tip = r && r.cat; }catch(e){}
   if(tip && templateClashesSport(order[0], tip)){
     const alt = order.find(t=>!templateClashesSport(t, tip));
@@ -3330,26 +3331,17 @@ function renderProgramGrid(){
   const slides = tpls.map(t=>{
     const open = expandedPrograms.has(t.id);
     let details = "";
-    if(open && editingProgram===t.id){
-      details = '<div class="pg-details"><input type="text" class="pg-title-in" id="edTitle" maxlength="60" value="'+escapeHtml(editTitle)+'" placeholder="Nom de la séance">'+editDraft.map((e,i)=>
-        '<div class="pg-edit-row"><input type="text" value="'+escapeHtml(e.name)+'" data-ed-name="'+i+'" placeholder="Nom de l\'exo">'+
-        '<input type="number" min="1" value="'+e.sets+'" data-ed-sets="'+i+'" title="séries">'+
-        '<input type="text" value="'+escapeHtml(e.reps)+'" data-ed-reps="'+i+'" title="reps">'+
-        '<button class="set-del" data-ed-up="'+i+'" title="Monter"'+(i?'':' disabled style="opacity:.3"')+'>↑</button>'+
-        '<button class="set-del" data-ed-del="'+i+'">✕</button></div>').join("")+
-        '<div class="pg-edit-actions"><button class="btn btn-ghost btn-sm" data-ed-add="1">+ Exercice</button>'+
-        '<button class="btn btn-ghost btn-sm" data-ed-reset="1">Réinitialiser</button>'+
-        '<button class="btn btn-primary btn-sm" data-ed-save="1">Enregistrer</button></div></div>';
-    } else if(open){
+    if(open){
       details = '<div class="pg-details">'+t.exercises.map(e=>
         '<div class="pg-ex-row"><span class="pg-ex-name">'+escapeHtml(e.name)+'</span><span class="pg-ex-target">'+e.sets+'×'+escapeHtml(e.reps)+' · repos '+fmtRest(e.rest)+'</span></div>'
-      ).join("")+'<div class="pg-ex-row" style="color:var(--sub);font-size:12px">Repos = entre deux séries · ~'+fmtRest(t.exercises[0]?t.exercises[0].next:120)+' avant l\'exo suivant</div>'+'<div class="pg-edit-actions"><button class="btn btn-ghost btn-sm" data-ed-start="'+t.id+'"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg> Modifier les exos</button>'+
+      ).join("")+'<div class="pg-ex-row" style="color:var(--sub);font-size:12px">Repos = entre deux séries · ~'+fmtRest(t.exercises[0]?t.exercises[0].next:120)+' avant l\'exo suivant</div>'+'<div class="pg-edit-actions">'+
         (t.custom ? '<button class="btn btn-ghost btn-sm" data-del-tpl="'+t.id+'">Supprimer</button>' : '<button class="btn btn-ghost btn-sm" data-hide-tpl="'+t.id+'">Masquer</button>')+'</div></div>';
     }
-    return '<div class="pg-slide" data-pg-i="'+tpls.indexOf(t)+'"><div class="program-card '+(open?"pg-open":"")+(t.id===nextId?" pg-next":"")+'"><div class="pg-n">Séance '+t.num+(t.edited?' · perso':'')+(t.id===nextId?'<span class="pg-next-tag">À faire</span>':(doneWk.has(t.id)?'<span class="pg-done-tag">✓ Faite cette semaine</span>':''))+'</div><div class="pg-t"'+(t.custom||t.edited?' data-notr':'')+'>'+escapeHtml(t.title)+'</div>'+
-    '<div class="pg-s">'+escapeHtml(t.sub)+' · '+t.exercises.length+' exercices'+(deloadActive()?' · décharge':'')+'</div>'+
+    return '<div class="pg-slide" data-pg-i="'+tpls.indexOf(t)+'"><div class="program-card '+(open?"pg-open":"")+(t.id===nextId?" pg-next":"")+'"><div class="pg-n">'+(t.day?'<span data-notr>'+dayName(t.day)+'</span>':'Séance '+t.num)+(t.edited||t.custom?'<span> · perso</span>':'')+(t.id===nextId?'<span class="pg-next-tag">À faire</span>':(doneWk.has(t.id)?'<span class="pg-done-tag">✓ Faite cette semaine</span>':''))+'</div><div class="pg-t"'+(t.custom||t.edited?' data-notr':'')+'>'+escapeHtml(t.title)+'</div>'+
+    '<div class="pg-s">'+(t.sub&&!t.custom?escapeHtml(t.sub)+' · ':'')+t.exercises.length+(t.exercises.length>1?' exercices':' exercice')+(deloadActive()?' · décharge':'')+'</div>'+
     '<div class="pg-actions"><button class="btn btn-primary btn-block" data-start-tpl="'+t.id+'">Démarrer la séance</button>'+
-    '<button type="button" class="pg-more" data-toggle-tpl="'+t.id+'" aria-expanded="'+(open?"true":"false")+'">'+(open?"Fermer":"Voir les exercices")+'</button></div>'+
+    '<div class="pg-links"><button type="button" class="pg-more" data-toggle-tpl="'+t.id+'" aria-expanded="'+(open?"true":"false")+'">'+(open?"Fermer":"Voir les exercices")+'</button>'+
+    '<button type="button" class="pg-more" data-custom-tpl="'+t.id+'"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg> Personnaliser</button></div></div>'+
     details+'</div></div>';
   }).join("");
   const nav = tpls.length > 1 ? '<div class="pg-nav"><button type="button" class="pg-arrow" data-pg-go="-1" aria-label="Séance précédente">‹</button><div class="pg-dots">'+tpls.map((t,i)=>'<button type="button" class="pg-dot" data-pg-dot="'+i+'" aria-label="Séance '+t.num+'"></button>').join("")+'</div><span class="pg-count" id="pgCount"></span><button type="button" class="pg-arrow" data-pg-go="1" aria-label="Séance suivante">›</button></div>' : '';
@@ -3358,53 +3350,141 @@ function renderProgramGrid(){
   const grid = document.getElementById("programGrid");
   bindCarousel(tpls);
   bindProgExtras(grid);
-  const tIn = document.getElementById("edTitle"); if(tIn) tIn.addEventListener("input", e=>{ editTitle = e.target.value; });
-  grid.querySelectorAll("[data-ed-up]").forEach(btn=>btn.addEventListener("click", ()=>{ const i = +btn.dataset.edUp; if(i>0){ const x = editDraft[i]; editDraft[i] = editDraft[i-1]; editDraft[i-1] = x; renderProgramGrid(); } }));
+  grid.querySelectorAll("[data-custom-tpl]").forEach(btn=>btn.addEventListener("click", ()=>openSeanceEditor(btn.dataset.customTpl)));
   grid.querySelectorAll("[data-start-tpl]").forEach(btn=>btn.addEventListener("click", ()=>startTemplate(btn.dataset.startTpl)));
   grid.querySelectorAll("[data-toggle-tpl]").forEach(btn=>btn.addEventListener("click", ()=>{
     const id = btn.dataset.toggleTpl;
-    if(expandedPrograms.has(id)){ expandedPrograms.delete(id); if(editingProgram===id){ editingProgram=null; editDraft=null; } }
+    if(expandedPrograms.has(id)) expandedPrograms.delete(id);
     else expandedPrograms.add(id);
     renderProgramGrid();
   }));
-  grid.querySelectorAll("[data-ed-start]").forEach(btn=>btn.addEventListener("click", ()=>{
-    const t = tpls.find(x=>x.id===btn.dataset.edStart);
-    editingProgram = t.id; editDraft = t.exercises.map(e=>Object.assign({}, e)); editTitle = t.title;
-    renderProgramGrid();
-  }));
-  grid.querySelectorAll("[data-ed-name]").forEach(inp=>inp.addEventListener("input", e=>{ editDraft[+e.target.dataset.edName].name = e.target.value; }));
-  grid.querySelectorAll("[data-ed-sets]").forEach(inp=>inp.addEventListener("input", e=>{ editDraft[+e.target.dataset.edSets].sets = parseInt(e.target.value)||1; }));
-  grid.querySelectorAll("[data-ed-reps]").forEach(inp=>inp.addEventListener("input", e=>{ editDraft[+e.target.dataset.edReps].reps = e.target.value; }));
-  grid.querySelectorAll("[data-ed-del]").forEach(btn=>btn.addEventListener("click", ()=>{ editDraft.splice(+btn.dataset.edDel,1); renderProgramGrid(); }));
-  grid.querySelectorAll("[data-ed-add]").forEach(btn=>btn.addEventListener("click", ()=>{ editDraft.push({orig:"", name:"", sets:3, reps:""}); renderProgramGrid(); }));
-  grid.querySelectorAll("[data-ed-name]").forEach(inp=>attachExAutocomplete(inp, ()=>{ inp.dispatchEvent(new Event("input",{bubbles:true})); inp.dispatchEvent(new Event("change",{bubbles:true})); }));
-  grid.querySelectorAll("[data-ed-name]").forEach(inp=>inp.addEventListener("change", e=>{
-    // nom changé dans l'éditeur : séries et reps reprennent le profil du nouvel exo
-    const d = editDraft[+e.target.dataset.edName]; if(!d || !d.name.trim()) return;
-    const info = exInfo(d.name), sch = goalScheme(d.name, {sets:info.sets, reps:info.reps}, null, info.kind);
-    d.sets = sch.sets; d.reps = sch.reps; renderProgramGrid();
-  }));
-  grid.querySelectorAll("[data-ed-save]").forEach(btn=>btn.addEventListener("click", ()=>{
-    const clean = editDraft.map(e=>Object.assign({}, e, {name:(e.name||"").trim()})).filter(e=>e.name).map(e=>{ if(!e.reps){ const i = exInfo(e.name); e.reps = goalScheme(e.name,{sets:i.sets,reps:i.reps},null,i.kind).reps; } return e; });
-    clean.forEach(e=>{ if(!e.orig) e.orig = e.name; });
-    saveTplTitle(editingProgram, editTitle);
-    const ct = (profile.customTpls||[]).find(c=>c.id===editingProgram);
-    if(ct){ ct.exercises = clean.map(e=>({name:e.name, sets:Math.max(1,parseInt(e.sets)||3), reps:e.reps||"10-12"})); profile.programEdits = Object.assign({}, profile.programEdits||{}); delete profile.programEdits[ct.id]; saveProfile(); }
-    else saveProgramEdit(editingProgram, clean);
-    editingProgram = null; editDraft = null;
-    renderProgramGrid();
-  }));
-  grid.querySelectorAll("[data-ed-reset]").forEach(btn=>btn.addEventListener("click", ()=>{
-    const id = editingProgram;
-    profile.programEdits = Object.assign({}, profile.programEdits||{}); delete profile.programEdits[id];
-    profile.tplTitles = Object.assign({}, profile.tplTitles||{}); delete profile.tplTitles[id];
-    const libT = Object.values(PROGRAM_LIB).flat().find(t=>t.id===id);
-    if(libT){ profile.exerciseRenames = Object.assign({}, profile.exerciseRenames||{}); libT.exercises.forEach(e=>delete profile.exerciseRenames[e.name]); }
-    saveProfile();
-    editingProgram = null; editDraft = null;
-    renderProgramGrid();
-  }));
 }
+
+/* ===== Composer sa séance : elle remplace celle du programme et revient chaque semaine ===== */
+function dayName(d, short){ const n = (LANG==="en" ? WEEK_DAYS_EN : WEEK_DAYS)[d-1]; return short ? n.slice(0,3) : n; }
+function currentDays(){ const m = {}; getTemplates().forEach(t=>{ m[t.id] = t.day; }); return m; }
+function freezeDays(){ profile.tplDays = Object.assign({}, profile.tplDays, currentDays()); }
+let seDraft = null; // { id (null = nouvelle), title, day, from, exercises, start }
+const seSig = d=>JSON.stringify([d.title.trim(), d.day, d.exercises.map(e=>[e.name, +e.sets, e.reps])]);
+const seExSig = list=>JSON.stringify(list.map(e=>[e.name, +e.sets, e.reps]));
+const seSuggested = id=>getTemplates({ base:true, raw:true }).find(t=>t.id===id && !t.custom);
+function openSeanceEditor(id){
+  const t = id && getTemplates({ raw:true }).find(x=>x.id===id);
+  if(id && !t) return;
+  const day = t ? t.day : freeDay(currentDays(), trainDays());
+  seDraft = { id: t ? id : null, title: t ? t.title : "", day, from: day, exercises: t ? t.exercises.map(e=>({orig:e.orig, name:e.name, sets:e.sets, reps:e.reps})) : [] };
+  seDraft.start = seSig(seDraft);
+  document.getElementById("seTitle").textContent = t ? "Ma séance" : "Nouvelle séance";
+  document.getElementById("seName").value = seDraft.title;
+  document.getElementById("seAdd").value = "";
+  renderSeanceEditor();
+  openSheet("sheetSeance");
+  document.querySelector("#sheetSeance .sheet").scrollTop = 0;
+}
+function closeSeanceEditor(){
+  exAcHide();
+  if(seDraft && seSig(seDraft)!==seDraft.start) askConfirm("Quitter sans enregistrer ta séance ?", ()=>closeSheet("sheetSeance"), "Quitter");
+  else closeSheet("sheetSeance");
+}
+function seExercise(name, orig){
+  const info = exInfo(name), sch = goalScheme(name, {sets:info.sets, reps:info.reps}, null, info.kind);
+  return { orig: orig||name, name, sets: sch.sets, reps: sch.reps };
+}
+function renderSeanceEditor(){
+  const d = seDraft, last = d.exercises.length-1;
+  document.getElementById("seDays").innerHTML = [1,2,3,4,5,6,7].map(x=>'<button type="button" class="chip'+(x===d.day?' active':'')+'" data-se-day="'+x+'" aria-pressed="'+(x===d.day)+'" aria-label="'+dayName(x)+'">'+dayName(x,true)+'</button>').join("");
+  // jour déjà pris : les deux séances échangent leur jour, on le dit avant d'enregistrer
+  const other = d.day!==d.from && getTemplates().find(t=>t.id!==d.id && t.day===d.day);
+  document.getElementById("seSwap").textContent = !other ? "" : LANG==="en" ? other.title+" moves to "+(d.from ? dayName(d.from) : "no set day")+"." :
+    "« "+other.title+" » passe "+(d.from ? "au "+dayName(d.from).toLowerCase() : "sans jour fixe")+".";
+  document.getElementById("seList").innerHTML = d.exercises.map((e,i)=>
+    '<div class="se-ex"><button type="button" class="se-name" data-se-name="'+i+'" title="Changer d\'exercice"><span data-notr>'+escapeHtml(exLabel(e.name))+'</span></button>'+
+    '<button type="button" class="se-ic" data-se-del="'+i+'" aria-label="Retirer">✕</button>'+
+    '<div class="se-vals"><input class="se-sets" inputmode="numeric" maxlength="2" value="'+e.sets+'" data-se-sets="'+i+'" aria-label="Séries"><span>séries</span>'+
+    '<input class="se-reps" maxlength="8" value="'+escapeHtml(e.reps)+'" data-se-reps="'+i+'" aria-label="Répétitions"><span data-se-unit="'+i+'">'+seUnit(e.reps)+'</span></div>'+
+    '<button type="button" class="se-ic" data-se-move="'+i+'" data-by="-1" aria-label="Monter"'+(i?'':' disabled')+'>↑</button>'+
+    '<button type="button" class="se-ic" data-se-move="'+i+'" data-by="1" aria-label="Descendre"'+(i<last?'':' disabled')+'>↓</button></div>').join("");
+  renderSeanceSum();
+}
+function seUnit(reps){ return /s\s*$/i.test(reps) ? "" : "reps"; } // « 30-45s » porte déjà son unité
+function renderSeanceSum(){
+  const n = seDraft.exercises.length, sets = seDraft.exercises.reduce((a,e)=>a+(+e.sets||0), 0), base = seDraft.id && seSuggested(seDraft.id);
+  document.getElementById("seSum").innerHTML = '<span><b>'+n+'</b> <span>'+(n>1?'exercices':'exercice')+'</span></span><small><span>'+sets+'</span> <span>séries</span></small>';
+  document.getElementById("seSave").disabled = !n;
+  document.getElementById("seClear").hidden = !n;
+  document.getElementById("seReset").hidden = !base || seExSig(base.exercises)===seExSig(seDraft.exercises);
+}
+function addSeanceExercise(name){
+  name = String(name||"").trim(); if(!name) return;
+  seDraft.exercises.push(seExercise(name));
+  const inp = document.getElementById("seAdd");
+  inp.value = ""; exAcHide(); renderSeanceEditor(); inp.scrollIntoView({ block:"center" });
+}
+function saveSeanceEditor(){
+  const d = seDraft, exercises = d.exercises.map(e=>Object.assign({}, e, { sets: Math.max(1, parseInt(e.sets)||3), reps: String(e.reps||"").trim() || seExercise(e.name).reps }));
+  if(!exercises.length) return;
+  const days = currentDays(), id = d.id || "c"+Date.now();
+  freezeDays();
+  if(d.day && d.day!==days[id]){
+    const m = moveToDay(days, trainDays(), id, d.day, d.from);
+    profile.tplDays = Object.assign({}, profile.tplDays, m.days); profile.trainDays = m.trainDays;
+  }
+  if(!d.id) profile.customTpls = (profile.customTpls||[]).concat([{ id, title: d.title.trim() || "Ma séance", exercises: [] }]);
+  else saveTplTitle(id, d.title);
+  const ct = (profile.customTpls||[]).find(c=>c.id===id), edits = Object.assign({}, profile.programEdits);
+  delete edits[id]; profile.programEdits = edits;
+  if(ct) ct.exercises = exercises.map(e=>({ name:e.name, sets:e.sets, reps:e.reps }));
+  else {
+    const base = seSuggested(id);
+    if(base && seExSig(base.exercises)===seExSig(exercises)){
+      // identique à la séance proposée : on n'enregistre pas de version perso
+      profile.exerciseRenames = Object.assign({}, profile.exerciseRenames); base.exercises.forEach(e=>delete profile.exerciseRenames[e.orig]);
+    } else saveProgramEdit(id, exercises);
+  }
+  saveProfile();
+  pgIndex = Math.max(0, getTemplates().findIndex(t=>t.id===id));
+  closeSheet("sheetSeance");
+  renderProgramGrid(); renderToday();
+}
+document.getElementById("seClose").addEventListener("click", closeSeanceEditor);
+document.getElementById("seSave").addEventListener("click", saveSeanceEditor);
+document.getElementById("seName").addEventListener("input", e=>{ seDraft.title = e.target.value; });
+document.getElementById("seDays").addEventListener("click", e=>{ const b = e.target.closest("[data-se-day]"); if(b){ seDraft.day = +b.dataset.seDay; renderSeanceEditor(); } });
+document.getElementById("seClear").addEventListener("click", ()=>{ seDraft.exercises = []; renderSeanceEditor(); });
+document.getElementById("seReset").addEventListener("click", ()=>{
+  const base = seSuggested(seDraft.id);
+  seDraft.title = document.getElementById("seName").value = base.title;
+  seDraft.exercises = base.exercises.map(e=>({orig:e.orig, name:e.name, sets:e.sets, reps:e.reps})); renderSeanceEditor();
+});
+attachExAutocomplete(document.getElementById("seAdd"), addSeanceExercise);
+document.getElementById("seAdd").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); addSeanceExercise(e.target.value); } });
+document.getElementById("seList").addEventListener("input", e=>{
+  const t = e.target;
+  if(t.dataset.seSets) seDraft.exercises[+t.dataset.seSets].sets = parseInt(t.value)||0;
+  else if(t.dataset.seReps){ seDraft.exercises[+t.dataset.seReps].reps = t.value; document.querySelector('[data-se-unit="'+t.dataset.seReps+'"]').textContent = seUnit(t.value); }
+  else return;
+  renderSeanceSum();
+});
+document.getElementById("seList").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  const ex = seDraft.exercises;
+  if(b.dataset.seDel) ex.splice(+b.dataset.seDel, 1);
+  else if(b.dataset.seMove){ const i = +b.dataset.seMove, j = i + (+b.dataset.by), x = ex[i]; ex[i] = ex[j]; ex[j] = x; }
+  else if(b.dataset.seName){
+    // toucher le nom : le remplacer par un autre exercice, à la même place
+    const i = +b.dataset.seName, inp = document.createElement("input");
+    inp.type = "text"; inp.className = "se-rename"; inp.value = exLabel(ex[i].name); inp.setAttribute("aria-label", "Changer d'exercice");
+    b.replaceWith(inp);
+    let done = false;
+    const commit = name=>{ if(done) return; done = true; exAcHide(); name = name.trim(); if(name && name!==exLabel(ex[i].name)) ex[i] = seExercise(name, ex[i].orig); renderSeanceEditor(); };
+    attachExAutocomplete(inp, commit);
+    inp.addEventListener("keydown", k=>{ if(k.key==="Enter"){ k.preventDefault(); commit(inp.value); } });
+    inp.addEventListener("blur", ()=>setTimeout(()=>commit(inp.value), 160));
+    inp.focus(); inp.select();
+    return;
+  } else return;
+  renderSeanceEditor();
+});
 
 /* ===== Sports libres : MET du Compendium des activités physiques 2024 (pacompendium.com) =====
    Un MET compte aussi le repos (1 MET), déjà dans l'objectif du jour : on garde la dépense nette, comme pour le cardio sur machine.
@@ -3550,6 +3630,7 @@ function startTemplate(tplId, pastDay){
         sets: Array.from({length:te.sets}, ()=>({weight:0, reps:0}))
       }))
     };
+    activeSeance.progSig = seanceSig(activeSeance.exercises);
     expandedPrograms.clear();
     renderProgramGrid();
     renderSeance();
@@ -3755,7 +3836,7 @@ function renderExercises(){
     inp.type = "text"; inp.value = activeSeance.exercises[xi].name; inp.style.cssText = "padding:5px 8px;font-size:14px;font-weight:700";
     b.replaceWith(inp); inp.focus(); inp.select();
     let committed = false;
-    const commit = ()=>{ if(committed) return; committed = true; exAcHide(); const v = inp.value.trim(); if(v && v!==activeSeance.exercises[xi].name){ activeSeance.exercises[xi].name = v; applyExScheme(activeSeance.exercises[xi]); persistActive(); } renderExercises(); };
+    const commit = ()=>{ if(committed) return; committed = true; exAcHide(); const v = inp.value.trim(); if(v && v!==activeSeance.exercises[xi].name){ activeSeance.exercises[xi].name = v; applyExScheme(activeSeance.exercises[xi]); keepInProgram(); persistActive(); } renderExercises(); };
     attachExAutocomplete(inp, ()=>commit());
     inp.addEventListener("blur", commit);
     inp.addEventListener("keydown", e=>{ if(e.key==="Enter") commit(); });
@@ -3793,6 +3874,7 @@ function renderExercises(){
   }));
   el.querySelectorAll("[data-exdel]").forEach(btn=>btn.addEventListener("click", e=>{
     activeSeance.exercises.splice(Number(e.target.dataset.exdel),1);
+    keepInProgram();
     renderExercises();
     persistActive();
   }));
@@ -3840,6 +3922,7 @@ document.getElementById("btnSaveExercise").addEventListener("click", ()=>{
   const nx = { name, done:false, sets:[{weight:0,reps:0}] };
   applyExScheme(nx); nx.sets = Array.from({length: nx.nSets||3}, ()=>({weight:0, reps:0})); delete nx.nSets;
   activeSeance.exercises.push(nx);
+  keepInProgram();
   document.getElementById("exName").value = "";
   closeSheet("sheetExercise");
   renderExercises();
@@ -3860,6 +3943,27 @@ function closeActiveSeance(){
   try{ renderProgramGrid(); }catch(e){}
   try{ showView("seances"); }catch(e){}
 }
+/* exo remplacé, ajouté ou retiré, nombre de séries : gardé tout de suite dans le programme, donc aussi la semaine suivante.
+   progSig = la séance telle qu'elle a démarré : sans changement, on ne touche pas au programme (il a pu être personnalisé entre-temps).
+   Corriger une ancienne séance ne change jamais le programme : elle y ferait revenir des exos supprimés. */
+const seanceSig = list=>(list||[]).map(e=>(e.orig||e.name)+"|"+e.name+"|"+Math.max(1,(e.sets||[]).length)).join(";");
+function keepInProgram(){
+  const s = activeSeance;
+  if(!s || !s.templateId || s.editOf || !(s.exercises||[]).length) return;
+  try{
+    const now = getTemplates().find(t=>t.id===s.templateId), sig = seanceSig(s.exercises);
+    if(!now) return;
+    const before = s.progSig!=null ? s.progSig : now.exercises.map(e=>e.orig+"|"+e.name+"|"+e.sets).join(";");
+    if(sig===before) return;
+    const raw = getTemplates({ raw:true }).find(t=>t.id===s.templateId);
+    saveProgramEdit(s.templateId, s.exercises.map(e=>{
+      const orig = e.orig||e.name, n = Math.max(1,(e.sets||[]).length), k = now.exercises.findIndex(x=>x.orig===orig && x.name===e.name);
+      // semaine de décharge : la série en moins ne dure que cette semaine
+      return { orig, name:e.name, sets: k>=0 && now.exercises[k].sets===n ? raw.exercises[k].sets : n, reps:e.reps||"10-12" };
+    }));
+    s.progSig = sig; persistActive();
+  }catch(e){}
+}
 function endSeance(){
   if(!activeSeance) return;
   const seance = activeSeance;
@@ -3868,21 +3972,11 @@ function endSeance(){
     askConfirm("Aucun exercice coché ni série remplie. Abandonner cette séance ? (elle ne sera pas enregistrée)", closeActiveSeance, "Abandonner");
     return;
   }
-  const editOf = seance.editOf; delete seance.editOf; delete seance.pastDay;
+  keepInProgram();
+  const editOf = seance.editOf; delete seance.editOf; delete seance.pastDay; delete seance.progSig;
   if(editOf){ const i = seanceHistory.findIndex(x=>x.id===editOf); if(i>=0) seanceHistory[i] = seance; else seanceHistory.unshift(seance); }
   else seanceHistory.unshift(seance);
   try{ saveSeance(seance); }catch(e){}
-  // les modifs faites pendant la séance (exo renommé, ajouté, retiré, nb de séries) sont gardées dans le programme
-  try{
-    if(seance.templateId){
-      const tpl = getTemplates().find(t=>t.id===seance.templateId);
-      if(tpl){
-        const now = (seance.exercises||[]).map(e=>({orig:e.orig||e.name, name:e.name, sets:Math.max(1,(e.sets||[]).length), reps:e.reps||"10-12"}));
-        const sig = l=>l.map(e=>e.orig+"|"+e.name+"|"+e.sets).join(";");
-        if(sig(now)!==sig(tpl.exercises)) saveProgramEdit(seance.templateId, now);
-      }
-    }
-  }catch(e){}
   closeActiveSeance();
   try{ renderSeanceHistory(); }catch(e){}
   try{ renderProgressList(); }catch(e){}
@@ -4507,7 +4601,7 @@ document.getElementById("pBackAuto").addEventListener("click", ()=>{ setFormAuto
 document.getElementById("btnSaveProfile").addEventListener("click", ()=>{
   // sexe, fréquence et style changent le programme : on repart d'une liste propre
   if(profile.gender!==getGenderToggle() || profileFreq()!==getFreqToggle() || trainingGoal()!==getGoalToggle()){
-    expandedPrograms.clear(); editingProgram = null; editDraft = null;
+    expandedPrograms.clear();
   }
   profile = Object.assign({}, profile, {
     gender: getGenderToggle(),
@@ -5238,7 +5332,7 @@ function finishOnb(){
   saveProfile(); saveWeights();
   document.getElementById("onb").hidden = true;
   document.body.style.overflow = "";
-  expandedPrograms.clear(); editingProgram = null; editDraft = null;
+  expandedPrograms.clear();
   try{ fillProfileForm(); renderSettings(); renderAvatar(); }catch(e){}
   renderToday(); renderWeight(); renderProgramGrid(); renderCoach();
   if(!profile.tourDone) setTimeout(startTour, 400);
@@ -5386,10 +5480,11 @@ function renderPrefs(){
 document.getElementById("setCycle").addEventListener("change", e=>{ profile.carbCycle = e.target.checked; saveProfile(); renderToday(); renderPrefs(); });
 document.getElementById("trainDaysRow").addEventListener("click", e=>{
   const b = e.target.closest("[data-tday]"); if(!b) return;
+  freezeDays(); // les autres séances gardent leur jour
   const d = Number(b.dataset.tday); let td = trainDays().slice();
   td = td.includes(d) ? td.filter(x=>x!==d) : td.concat([d]).sort();
   if(td.length >= 7){ return; }
-  profile.trainDays = td; saveProfile(); renderToday(); renderPrefs();
+  profile.trainDays = td; saveProfile(); renderToday(); renderPrefs(); renderProgramGrid();
 });
 document.getElementById("btnNotifTest").addEventListener("click", async e=>{
   const b = e.currentTarget, nm = document.getElementById("notifMsg");

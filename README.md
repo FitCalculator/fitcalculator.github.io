@@ -14,6 +14,7 @@ Pas d'outil de build : les fichiers sont servis tels quels par GitHub Pages.
 - Modules sans DOM ni Supabase, chargés avant `app.js` et testés tels quels :
   - `nutrition.js` : objectifs, cycle des glucides, contrôle des macros d'un aliment ;
   - `journal.js` : totaux du jour, fibres, fer et oméga-3 ;
+  - `semaine.js` : jour de la semaine de chaque séance du programme ;
   - `recherche-aliments.js` : saisie libre (« 200 g de riz »), aliment le plus proche, classement ;
   - `coach-repas.js` : recettes types, portions ajustées, cible de chaque repas, régime d'un aliment.
 - `app.js` : le reste de l'application (écrans, journal, séances, coach).
