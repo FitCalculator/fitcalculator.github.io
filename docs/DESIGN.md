@@ -71,7 +71,7 @@ Cinq étapes, une ou deux phrases chacune : calories restantes, ajouter un alime
 | v115 | [#32](https://github.com/FitCalculator/fitcalculator.github.io/pull/32) | Repas écrit en une phrase : « poulet cuit avec 1 cas d'huile » = le poulet une seule fois et l'huile à part ; plus aucune mention de source ni de calcul sous les aliments (sources citées dans Confidentialité) |
 | v116 | [#33](https://github.com/FitCalculator/fitcalculator.github.io/pull/33) | Le texte des notes et du repas est posé sur son trait, le champ grandit avec le texte ; explication retirée de « Sport ou cardio » |
 | v117 | [#34](https://github.com/FitCalculator/fitcalculator.github.io/pull/34) | Repas écrit plus intelligent : chaque aliment d'une phrase a sa ligne (sans virgule, cuisson, sauces, fautes de frappe) ; poids réaliste d'une pièce (gousse d'ail 3 g, palourde 15 g) ; aliment simple plutôt qu'une marque non citée ; « quantité à vérifier » et « combien de grammes ? » |
-| v118 | | « Personnaliser » sur chaque carte de séance : composer sa séance et choisir son jour ; les exercices remplacés ou supprimés ne reviennent plus la semaine suivante |
+| v118 | [#35](https://github.com/FitCalculator/fitcalculator.github.io/pull/35) | « Personnaliser » sur chaque carte de séance : composer sa séance et choisir son jour ; les exercices remplacés ou supprimés ne reviennent plus la semaine suivante |
 
 ## Avant de modifier
 
