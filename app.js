@@ -3630,6 +3630,7 @@ function startTemplate(tplId, pastDay){
         sets: Array.from({length:te.sets}, ()=>({weight:0, reps:0}))
       }))
     };
+    activeSeance.progSig = seanceSig(activeSeance.exercises);
     expandedPrograms.clear();
     renderProgramGrid();
     renderSeance();
@@ -3835,7 +3836,7 @@ function renderExercises(){
     inp.type = "text"; inp.value = activeSeance.exercises[xi].name; inp.style.cssText = "padding:5px 8px;font-size:14px;font-weight:700";
     b.replaceWith(inp); inp.focus(); inp.select();
     let committed = false;
-    const commit = ()=>{ if(committed) return; committed = true; exAcHide(); const v = inp.value.trim(); if(v && v!==activeSeance.exercises[xi].name){ activeSeance.exercises[xi].name = v; applyExScheme(activeSeance.exercises[xi]); persistActive(); } renderExercises(); };
+    const commit = ()=>{ if(committed) return; committed = true; exAcHide(); const v = inp.value.trim(); if(v && v!==activeSeance.exercises[xi].name){ activeSeance.exercises[xi].name = v; applyExScheme(activeSeance.exercises[xi]); keepInProgram(); persistActive(); } renderExercises(); };
     attachExAutocomplete(inp, ()=>commit());
     inp.addEventListener("blur", commit);
     inp.addEventListener("keydown", e=>{ if(e.key==="Enter") commit(); });
@@ -3873,6 +3874,7 @@ function renderExercises(){
   }));
   el.querySelectorAll("[data-exdel]").forEach(btn=>btn.addEventListener("click", e=>{
     activeSeance.exercises.splice(Number(e.target.dataset.exdel),1);
+    keepInProgram();
     renderExercises();
     persistActive();
   }));
@@ -3920,6 +3922,7 @@ document.getElementById("btnSaveExercise").addEventListener("click", ()=>{
   const nx = { name, done:false, sets:[{weight:0,reps:0}] };
   applyExScheme(nx); nx.sets = Array.from({length: nx.nSets||3}, ()=>({weight:0, reps:0})); delete nx.nSets;
   activeSeance.exercises.push(nx);
+  keepInProgram();
   document.getElementById("exName").value = "";
   closeSheet("sheetExercise");
   renderExercises();
@@ -3940,6 +3943,27 @@ function closeActiveSeance(){
   try{ renderProgramGrid(); }catch(e){}
   try{ showView("seances"); }catch(e){}
 }
+/* exo remplacé, ajouté ou retiré, nombre de séries : gardé tout de suite dans le programme, donc aussi la semaine suivante.
+   progSig = la séance telle qu'elle a démarré : sans changement, on ne touche pas au programme (il a pu être personnalisé entre-temps).
+   Corriger une ancienne séance ne change jamais le programme : elle y ferait revenir des exos supprimés. */
+const seanceSig = list=>(list||[]).map(e=>(e.orig||e.name)+"|"+e.name+"|"+Math.max(1,(e.sets||[]).length)).join(";");
+function keepInProgram(){
+  const s = activeSeance;
+  if(!s || !s.templateId || s.editOf || !(s.exercises||[]).length) return;
+  try{
+    const now = getTemplates().find(t=>t.id===s.templateId), sig = seanceSig(s.exercises);
+    if(!now) return;
+    const before = s.progSig!=null ? s.progSig : now.exercises.map(e=>e.orig+"|"+e.name+"|"+e.sets).join(";");
+    if(sig===before) return;
+    const raw = getTemplates({ raw:true }).find(t=>t.id===s.templateId);
+    saveProgramEdit(s.templateId, s.exercises.map(e=>{
+      const orig = e.orig||e.name, n = Math.max(1,(e.sets||[]).length), k = now.exercises.findIndex(x=>x.orig===orig && x.name===e.name);
+      // semaine de décharge : la série en moins ne dure que cette semaine
+      return { orig, name:e.name, sets: k>=0 && now.exercises[k].sets===n ? raw.exercises[k].sets : n, reps:e.reps||"10-12" };
+    }));
+    s.progSig = sig; persistActive();
+  }catch(e){}
+}
 function endSeance(){
   if(!activeSeance) return;
   const seance = activeSeance;
@@ -3948,21 +3972,11 @@ function endSeance(){
     askConfirm("Aucun exercice coché ni série remplie. Abandonner cette séance ? (elle ne sera pas enregistrée)", closeActiveSeance, "Abandonner");
     return;
   }
-  const editOf = seance.editOf; delete seance.editOf; delete seance.pastDay;
+  keepInProgram();
+  const editOf = seance.editOf; delete seance.editOf; delete seance.pastDay; delete seance.progSig;
   if(editOf){ const i = seanceHistory.findIndex(x=>x.id===editOf); if(i>=0) seanceHistory[i] = seance; else seanceHistory.unshift(seance); }
   else seanceHistory.unshift(seance);
   try{ saveSeance(seance); }catch(e){}
-  // les modifs faites pendant la séance (exo renommé, ajouté, retiré, nb de séries) sont gardées dans le programme
-  try{
-    if(seance.templateId){
-      const tpl = getTemplates().find(t=>t.id===seance.templateId);
-      if(tpl){
-        const now = (seance.exercises||[]).map(e=>({orig:e.orig||e.name, name:e.name, sets:Math.max(1,(e.sets||[]).length), reps:e.reps||"10-12"}));
-        const sig = l=>l.map(e=>e.orig+"|"+e.name+"|"+e.sets).join(";");
-        if(sig(now)!==sig(tpl.exercises)) saveProgramEdit(seance.templateId, now);
-      }
-    }
-  }catch(e){}
   closeActiveSeance();
   try{ renderSeanceHistory(); }catch(e){}
   try{ renderProgressList(); }catch(e){}
