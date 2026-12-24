@@ -209,8 +209,6 @@ body.in-seance #sportCard, body.in-seance #sesHistCard, body.in-seance #sesProgC
 .ex-prev{font-size:12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ex-prev b{color:var(--ink)}
 .ex-prev .btn{padding:4px 9px;font-size:11.5px}
-.pg-edit-row{display:grid;grid-template-columns:1fr 46px 64px 28px;gap:6px;align-items:center;margin:6px 0}
-.pg-edit-row input{padding:7px 8px;font-size:13px}
 .pg-edit-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .prog-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px;font-size:12.5px;color:var(--sub)}
 .day-kcal{font-size:22px;font-weight:800}
@@ -773,8 +771,6 @@ html.chat-open,body.chat-open{overflow:hidden;overscroll-behavior:none}
 .hist-note{margin-top:6px;font-size:13.5px;color:var(--ink);white-space:pre-wrap;word-break:break-word;background:var(--glass);border-radius:10px;padding:8px 10px}
 .hist-feel{font-size:15px;margin-left:6px}
 .hist-edit{background:none;border:none;color:var(--sub);font-size:12.5px;padding:4px 0;cursor:pointer;text-decoration:underline}
-.pg-edit-row{grid-template-columns:1fr 44px 58px 28px 28px}
-.pg-title-in{width:100%;margin:8px 0 2px;font-weight:700}
 .pg-hidden{margin-top:10px;font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pg-reco{font-size:12.5px;color:var(--sub);margin:6px 2px 0}
 
@@ -1043,6 +1039,25 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
         <button class="btn btn-primary" id="spSave">Enregistrer</button>
       </div>
         </div>
+  </div>
+</div>
+
+<!-- ===== Sheet: composer sa séance ===== -->
+<div class="sheet-overlay" id="sheetSeance">
+  <div class="sheet" role="dialog" aria-labelledby="seTitle">
+    <div class="sheet-head"><h3 id="seTitle">Ma séance</h3><button class="sheet-close" id="seClose" aria-label="Fermer">✕</button></div>
+    <div class="f-rows"><label class="f-row"><span>Nom</span><input type="text" id="seName" maxlength="60" autocomplete="off" placeholder="Ma séance"></label></div>
+    <h4 class="f-title">Jour</h4>
+    <div class="seg se-days" id="seDays" role="group" aria-label="Jour" data-notr></div>
+    <div class="hint" id="seSwap" aria-live="polite"></div>
+    <h4 class="f-title">Exercices</h4>
+    <div class="se-list" id="seList"></div>
+    <input type="text" id="seAdd" aria-label="Ajouter un exercice" placeholder="Ajouter : nom ou muscle">
+    <div class="se-links"><button type="button" class="linkbtn" id="seClear">Tout retirer</button><button type="button" class="linkbtn" id="seReset">Remettre la séance proposée</button></div>
+    <div class="f-foot">
+      <div class="f-sum" id="seSum" aria-live="polite"></div>
+      <button class="btn btn-primary" id="seSave">Enregistrer</button>
+    </div>
   </div>
 </div>
 
@@ -1423,7 +1438,7 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
 <script src="config.js"></script>
-<script type="application/json" id="appMain">["data/i18n-en.js?v=117","data/foods.js?v=117","data/exercises.js?v=117","data/exercise-figures.js?v=117","nutrition.js?v=117","journal.js?v=117","recherche-aliments.js?v=117", "repas-ecrit.js?v=117","portions.js?v=117","produits.js?v=117","coach-repas.js?v=117","app.js?v=117"]</script>
+<script type="application/json" id="appMain">["data/i18n-en.js?v=117","data/foods.js?v=117","data/exercises.js?v=117","data/exercise-figures.js?v=117","nutrition.js?v=117","journal.js?v=117","semaine.js?v=117","recherche-aliments.js?v=117", "repas-ecrit.js?v=117","portions.js?v=117","produits.js?v=117","coach-repas.js?v=117","app.js?v=117"]</script>
 <script src="sync.js?v=117"></script>
 <script src="erreurs.js?v=117"></script>
 <script src="auth.js?v=117"></script>
