@@ -1,10 +1,10 @@
-# Design de Fitcalculator (v118, 24/12/2026)
+# Design de Fitcalculator (v119, 24/12/2026)
 
 L'essentiel : une action principale par écran, une seule couleur vive (orange), un vrai blanc ou un vrai noir, des gris neutres.
 
 | Mode clair | Mode sombre |
 |---|---|
-| ![Mode clair](apercus/v100-mode-blanc.png) | ![Mode sombre](apercus/v100-mode-noir.png) |
+| ![Mode clair](apercus/v119-clair.png) | ![Mode sombre](apercus/v119-sombre.png) |
 
 Données de démonstration.
 
@@ -26,12 +26,23 @@ Toutes sont dans `design.css`, en variables. Changer une valeur là-bas la chang
 Règles : pas de gris teinté, pas de gros bloc noir en mode clair, texte noir sur l'orange. En mode clair, les fenêtres sont blanches.
 Police : Archivo, en version étroite pour les chiffres.
 
+## Style iOS « verre »
+
+Dernière partie de `design.css` (v119).
+
+- Le verre (translucide, flou, bord brillant) sert seulement à ce qui flotte : barre d'onglets, séance en cours, messages, croix et retour, suggestions, haut d'une séance. Les cartes restent pleines, pour que les chiffres se lisent.
+- Barre d'onglets flottante : `--tab-b` (écart du bas), `--over-tab` (ce qui se pose au-dessus). L'onglet ouvert est dans une bulle grise, icône dans la couleur vive.
+- Boutons en capsule, blocs à coins de 26 px, grands titres de 34 px.
+- Safari ne sait pas déformer l'image derrière le verre (`backdrop-filter: url()` ignoré) : on s'en tient au flou. Sans flou, ou avec « Réduire la transparence », le verre devient plein.
+
 ## Pages de saisie
 
-Même style que l'étiquette calories : titre et trait épais, puis des lignes. Pas de boîtes, pas de pastilles, pas d'emoji.
+Fenêtre qui monte du bas : poignée, croix ronde à gauche, titre au milieu. On la ferme par la croix, en touchant à côté ou en tirant l'en-tête vers le bas (sauf le coach, plein écran : la croix seulement). Les confirmations sont une petite fenêtre au centre.
 
-- Un nombre : `.f-row` dans `.f-rows` (libellé à gauche, grand chiffre étroit à droite, unité).
-- Un choix court : `.seg` (des mots sur une ligne, trait orange sous le choix fait). Un choix avec explication : `.f-list` et `.f-opt`.
+- Un nombre : `.f-row` dans `.f-rows` (un bloc gris ; libellé à gauche, grand chiffre étroit à droite, unité).
+- Un choix court : `.seg` (une capsule, le choix fait est dans une bulle). Un choix avec explication : `.f-list` et `.f-opt` (coche à droite).
+- Oui ou non : une case `checkbox`, dessinée en interrupteur.
+- Un texte : un champ gris arrondi, sans trait. `--fld` est la couleur du champ, `--fld-in` celle d'un champ posé dans un bloc.
 - Le résultat et le bouton : `.f-foot`, toujours visible en bas.
 - « Mes objectifs » n'enregistre rien tant qu'on n'a pas touché « Enregistrer ».
 - Un chiffre porte toujours son unité (g, kcal, kg), en petit et en gris.
@@ -72,6 +83,7 @@ Cinq étapes, une ou deux phrases chacune : calories restantes, ajouter un alime
 | v116 | [#33](https://github.com/FitCalculator/fitcalculator.github.io/pull/33) | Le texte des notes et du repas est posé sur son trait, le champ grandit avec le texte ; explication retirée de « Sport ou cardio » |
 | v117 | [#34](https://github.com/FitCalculator/fitcalculator.github.io/pull/34) | Repas écrit plus intelligent : chaque aliment d'une phrase a sa ligne (sans virgule, cuisson, sauces, fautes de frappe) ; poids réaliste d'une pièce (gousse d'ail 3 g, palourde 15 g) ; aliment simple plutôt qu'une marque non citée ; « quantité à vérifier » et « combien de grammes ? » |
 | v118 | [#35](https://github.com/FitCalculator/fitcalculator.github.io/pull/35) | « Personnaliser » sur chaque carte de séance : composer sa séance et choisir son jour ; les exercices remplacés ou supprimés ne reviennent plus la semaine suivante |
+| v119 | [#36](https://github.com/FitCalculator/fitcalculator.github.io/pull/36) | Style iOS « verre » sur toute l'app : barre d'onglets flottante, fenêtres arrondies à tirer vers le bas, interrupteurs, champs en blocs |
 
 ## Avant de modifier
 

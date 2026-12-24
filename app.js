@@ -431,6 +431,16 @@ document.querySelectorAll(".sheet-overlay").forEach(ov=>{
     if(ov.id==="sheetSeance") closeSeanceEditor(); else closeSheet(ov.id); });
 });
 
+/* tirer une fenêtre vers le bas par son en-tête la ferme, comme sa croix (qui garde ses propres vérifications) */
+document.querySelectorAll(".sheet-overlay:not(#sheetChat) .sheet-head").forEach(head=>{
+  const sheet = head.closest(".sheet"); let from = null, dy = 0;
+  const end = close=>{ if(from===null) return; from = null; sheet.classList.remove("pulled"); sheet.style.transform = ""; if(close) head.querySelector(".sheet-close").click(); };
+  head.addEventListener("pointerdown", e=>{ if(!e.isPrimary || e.button || e.target.closest(".sheet-close")) return; from = e.clientY; dy = 0; sheet.classList.add("pulled"); head.setPointerCapture(e.pointerId); });
+  head.addEventListener("pointermove", e=>{ if(from===null) return; dy = Math.max(0, e.clientY-from); sheet.style.transform = "translateY("+dy+"px)"; });
+  head.addEventListener("pointerup", ()=>end(dy > 90));
+  head.addEventListener("pointercancel", ()=>end(false));
+});
+
 /* confirm()/alert() sont bloqués dans ce bac à sable : on remplace par une vraie confirmation dans la page */
 let confirmCallback = null;
 function askConfirm(message, onYes, okLabel){
