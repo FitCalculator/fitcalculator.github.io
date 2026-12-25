@@ -26,6 +26,10 @@ Toutes sont dans `design.css`, en variables. Changer une valeur là-bas la chang
 Règles : pas de gris teinté, pas de gros bloc noir en mode clair, texte noir sur l'orange. En mode clair, les fenêtres sont blanches.
 Police : Archivo, en version étroite pour les chiffres.
 
+## Logo
+
+`docs/logo.svg` : jauge de calories et haltère orange (`#FF6A39`) sur fond noir (`#0A0A0A`), choisi par Ilias le 25/12/2026. `icon-192.png`, `icon-512.png` et `apple-touch-icon.png` en sont tirés : carrés pleins, le téléphone arrondit les coins.
+
 ## Style iOS « verre »
 
 Dernière partie de `design.css` (v119).
