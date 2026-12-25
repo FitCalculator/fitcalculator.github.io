@@ -84,7 +84,7 @@ Cinq étapes, une ou deux phrases chacune : calories restantes, ajouter un alime
 | v117 | [#34](https://github.com/FitCalculator/fitcalculator.github.io/pull/34) | Repas écrit plus intelligent : chaque aliment d'une phrase a sa ligne (sans virgule, cuisson, sauces, fautes de frappe) ; poids réaliste d'une pièce (gousse d'ail 3 g, palourde 15 g) ; aliment simple plutôt qu'une marque non citée ; « quantité à vérifier » et « combien de grammes ? » |
 | v118 | [#35](https://github.com/FitCalculator/fitcalculator.github.io/pull/35) | « Personnaliser » sur chaque carte de séance : composer sa séance et choisir son jour ; les exercices remplacés ou supprimés ne reviennent plus la semaine suivante |
 | v119 | [#36](https://github.com/FitCalculator/fitcalculator.github.io/pull/36) | Style iOS « verre » sur toute l'app : barre d'onglets flottante, fenêtres arrondies à tirer vers le bas, interrupteurs, champs en blocs |
-| v120 | PRLINK | Exercices : poignée ≡ pour changer l'ordre, image à toucher pour voir le mouvement |
+| v120 | [#38](https://github.com/FitCalculator/fitcalculator.github.io/pull/38) | Exercices : poignée ≡ pour changer l'ordre, image à toucher pour voir le mouvement |
 
 ## Avant de modifier
 
