@@ -1,7 +1,7 @@
 /* Fitcalculator — fonctionnement hors ligne : l'app et ses scripts sont gardés en cache.
    Les données (Supabase) ne passent jamais par ce cache : la file d'attente d'auth.js s'en charge. */
-const CACHE = "fitcalc-v120";
-const SHELL = ["./", "index.html", "design.css?v=120", "config.js", "sync.js?v=120", "erreurs.js?v=120", "auth.js?v=120", "data/i18n-en.js?v=120", "data/foods.js?v=120", "data/exercises.js?v=120", "data/exercise-figures.js?v=120", "nutrition.js?v=120", "journal.js?v=120", "semaine.js?v=120", "recherche-aliments.js?v=120", "repas-ecrit.js?v=120", "portions.js?v=120", "produits.js?v=120", "coach-repas.js?v=120", "app.js?v=120",
+const CACHE = "fitcalc-v121";
+const SHELL = ["./", "index.html", "design.css?v=121", "config.js", "sync.js?v=121", "erreurs.js?v=121", "auth.js?v=121", "data/i18n-en.js?v=121", "data/foods.js?v=121", "data/exercises.js?v=121", "data/exercise-figures.js?v=121", "nutrition.js?v=121", "exos-proches.js?v=121", "journal.js?v=121", "semaine.js?v=121", "recherche-aliments.js?v=121", "repas-ecrit.js?v=121", "portions.js?v=121", "produits.js?v=121", "coach-repas.js?v=121", "app.js?v=121",
   "manifest.webmanifest", "ciqual.json", "icon-192.png", "icon-512.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"];
 self.addEventListener("install", e => {

@@ -2899,8 +2899,16 @@ function figThumb(n){
   figThumbs[n] = figRuler.innerHTML; figRuler.innerHTML = "";
   return figThumbs[n];
 }
+/* exercice dont on montre le mouvement : le même nom, ou le plus proche si le nom est écrit à la main (exos-proches.js) ; sinon rien */
+const EX_NAMES = EX_DB.map(e=>e[0]), figNames = new Map();
+function figNameOf(n){
+  if(!EXF_OK || !n) return null;
+  if(exFigureHas(n)) return n;
+  if(!figNames.has(n)){ const e = EX_BY_KEY.get(normTxt(n)), near = e ? e.n : closestExercise(n, EX_NAMES); figNames.set(n, near && exFigureHas(near) ? near : null); }
+  return figNames.get(n);
+}
 /* petite image de l'exercice : on la touche pour voir le mouvement */
-function figBtnHtml(n){ return exHasFig(n) ? '<button type="button" class="fig-btn" data-fig="'+escapeHtml(n)+'" aria-label="Voir le mouvement">'+figThumb(n)+'</button>' : ""; }
+function figBtnHtml(name){ const n = figNameOf(name); return n ? '<button type="button" class="fig-btn" data-fig="'+escapeHtml(n)+'" aria-label="Voir le mouvement">'+figThumb(n)+'</button>' : ""; }
 document.addEventListener("click", e=>{
   const b = e.target.closest("[data-fig]"); if(!b) return;
   const box = document.getElementById("moveBody");
@@ -3481,7 +3489,7 @@ function renderSeanceEditor(){
   document.getElementById("seSwap").textContent = !other ? "" : LANG==="en" ? other.title+" moves to "+(d.from ? dayName(d.from) : "no set day")+"." :
     "« "+other.title+" » passe "+(d.from ? "au "+dayName(d.from).toLowerCase() : "sans jour fixe")+".";
   document.getElementById("seList").innerHTML = d.exercises.map((e,i)=>
-    '<div class="se-ex'+(exHasFig(e.name)?'':' no-fig')+'">'+figBtnHtml(e.name)+'<button type="button" class="se-name" data-se-name="'+i+'" title="Changer d\'exercice"><span data-notr>'+escapeHtml(exLabel(e.name))+'</span></button>'+
+    '<div class="se-ex'+(figNameOf(e.name)?'':' no-fig')+'">'+figBtnHtml(e.name)+'<button type="button" class="se-name" data-se-name="'+i+'" title="Changer d\'exercice"><span data-notr>'+escapeHtml(exLabel(e.name))+'</span></button>'+
     '<button type="button" class="se-ic" data-se-del="'+i+'" aria-label="Retirer">✕</button>'+moveHandleHtml(i)+
     '<div class="se-vals"><input class="se-sets" inputmode="numeric" maxlength="2" value="'+e.sets+'" data-se-sets="'+i+'" aria-label="Séries"><span>séries</span>'+
     '<input class="se-reps" maxlength="8" value="'+escapeHtml(e.reps)+'" data-se-reps="'+i+'" aria-label="Répétitions"><span data-se-unit="'+i+'">'+seUnit(e.reps)+'</span></div></div>').join("");
