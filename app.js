@@ -2884,6 +2884,79 @@ function exFigCardHtml(n){
     '<div class="exfig-anim" data-exanim="'+escapeHtml(n)+'">'+exFigureSVG(n,"a")+'</div>'+
     '<div class="exfig-poses"><figure>'+exFigureSVG(n,"a")+'Début</figure><figure>'+exFigureSVG(n,"b")+'Fin</figure></div></div>';
 }
+/* dessin recadré sur le bonhomme, pour rester lisible en petit */
+const figThumbs = {};
+let figRuler = null;
+function figThumb(n){
+  if(figThumbs[n]) return figThumbs[n];
+  if(!figRuler){ figRuler = document.createElement("div"); figRuler.style.cssText = "position:fixed;left:0;top:0;width:200px;visibility:hidden;pointer-events:none"; figRuler.setAttribute("aria-hidden","true"); document.body.appendChild(figRuler); }
+  figRuler.innerHTML = exFigureSVG(n,"b");
+  let x0 = 200, y0 = 210, x1 = 0, y1 = 0;
+  figRuler.querySelectorAll(".exf-body,.exf-head,.exf-plate").forEach(el=>{ const b = el.getBBox(); x0 = Math.min(x0,b.x); y0 = Math.min(y0,b.y); x1 = Math.max(x1,b.x+b.width); y1 = Math.max(y1,b.y+b.height); });
+  const size = Math.max(60, x1-x0, y1-y0)+22, svg = figRuler.firstChild;
+  if(x1>x0) svg.setAttribute("viewBox", [(x0+x1-size)/2, (y0+y1-size)/2, size, size].map(v=>Math.round(v)).join(" "));
+  svg.removeAttribute("role"); svg.removeAttribute("aria-label"); svg.setAttribute("aria-hidden","true");
+  figThumbs[n] = figRuler.innerHTML; figRuler.innerHTML = "";
+  return figThumbs[n];
+}
+/* petite image de l'exercice : on la touche pour voir le mouvement */
+function figBtnHtml(n){ return exHasFig(n) ? '<button type="button" class="fig-btn" data-fig="'+escapeHtml(n)+'" aria-label="Voir le mouvement">'+figThumb(n)+'</button>' : ""; }
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-fig]"); if(!b) return;
+  const box = document.getElementById("moveBody");
+  box.innerHTML = exFigCardHtml(b.dataset.fig); exFigStart(box);
+  openSheet("sheetMove");
+});
+/* ----- Changer l'ordre : on tire la poignée ≡ (ou flèches haut et bas au clavier) ----- */
+function moveItem(list, from, to){ list.splice(to, 0, list.splice(from, 1)[0]); }
+function moveHandleHtml(i){ return '<button type="button" class="move-h" data-move="'+i+'" aria-label="Déplacer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16"/></svg></button>'; }
+function sortable(root, itemSel, scroller, onMove){
+  root.addEventListener("keydown", e=>{
+    const h = e.target.closest("[data-move]"), by = e.key==="ArrowUp" ? -1 : e.key==="ArrowDown" ? 1 : 0; if(!h || !by) return;
+    e.preventDefault();
+    const from = +h.dataset.move, to = from+by; if(to<0 || to>=root.querySelectorAll(itemSel).length) return;
+    onMove(from, to);
+    const n = root.querySelector('[data-move="'+to+'"]'); if(n) n.focus();
+  });
+  root.addEventListener("pointerdown", e=>{
+    const h = e.target.closest("[data-move]"); if(!h || !e.isPrimary || e.button) return;
+    e.preventDefault();
+    const act = document.activeElement; if(act && act!==document.body){ act.blur(); if(act.classList.contains("se-rename")) return; }
+    const item = h.closest(itemSel), list = item.parentNode, items = [...list.querySelectorAll(itemSel)], from = items.indexOf(item);
+    let to = from, y = e.clientY, raf = 0;
+    const off = y - item.getBoundingClientRect().top;
+    list.classList.add("sorting"); item.classList.add("dragged"); // les cartes se réduisent à une ligne le temps du geste
+    const top0 = list.getBoundingClientRect().top;
+    const box = items.map(x=>{ const r = x.getBoundingClientRect(); return { top:r.top-top0, h:r.height }; });
+    const me = box[from], grab = Math.min(off, me.h/2), gap = items.length>1 ? box[1].top-box[0].top-box[0].h : 0;
+    scroller.scrollTop += top0 + me.top - (y - grab); // la ligne reste sous le doigt
+    const last = box[box.length-1], maxTop = last.top+last.h-me.h;
+    const draw = ()=>{
+      const top = Math.max(box[0].top, Math.min(maxTop, y - grab - list.getBoundingClientRect().top));
+      to = from;
+      box.forEach((b,j)=>{ if(j>from && top+me.h > b.top+b.h/2) to = j; });
+      for(let j=from-1; j>=0; j--) if(top < box[j].top+box[j].h/2) to = j;
+      items.forEach((x,j)=>{ x.style.transform = j===from ? "translateY("+(top-me.top)+"px)" : j>from && j<=to ? "translateY("+(-me.h-gap)+"px)" : j<from && j>=to ? "translateY("+(me.h+gap)+"px)" : ""; });
+    };
+    const tick = ()=>{ // près d'un bord : la liste défile
+      const v = y<120 ? -(120-y)/8 : y>innerHeight-130 ? (y-innerHeight+130)/8 : 0;
+      if(v) scroller.scrollTop += v;
+      draw(); raf = requestAnimationFrame(tick);
+    };
+    const move = ev=>{ if(ev.pointerId===e.pointerId) y = ev.clientY; };
+    const end = ev=>{
+      if(ev.pointerId!==e.pointerId) return;
+      cancelAnimationFrame(raf);
+      if(ev.type==="pointerup"){ y = ev.clientY; draw(); } else to = from;
+      ["pointermove","pointerup","pointercancel"].forEach(t=>window.removeEventListener(t, t==="pointermove" ? move : end));
+      items.forEach(x=>{ x.style.transform = ""; }); list.classList.remove("sorting"); item.classList.remove("dragged");
+      if(to!==from) onMove(from, to);
+      const n = root.querySelectorAll(itemSel)[to]; if(n) n.scrollIntoView({ block:"nearest" });
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
+    tick();
+  });
+}
 function exFigStart(root){
   if(!EXF_OK || !root) return;
   root.querySelectorAll("[data-exanim]").forEach(d=>{ const svg = d.querySelector("svg"); if(svg && !svg.dataset.exf){ svg.dataset.exf = "1"; exFigureAnimate(svg, d.dataset.exanim); } });
@@ -3343,7 +3416,7 @@ function renderProgramGrid(){
     let details = "";
     if(open){
       details = '<div class="pg-details">'+t.exercises.map(e=>
-        '<div class="pg-ex-row"><span class="pg-ex-name">'+escapeHtml(e.name)+'</span><span class="pg-ex-target">'+e.sets+'×'+escapeHtml(e.reps)+' · repos '+fmtRest(e.rest)+'</span></div>'
+        '<div class="pg-ex-row">'+figBtnHtml(e.name)+'<span class="pg-ex-name">'+escapeHtml(e.name)+'</span><span class="pg-ex-target">'+e.sets+'×'+escapeHtml(e.reps)+' · repos '+fmtRest(e.rest)+'</span></div>'
       ).join("")+'<div class="pg-ex-row" style="color:var(--sub);font-size:12px">Repos = entre deux séries · ~'+fmtRest(t.exercises[0]?t.exercises[0].next:120)+' avant l\'exo suivant</div>'+'<div class="pg-edit-actions">'+
         (t.custom ? '<button class="btn btn-ghost btn-sm" data-del-tpl="'+t.id+'">Supprimer</button>' : '<button class="btn btn-ghost btn-sm" data-hide-tpl="'+t.id+'">Masquer</button>')+'</div></div>';
     }
@@ -3401,19 +3474,17 @@ function seExercise(name, orig){
   return { orig: orig||name, name, sets: sch.sets, reps: sch.reps };
 }
 function renderSeanceEditor(){
-  const d = seDraft, last = d.exercises.length-1;
+  const d = seDraft;
   document.getElementById("seDays").innerHTML = [1,2,3,4,5,6,7].map(x=>'<button type="button" class="chip'+(x===d.day?' active':'')+'" data-se-day="'+x+'" aria-pressed="'+(x===d.day)+'" aria-label="'+dayName(x)+'">'+dayName(x,true)+'</button>').join("");
   // jour déjà pris : les deux séances échangent leur jour, on le dit avant d'enregistrer
   const other = d.day!==d.from && getTemplates().find(t=>t.id!==d.id && t.day===d.day);
   document.getElementById("seSwap").textContent = !other ? "" : LANG==="en" ? other.title+" moves to "+(d.from ? dayName(d.from) : "no set day")+"." :
     "« "+other.title+" » passe "+(d.from ? "au "+dayName(d.from).toLowerCase() : "sans jour fixe")+".";
   document.getElementById("seList").innerHTML = d.exercises.map((e,i)=>
-    '<div class="se-ex"><button type="button" class="se-name" data-se-name="'+i+'" title="Changer d\'exercice"><span data-notr>'+escapeHtml(exLabel(e.name))+'</span></button>'+
-    '<button type="button" class="se-ic" data-se-del="'+i+'" aria-label="Retirer">✕</button>'+
+    '<div class="se-ex'+(exHasFig(e.name)?'':' no-fig')+'">'+figBtnHtml(e.name)+'<button type="button" class="se-name" data-se-name="'+i+'" title="Changer d\'exercice"><span data-notr>'+escapeHtml(exLabel(e.name))+'</span></button>'+
+    '<button type="button" class="se-ic" data-se-del="'+i+'" aria-label="Retirer">✕</button>'+moveHandleHtml(i)+
     '<div class="se-vals"><input class="se-sets" inputmode="numeric" maxlength="2" value="'+e.sets+'" data-se-sets="'+i+'" aria-label="Séries"><span>séries</span>'+
-    '<input class="se-reps" maxlength="8" value="'+escapeHtml(e.reps)+'" data-se-reps="'+i+'" aria-label="Répétitions"><span data-se-unit="'+i+'">'+seUnit(e.reps)+'</span></div>'+
-    '<button type="button" class="se-ic" data-se-move="'+i+'" data-by="-1" aria-label="Monter"'+(i?'':' disabled')+'>↑</button>'+
-    '<button type="button" class="se-ic" data-se-move="'+i+'" data-by="1" aria-label="Descendre"'+(i<last?'':' disabled')+'>↓</button></div>').join("");
+    '<input class="se-reps" maxlength="8" value="'+escapeHtml(e.reps)+'" data-se-reps="'+i+'" aria-label="Répétitions"><span data-se-unit="'+i+'">'+seUnit(e.reps)+'</span></div></div>').join("");
   renderSeanceSum();
 }
 function seUnit(reps){ return /s\s*$/i.test(reps) ? "" : "reps"; } // « 30-45s » porte déjà son unité
@@ -3466,6 +3537,7 @@ document.getElementById("seReset").addEventListener("click", ()=>{
   seDraft.title = document.getElementById("seName").value = base.title;
   seDraft.exercises = base.exercises.map(e=>({orig:e.orig, name:e.name, sets:e.sets, reps:e.reps})); renderSeanceEditor();
 });
+sortable(document.getElementById("seList"), ".se-ex", document.querySelector("#sheetSeance .sheet"), (from, to)=>{ moveItem(seDraft.exercises, from, to); renderSeanceEditor(); });
 attachExAutocomplete(document.getElementById("seAdd"), addSeanceExercise);
 document.getElementById("seAdd").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); addSeanceExercise(e.target.value); } });
 document.getElementById("seList").addEventListener("input", e=>{
@@ -3479,7 +3551,6 @@ document.getElementById("seList").addEventListener("click", e=>{
   const b = e.target.closest("button"); if(!b) return;
   const ex = seDraft.exercises;
   if(b.dataset.seDel) ex.splice(+b.dataset.seDel, 1);
-  else if(b.dataset.seMove){ const i = +b.dataset.seMove, j = i + (+b.dataset.by), x = ex[i]; ex[i] = ex[j]; ex[j] = x; }
   else if(b.dataset.seName){
     // toucher le nom : le remplacer par un autre exercice, à la même place
     const i = +b.dataset.seName, inp = document.createElement("input");
@@ -3770,7 +3841,10 @@ function foldOthers(target){
 }
 document.getElementById("activeSeanceCard").addEventListener("focusin", e=>{ if(e.target.matches("input,textarea")) foldOthers(e.target); });
 document.getElementById("activeSeanceCard").addEventListener("click", e=>{ if(e.target.isConnected) foldOthers(e.target); });
-const exFigOpen = new Set(); // exos dont le schéma est ouvert dans la séance
+sortable(document.getElementById("activeSeanceCard"), ".ex-card", document.scrollingElement, (from, to)=>{
+  moveItem(activeSeance.exercises, from, to);
+  keepInProgram(); persistActive(); renderExercises();
+});
 function renderExercises(){
   const el = document.getElementById("exerciseList");
   if(!activeSeance.exercises.length){ el.innerHTML = '<div class="empty">Aucun exercice. Ajoute-en un.</div>'; return; }
@@ -3798,17 +3872,15 @@ function renderExercises(){
     return '<div class="ex-card'+(ex.done?" ex-done":"")+(exFolded(ex)?" ex-fold":"")+'">'+
       '<div class="ex-head"><div class="ex-head-l"><button class="ex-done-check '+(ex.done?"on":"")+'" data-exdone="'+xi+'">'+(ex.done?"✓":"")+'</button><b data-exname="'+xi+'" title="Toucher pour renommer" style="cursor:pointer">'+escapeHtml(ex.name)+' <span style="font-size:11px;color:var(--sub)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></b><span class="ex-sum">'+exSetsTxt(ex)+'</span></div>'+
       '<button type="button" class="ex-chev" data-exfold="'+xi+'" aria-expanded="'+!exFolded(ex)+'" aria-label="Ouvrir ou replier cet exercice"></button>'+
-      '<button class="set-del" data-exdel="'+xi+'" aria-label="Retirer cet exercice">✕</button></div>'+
+      '<button class="set-del" data-exdel="'+xi+'" aria-label="Retirer cet exercice">✕</button>'+moveHandleHtml(xi)+'</div>'+
       '<div class="ex-tools"><span class="ex-target">'+escapeHtml(ex.target||"")+'</span>'+
-      (exHasFig(ex.name)?'<button type="button" class="rest-btn" data-exfig="'+xi+'" aria-expanded="'+(exFigOpen.has(ex.name)?"true":"false")+'">Mouvement</button>':'')+
+      figBtnHtml(ex.name)+
       '<button class="rest-btn" data-rest="'+(ex.rest||90)+'"'+(ex.next?' title="'+fmtRest(ex.next)+' avant l\'exo suivant"':'')+' aria-label="Lancer le repos"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg> '+fmtRest(ex.rest||90)+'</button></div>'+
-      (exHasFig(ex.name)&&exFigOpen.has(ex.name)?'<div class="ex-fig-box">'+exFigCardHtml(ex.name)+'</div>':'')+
       prevHtml+sets+'<button class="add-set" data-addset="'+xi+'">+ Série</button></div>';
   }).join("");
   updateSessionProgress();
-  exFigStart(el);
   el.querySelectorAll(".ex-card").forEach((card,xi)=>card.addEventListener("click", e=>{
-    const ex = activeSeance.exercises[xi]; if(!ex || !exIsDone(ex) || e.target.closest("[data-exdone]")) return;
+    const ex = activeSeance.exercises[xi]; if(!ex || !exIsDone(ex) || e.target.closest("[data-exdone],[data-move]")) return;
     const chev = e.target.closest("[data-exfold]");
     if(!exFolded(ex) && !chev) return;
     e.stopPropagation(); clearTimeout(exFoldTimer);
@@ -3816,11 +3888,6 @@ function renderExercises(){
     if(exFolded(ex)) exOpen.add(ex); else exOpen.delete(ex);
     syncExFold(card);
   }, true));
-  el.querySelectorAll("[data-exfig]").forEach(b=>b.addEventListener("click", ()=>{
-    const ex = activeSeance.exercises[Number(b.dataset.exfig)]; if(!ex) return;
-    if(exFigOpen.has(ex.name)) exFigOpen.delete(ex.name); else exFigOpen.add(ex.name);
-    renderExercises();
-  }));
   el.querySelectorAll("[data-w]").forEach(inp=>inp.addEventListener("input", e=>{
     const [xi,si] = e.target.dataset.w.split(":").map(Number);
     activeSeance.exercises[xi].sets[si].weight = parseFloat(e.target.value)||0;
@@ -3936,6 +4003,7 @@ document.getElementById("btnSaveExercise").addEventListener("click", ()=>{
   document.getElementById("exName").value = "";
   closeSheet("sheetExercise");
   renderExercises();
+  document.querySelector("#exerciseList .ex-card:last-child").scrollIntoView({ block:"center" });
 });
 /* profil (séries, reps, repos) d'un exo d'après son nom et l'objectif physique/force */
 function applyExScheme(ex){

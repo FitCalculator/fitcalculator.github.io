@@ -446,15 +446,14 @@ body.touring{overflow:hidden}
 .se-days .chip{font-size:15px;padding:0}
 .se-list{margin-top:8px;border-top:1px solid var(--line);overflow-x:clip}
 .sheet-head+.f-rows:has(#seName){margin-top:-18px;border-top:0}
-.se-ex{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center;margin-right:-12px;padding:6px 0 10px;border-bottom:1px solid var(--line)}
-.se-name{grid-column:1/3;min-height:40px;padding:0;background:none;border:0;color:var(--ink);font:inherit;font-size:16px;font-weight:600;line-height:1.25;text-align:left;cursor:text}
-.sheet .se-ex input.se-rename{grid-column:1/3;min-height:40px;padding:6px 0;font-size:16px;font-weight:600}
+.se-ex{display:grid;grid-template-columns:62px minmax(0,1fr) 40px 40px;align-items:center;margin-right:-12px;padding:6px 0 10px;border-bottom:1px solid var(--line)}
+.se-name{min-height:40px;padding:0;background:none;border:0;color:var(--ink);font:inherit;font-size:16px;font-weight:600;line-height:1.25;text-align:left;cursor:text}
+.sheet .se-ex input.se-rename{min-height:40px;padding:6px 0;font-size:16px;font-weight:600}
 .se-vals{display:flex;align-items:baseline;gap:6px;color:var(--sub);font-size:14px}
 .sheet .se-vals input{width:auto;min-height:32px!important;height:32px;padding:0!important;border:0;text-align:left;font-family:Archivo,sans-serif;font-stretch:72%;font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
 .sheet .se-vals input.se-sets{width:22px;border-bottom:1px solid var(--sub)}
 .sheet .se-vals input.se-reps{width:52px;border-bottom:1px solid var(--sub);margin-left:10px}
 .se-ic{width:44px;height:44px;padding:0;background:none;border:0;color:var(--sub);font-size:18px;cursor:pointer}
-.se-ic:disabled{opacity:.3;cursor:default}
 .se-links{display:flex;flex-wrap:wrap;gap:0 24px}
 .se-links .linkbtn[hidden]{display:none}
 #seAdd{margin-top:8px}
@@ -640,3 +639,34 @@ input[type=checkbox]:checked::after{transform:translateX(20px)}
 .au-card input{border:0;border-radius:26px;min-height:52px;padding:0 18px}
 .tour-card{bottom:var(--over-tab);border-radius:30px;border:0;padding:20px;background:var(--sheet)}
 .tour-hole{border-radius:32px}
+
+/* image de l'exercice (toucher : le mouvement) et poignée pour changer l'ordre */
+.fig-btn{flex:none;width:50px;height:50px;padding:3px;border:0;border-radius:14px;background:var(--fld-in,var(--bg));cursor:pointer;overflow:hidden}
+.fig-btn svg{display:block;width:100%;height:100%;pointer-events:none}
+.move-h{flex:none;width:40px;height:44px;padding:0;background:none!important;border:0!important;color:var(--sub);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.move-h svg{display:block;width:22px;height:22px;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;pointer-events:none}
+.se-ex>.fig-btn{grid-row:1/3;align-self:center}
+.se-ex.no-fig{grid-template-columns:minmax(0,1fr) 40px 40px}
+.se-ex>.move-h{height:44px}
+.pg-ex-row{align-items:center}
+.pg-ex-row .pg-ex-name{flex:1;min-width:0}
+.pg-ex-row .fig-btn{width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--hero-ink) 8%,transparent)}
+.ex-head>.move-h{margin-right:-8px}
+.ex-head>.set-del{width:36px}
+.sorting>*{transition:transform .18s ease}
+.sorting>.dragged{position:relative;z-index:3;transition:none;background:var(--fld-in,var(--bg3))!important;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.3);border-color:transparent!important}
+.sorting,.sorting *{-webkit-user-select:none;user-select:none}
+.sorting>.ex-card{padding:8px 14px;margin-bottom:6px}
+.sorting>.ex-card>:not(.ex-head),.sorting .ex-head>:is(.set-del,.ex-chev),.sorting .ex-head b span{display:none}
+.sorting .ex-head{margin:0}
+#moveBody .exfig-card{border:0;padding:0;background:none}
+#moveBody .exfig-t{font-size:22px;line-height:1.2}
+#moveBody .exfig-s{font-size:14px;margin:4px 0 12px}
+#moveBody .exfig-anim{background:var(--fld);border-radius:26px;padding:10px}
+#moveBody .exfig-poses{gap:10px;margin-top:10px}
+#moveBody .exfig-poses figure{font-size:14px}
+#moveBody .exfig-poses svg{background:var(--fld);border-radius:20px;margin-bottom:4px}
+/* la ligne des séries passe sous la croix et la poignée : rien de coupé sur petit écran */
+.se-vals{grid-column:2/5}
+.no-fig>.se-vals{grid-column:1/4}
+.sheet .se-vals input{flex:none}

@@ -1061,6 +1061,14 @@ document.documentElement.dataset.theme = m==="light" || m==="dark" ? m : matchMe
   </div>
 </div>
 
+<!-- ===== Sheet: mouvement d'un exercice ===== -->
+<div class="sheet-overlay" id="sheetMove">
+  <div class="sheet" role="dialog" aria-labelledby="moveTitle">
+    <div class="sheet-head"><h3 id="moveTitle">Mouvement</h3><button class="sheet-close" data-close="sheetMove" aria-label="Fermer">✕</button></div>
+    <div id="moveBody"></div>
+  </div>
+</div>
+
 <!-- ===== Sheet: mes objectifs (v99) ===== -->
 <div class="sheet-overlay" id="sheetGoals">
   <div class="sheet" role="dialog" aria-labelledby="goalsTitle">
