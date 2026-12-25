@@ -1,4 +1,4 @@
-# Design de Fitcalculator (v119, 24/12/2026)
+# Design de Fitcalculator (v120, 25/12/2026)
 
 L'essentiel : une action principale par écran, une seule couleur vive (orange), un vrai blanc ou un vrai noir, des gris neutres.
 
@@ -54,7 +54,7 @@ Fenêtre qui monte du bas : poignée, croix ronde à gauche, titre au milieu. On
 ## Écrans
 
 - **Aujourd'hui** : calories restantes, macros, « Ajouter un aliment », repas, puis pesée et compléments (cocher, ajouter, supprimer). Toucher un aliment ouvre sa fiche (macros, fibres, modifier, supprimer).
-- **Séances** : les séances du programme, toutes avec le même bouton « Démarrer la séance » (l'étiquette « À faire » marque la prochaine, d'abord celle prévue aujourd'hui). Chaque séance a son jour. « Personnaliser » ouvre la page « Ma séance » (nom, jour, exercices, séries, reps) : elle remplace la séance proposée et revient chaque semaine ; un exercice remplacé, ajouté ou retiré pendant la séance est gardé aussi. Ensuite séance libre ou sport, pas et cardio, et les 3 dernières séances. Pendant une séance, un exercice rempli se replie sur une ligne (nom et séries) ; on le touche pour le rouvrir.
+- **Séances** : les séances du programme, toutes avec le même bouton « Démarrer la séance » (l'étiquette « À faire » marque la prochaine, d'abord celle prévue aujourd'hui). Chaque séance a son jour. « Personnaliser » ouvre la page « Ma séance » (nom, jour, exercices, séries, reps) : elle remplace la séance proposée et revient chaque semaine ; un exercice remplacé, ajouté ou retiré pendant la séance est gardé aussi. La poignée ≡ change l'ordre des exercices, l'image près de chaque exercice (`figBtnHtml`) ouvre son mouvement, dans « Ma séance » comme pendant la séance. Ensuite séance libre ou sport, pas et cardio, et les 3 dernières séances. Pendant une séance, un exercice rempli se replie sur une ligne (nom et séries) ; on le touche pour le rouvrir.
 - **Progrès** : courbes, bilan de la semaine, calendrier. La carte « Coach calories » n'apparaît que sur l'accueil, quand il y a un ajustement à valider ou à annuler.
 - **Profil** : objectif du jour, informations en lecture seule (tout se change dans « Modifier mes objectifs »), paramètres en rubriques repliées.
 
@@ -88,6 +88,7 @@ Cinq étapes, une ou deux phrases chacune : calories restantes, ajouter un alime
 | v117 | [#34](https://github.com/FitCalculator/fitcalculator.github.io/pull/34) | Repas écrit plus intelligent : chaque aliment d'une phrase a sa ligne (sans virgule, cuisson, sauces, fautes de frappe) ; poids réaliste d'une pièce (gousse d'ail 3 g, palourde 15 g) ; aliment simple plutôt qu'une marque non citée ; « quantité à vérifier » et « combien de grammes ? » |
 | v118 | [#35](https://github.com/FitCalculator/fitcalculator.github.io/pull/35) | « Personnaliser » sur chaque carte de séance : composer sa séance et choisir son jour ; les exercices remplacés ou supprimés ne reviennent plus la semaine suivante |
 | v119 | [#36](https://github.com/FitCalculator/fitcalculator.github.io/pull/36) | Style iOS « verre » sur toute l'app : barre d'onglets flottante, fenêtres arrondies à tirer vers le bas, interrupteurs, champs en blocs |
+| v120 | [#38](https://github.com/FitCalculator/fitcalculator.github.io/pull/38) | Exercices : poignée ≡ pour changer l'ordre, image à toucher pour voir le mouvement |
 
 ## Avant de modifier
 
