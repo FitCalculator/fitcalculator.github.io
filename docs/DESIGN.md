@@ -89,7 +89,7 @@ Cinq étapes, une ou deux phrases chacune : calories restantes, ajouter un alime
 | v118 | [#35](https://github.com/FitCalculator/fitcalculator.github.io/pull/35) | « Personnaliser » sur chaque carte de séance : composer sa séance et choisir son jour ; les exercices remplacés ou supprimés ne reviennent plus la semaine suivante |
 | v119 | [#36](https://github.com/FitCalculator/fitcalculator.github.io/pull/36) | Style iOS « verre » sur toute l'app : barre d'onglets flottante, fenêtres arrondies à tirer vers le bas, interrupteurs, champs en blocs |
 | v120 | [#38](https://github.com/FitCalculator/fitcalculator.github.io/pull/38) | Exercices : poignée ≡ pour changer l'ordre, image à toucher pour voir le mouvement |
-| v121 | PRLINK | Un exercice écrit à la main montre le mouvement le plus proche ; son nom reste tel quel, et rien ne s'affiche si rien n'est reconnu |
+| v121 | [#39](https://github.com/FitCalculator/fitcalculator.github.io/pull/39) | Un exercice écrit à la main montre le mouvement le plus proche ; son nom reste tel quel, et rien ne s'affiche si rien n'est reconnu |
 
 ## Avant de modifier
 
